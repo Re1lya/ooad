@@ -39,3 +39,19 @@ __pycache__/
 .env
 *.local.json
 node_modules/
+
+# 私有运行库、来源数据及每次对话的生成结果
+/work/
+/outputs/
+*.mv.db
+*.trace.db
+
+# Machine-specific credentials, caches and supplied spreadsheets
+.cache/
+.env.*
+!.env.example
+*.log
+*.pid
+*.xlsx
+*.xls
+*.xlsm

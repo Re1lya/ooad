@@ -1,0 +1,155 @@
+{
+  "generatedAt": "2026-11-18T13:51:19.933723+00:00",
+  "sourceRevision": "45cb2cc3c691ec419fa080dfd825144646ae0a3c",
+  "branch": "feat/second-review-integration",
+  "includesWorkingTreeChanges": true,
+  "repository": "https://github.com/yyyjjjj949/ooad",
+  "sourceFiles": 160,
+  "springServices": [
+    "AdminBootstrapService",
+    "ApiResourceService",
+    "ApplicationIdentityService",
+    "AuditTrailService",
+    "AuthService",
+    "AuthorizationService",
+    "CompanyImportService",
+    "DddApplicationIdentityService",
+    "DddAuthenticationService",
+    "DddAuthorizationService",
+    "DddCompanyImportService",
+    "DddDepartmentService",
+    "DddHierarchyService",
+    "DddPermissionService",
+    "DddResourceService",
+    "DddRoleGraphService",
+    "DddRoleService",
+    "DddSystemService",
+    "DddUserService",
+    "DepartmentService",
+    "JwtTokenService",
+    "PermissionService",
+    "RoleHierarchyService",
+    "RoleService",
+    "StructuredRoleGraphService",
+    "SystemService",
+    "UserService"
+  ],
+  "serviceCount": 27,
+  "activeServiceCountPerMode": 15,
+  "backendStrategies": [
+    "structured",
+    "ddd"
+  ],
+  "dualBusinessModules": 11,
+  "dualAlgorithmPorts": 1,
+  "sharedTechnicalServices": 3,
+  "jpaEntities": [
+    "ApiResource",
+    "AuditLog",
+    "BusinessSystem",
+    "Department",
+    "Permission",
+    "PermissionApi",
+    "Role",
+    "RoleHierarchy",
+    "RolePermission",
+    "UserAccount",
+    "UserRole"
+  ],
+  "conceptualEntityCount": 6,
+  "persistentTableCount": 12,
+  "foreignKeyCount": 14,
+  "httpOperationCount": 61,
+  "tests": {
+    "tests": 103,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "jacoco": {
+    "instruction": {
+      "covered": 13734,
+      "missed": 1633,
+      "percent": 89.37
+    },
+    "branch": {
+      "covered": 791,
+      "missed": 257,
+      "percent": 75.48
+    },
+    "line": {
+      "covered": 2757,
+      "missed": 283,
+      "percent": 90.69
+    },
+    "complexity": {
+      "covered": 1120,
+      "missed": 349,
+      "percent": 76.24
+    },
+    "method": {
+      "covered": 829,
+      "missed": 110,
+      "percent": 88.29
+    },
+    "class": {
+      "covered": 175,
+      "missed": 5,
+      "percent": 97.22
+    }
+  },
+  "frontendBuild": "vue-tsc --noEmit && vite build: passed",
+  "uiVerification": "../design/phase-two/ui-verification.json",
+  "browserCheckCount": 46,
+  "browserChecksByMode": {
+    "structured": {
+      "scenarios": 3,
+      "checks": 23
+    },
+    "ddd": {
+      "scenarios": 3,
+      "checks": 23
+    }
+  },
+  "browserScenarioCount": 6,
+  "navigationVerification": "../design/phase-two/navigation-verification.json",
+  "importVerification": "../design/phase-two/import-verification.json",
+  "diagramVerification": "../design/diagram-validation.json",
+  "diagramVisualInspection": {
+    "reviewedAt": "2026-11-18T00:47:00+08:00",
+    "diagrams": [
+      "class-auth",
+      "class-permission",
+      "sequence-login",
+      "sequence-authorize",
+      "sequence-password-failure",
+      "er-core",
+      "er-physical",
+      "class-rbac1",
+      "sequence-rbac1",
+      "class-dual-design",
+      "sequence-ddd-policy",
+      "sequence-company-import",
+      "structure-rbac1",
+      "class-full-user",
+      "class-domain-adapter",
+      "sequence-ddd-account",
+      "structure-full-system",
+      "class-ddd-permission"
+    ],
+    "method": "PNG files opened and visually reviewed; automatic geometry validation also passed",
+    "notes": [
+      "class fields use association roles; local/return dependencies dashed",
+      "sequence activation bars and message endpoints readable",
+      "conceptual ER includes role self-association; physical ER has 11 tables and 14 foreign keys",
+      "RBAC1 双实现类图和三表导入、面向对象委派顺序图已打开 PNG 检查，类框无重叠，箭头与激活条可读。",
+      "物理ER已扩展用户、权限框容纳来源字段；结构化模块分解图已PNG目视复核。"
+    ],
+    "fullDualDesignReview": "2026-11-18: opened new class/domain-adapter/permission and account sequence PNGs; reviewed changed diagrams contact sheet; unaffected diagrams retain prior visual review."
+  },
+  "diagramCount": 18,
+  "mysqlValidation": "H2 MySQL-mode structural comparison in tests; additionally applied to a local MySQL 8.4 container and started both strategies with ddl-auto=validate (2026-11-18); production server not yet deployed",
+  "companyDataReadOnlyCheck": "../design/phase-two/full-dual-company-readonly.json",
+  "serverDeploymentValidated": false,
+  "oldDatabaseMigration": false
+}
