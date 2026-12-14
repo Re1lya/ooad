@@ -64,6 +64,7 @@ class ErrorCodeContractTests {
   private static final String ME_PASSWORD_URL = "/api/me/password";
   private static final String MENU_URL = "/api/me/menu";
   private static final String USERS_URL = "/api/users";
+  private static final String USERS_STATUS_URL = "/api/users/status";
   private static final String USER_URL = "/api/users/{id}";
   private static final String USER_STATUS_URL = "/api/users/{id}/status";
   private static final String USER_PASSWORD_URL = "/api/users/{id}/password";
@@ -190,6 +191,25 @@ class ErrorCodeContractTests {
     Map<String, Object> lost = user("lost");
     lost.put("departmentId", MISSING);
     expectError(HttpMethod.POST, USERS_URL, admin, lost, 404, "DEPARTMENT_NOT_FOUND");
+  }
+
+  /** FR-03 / FR-15：批量启停人员校验请求体必填与未知字段，并拒绝未登录或无维护权限的调用方。 */
+  @Test
+  @Tag("异常")
+  @DisplayName("FR-03 FR-15 批量启停人员：未登录返回 UNAUTHORIZED，无权限返回 FORBIDDEN，缺少状态或未知字段返回 BAD_REQUEST")
+  void FR03_bulkStatusValidationAndPermissionCodes() throws Exception {
+    expectError(
+        HttpMethod.PUT, USERS_STATUS_URL, null, Map.of("enabled", false), 401, "UNAUTHORIZED");
+    expectError(
+        HttpMethod.PUT, USERS_STATUS_URL, workerToken, Map.of("enabled", false), 403, "FORBIDDEN");
+    expectError(HttpMethod.PUT, USERS_STATUS_URL, admin, Map.of(), 400, "BAD_REQUEST");
+    expectError(
+        HttpMethod.PUT,
+        USERS_STATUS_URL,
+        admin,
+        Map.of("enabled", false, "extra", true),
+        400,
+        "BAD_REQUEST");
   }
 
   /** FR-04：正式员工不设期限；外部、临时人员必须设期限，且不超过配置的上限。 */

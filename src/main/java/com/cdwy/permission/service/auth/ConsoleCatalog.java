@@ -136,7 +136,7 @@ public final class ConsoleCatalog {
           api("完整性异常", "GET", "/api/integrity", "rbac.constraints"),
           api("重签", "POST", "/api/integrity/{table}/{id}/resign", "rbac.constraints.resign"),
           api("角色层级", "GET", "/api/role-hierarchy", "rbac.hierarchy", "rbac.roles"),
-          api("角色有效权限", "GET", "/api/roles/{roleId}/effective-permissions", "rbac.hierarchy", "rbac.grants", "rbac.roles"),
+          api("角色有效权限", "GET", "/api/roles/{roleId}/effective-permissions", "rbac.hierarchy", "rbac.grants", "rbac.roles", USERS),
           api("建立继承", "PUT", "/api/roles/{seniorId}/inherits/{inheritedId}", "rbac.hierarchy.write"),
           api("解除继承", "DELETE", "/api/roles/{seniorId}/inherits/{inheritedId}", "rbac.hierarchy.write"),
           api(
@@ -161,7 +161,7 @@ public final class ConsoleCatalog {
           api("修改接口", "PUT", "/api/resources/{id}", "rbac.resources.write"),
           api("启停接口", "PUT", "/api/resources/{id}/status", "rbac.resources.write"),
           api("删除接口", "DELETE", "/api/resources/{id}", "rbac.resources.write"),
-          api("角色的直接权限", "GET", "/api/roles/{roleId}/permissions", "rbac.grants", "rbac.hierarchy", "rbac.roles"),
+          api("角色的直接权限", "GET", "/api/roles/{roleId}/permissions", "rbac.grants", "rbac.hierarchy", "rbac.roles", USERS),
           api("授予权限", "PUT", "/api/roles/{roleId}/permissions/{permissionId}", "rbac.grants.write"),
           api("撤销权限", "DELETE", "/api/roles/{roleId}/permissions/{permissionId}", "rbac.grants.write"),
           api("用户权限来源", "GET", "/api/users/{userId}/permission-origins", "rbac.effective", "rbac.grants", USERS),

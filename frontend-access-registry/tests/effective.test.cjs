@@ -27,27 +27,33 @@ test('FR-10 FR-17 FR-19 用户授权盖印后，按人员查看有效权限的�
   try {
     const { page, errors } = await s.open(browser);
     await s.login(page, s.admin.username, s.admin.password);
-    await s.nav(page, '用户授权');
+    await s.nav(page, '用户');
     await page.getByPlaceholder('搜登录账号…').fill(member.username);
-    await page.getByPlaceholder('搜登录账号…').press('Enter');
+    await page.getByRole('button', { name: '搜索', exact: true }).click();
     await page.settle();
-    await page.locator('.user-item', { hasText: member.username }).click();
-    await page.settle();
-    const seal = page.locator('.role-card', { hasText: '负责人' + tag });
-    await seal.click();
-    await page.settle();
-    await page.locator('.role-card--on', { hasText: '负责人' + tag }).waitFor();
-    const roles = await s.api(admin, `/api/users/${member.id}/roles`);
-    assert.deepEqual(roles.map((r) => r.id), [manager.id], '盖印即授予');
 
-    await s.nav(page, '权限来源');
-    await page.getByPlaceholder('搜登录账号…').fill(member.username);
-    await page.getByPlaceholder('搜登录账号…').press('Enter');
+    // 点击人员查看详细信息弹窗，再切到用户授权页签勾选并确认授权
+    await s.row(page, member.username).getByRole('button', { name: member.username, exact: true }).click();
     await page.settle();
-    await page.locator('.user-item', { hasText: member.username }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByText('暂未分配角色').waitFor();
+
+    await dialog.getByRole('button', { name: '用户授权', exact: true }).click();
     await page.settle();
-    const direct = page.locator('.trace', { hasText: '业务台' + tag });
-    const inherited = page.locator('.trace', { hasText: '查看清单' + tag });
+    const seal = dialog.locator('.role-card', { hasText: '负责人' + tag });
+    await seal.click();
+    await dialog.getByText('待保存变更：授予 1 个，收回 0 个').waitFor();
+    assert.deepEqual(await s.api(admin, `/api/users/${member.id}/roles`), [], '点击确认授权前不直接落库');
+    await dialog.getByRole('button', { name: '确认授权', exact: true }).click();
+    await page.settle();
+    await dialog.locator('.role-card--on', { hasText: '负责人' + tag }).waitFor();
+    const roles = await s.api(admin, `/api/users/${member.id}/roles`);
+    assert.deepEqual(roles.map((r) => r.id), [manager.id], '确认授权后授予生效');
+
+    await dialog.getByRole('button', { name: '权限来源', exact: true }).click();
+    await page.settle();
+    const direct = dialog.locator('.trace', { hasText: '业务台' + tag });
+    const inherited = dialog.locator('.trace', { hasText: '查看清单' + tag });
     await inherited.waitFor();
     assert.match(await direct.innerText(), /直接/);
     assert.match(await inherited.innerText(), /继承/);

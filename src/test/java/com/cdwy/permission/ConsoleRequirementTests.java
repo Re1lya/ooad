@@ -80,6 +80,7 @@ class ConsoleRequirementTests {
   private static final String SYSTEMS_URL = "/api/systems";
   private static final String SYSTEM_STATUS_URL = "/api/systems/{systemId}/status";
   private static final String USERS_URL = "/api/users";
+  private static final String USERS_STATUS_URL = "/api/users/status";
   private static final String USERS_PAGE_URL = "/api/users?page={page}&pageSize={pageSize}";
   private static final String USER_ROLE_URL = "/api/users/{userId}/roles/{roleId}";
   private static final String USER_STATUS_URL = "/api/users/{userId}/status";
@@ -486,6 +487,29 @@ class ConsoleRequirementTests {
     JsonNode again = result(call("PUT", url(ROLE_STATUS_URL, role), admin, Map.of("enabled", false), 200));
     assertFalse(again.get("enabled").asBoolean());
     assertEquals("教师", again.get("name").asString());
+  }
+
+  /** 批量启停重复提交同一目标状态时幂等，变更计数归零且不改动人员姓名等普通字段。 */
+  @Test
+  @Tag("边界值")
+  @DisplayName("FR-15 批量启停人员重复提交同一状态时变更数为 0，普通资料字段不变")
+  void FR15_bulkUserStatusIsIdempotentAndPreservesProfileFields() throws Exception {
+    JsonNode firstDisable =
+        result(call("PUT", USERS_STATUS_URL, admin, Map.of("enabled", false), 200));
+    assertEquals(1, firstDisable.get("changed").asInt());
+    JsonNode secondDisable =
+        result(call("PUT", USERS_STATUS_URL, admin, Map.of("enabled", false), 200));
+    assertEquals(0, secondDisable.get("changed").asInt());
+    JsonNode workerNode = result(call("GET", url(USER_URL, user), admin, null, 200));
+    assertFalse(workerNode.get("enabled").asBoolean());
+    assertEquals("员工", workerNode.get("displayName").asString());
+
+    JsonNode firstEnable =
+        result(call("PUT", USERS_STATUS_URL, admin, Map.of("enabled", true), 200));
+    assertEquals(1, firstEnable.get("changed").asInt());
+    JsonNode secondEnable =
+        result(call("PUT", USERS_STATUS_URL, admin, Map.of("enabled", true), 200));
+    assertEquals(0, secondEnable.get("changed").asInt());
   }
 
   // ---------- FR-17 ~ FR-20 角色继承 ----------

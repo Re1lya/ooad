@@ -67,6 +67,7 @@ class FirstReviewWorkflowTests {
   private static final String SYSTEM_INFO_URL = "/api/system-info";
   private static final String SYSTEM_URL = "/api/systems/{systemId}";
   private static final String USERS_URL = "/api/users";
+  private static final String USERS_STATUS_URL = "/api/users/status";
   private static final String USER_ROLE_URL = "/api/users/{userId}/roles/{roleId}";
   private static final String USER_STATUS_URL = "/api/users/{userId}/status";
   private static final String USER_URL = "/api/users/{userId}";
@@ -385,6 +386,48 @@ class FirstReviewWorkflowTests {
     call("GET", ME_URL, employee, null, 401);
     call("POST", LOGIN_URL, null, Map.of("username", "worker", "password", PASSWORD), 401);
     call("PUT", url(USER_STATUS_URL, user), admin, Map.of("enabled", true), 200);
+    call("GET", ME_URL, employee, null, 401);
+    call("GET", ME_URL, login("worker", PASSWORD), null, 200);
+  }
+
+  /** 批量启停跨全量普通账号生效，同时跳过首次管理员与当前发起操作的人员。 */
+  @Test
+  @Tag("等价类")
+  @DisplayName("FR-03 FR-15 批量启停人员全量生效并使旧令牌失效，同时保护管理员与当前操作人")
+  void FR03_bulkStatusTogglesOrdinaryUsersAndProtectsAdminAndActor() throws Exception {
+    long colleague =
+        create(
+            USERS_URL,
+            Map.of("username", "worker-two", "displayName", "员工乙", "password", PASSWORD));
+    String colleagueToken = login("worker-two", PASSWORD);
+    long operator =
+        create(
+            USERS_URL,
+            Map.of("username", "user-operator", "displayName", "用户管理员", "password", PASSWORD));
+    long operatorRole =
+        create(ROLES_URL, Map.of("code", "user-operator-role", "name", "用户维护员"));
+    Long usersMenu =
+        db.queryForObject("select id from sys_permission where code = 'rbac.users'", Long.class);
+    Long usersWrite =
+        db.queryForObject(
+            "select id from sys_permission where code = 'rbac.users.write'", Long.class);
+    call("PUT", url(ROLE_PERMISSION_URL, operatorRole, usersMenu), admin, null, 204);
+    call("PUT", url(ROLE_PERMISSION_URL, operatorRole, usersWrite), admin, null, 204);
+    call("PUT", url(USER_ROLE_URL, operator, operatorRole), admin, null, 204);
+    String operatorToken = login("user-operator", PASSWORD);
+
+    JsonNode disabled =
+        result(call("PUT", USERS_STATUS_URL, operatorToken, Map.of("enabled", false), 200));
+    assertEquals(2, disabled.get("changed").asInt());
+    call("GET", ME_URL, employee, null, 401);
+    call("GET", ME_URL, colleagueToken, null, 401);
+    call("GET", ME_URL, admin, null, 200);
+    call("GET", ME_URL, operatorToken, null, 200);
+    assertFalse(result(call("GET", url(USER_URL, colleague), admin, null, 200)).get("enabled").asBoolean());
+
+    JsonNode enabled =
+        result(call("PUT", USERS_STATUS_URL, operatorToken, Map.of("enabled", true), 200));
+    assertEquals(2, enabled.get("changed").asInt());
     call("GET", ME_URL, employee, null, 401);
     call("GET", ME_URL, login("worker", PASSWORD), null, 200);
   }

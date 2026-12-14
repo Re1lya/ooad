@@ -10,7 +10,7 @@ link:01-requirements.adoc[需求规格] · link:03-detailed-design.adoc[详细�
 
 == 本轮实测（2026-12-14）
 
-主工程在隔离 MySQL 8.4.8、MongoDB 7 和 Redis 7 上执行 `verify`，509 项通过。响应式模块使用隔离 MySQL 通过 23 项。浏览器通过真实 HTTP 请求访问各自的隔离 H2 实例，结构化和 DDD 每条路线均通过原控制台 12 项、权限台账 14 项。两套 Vue 的生产构建均已通过。
+主工程在隔离 MySQL 8.4.8、MongoDB 7 和 Redis 7 上执行 `verify`，515 项通过。响应式模块使用隔离 MySQL 通过 23 项。浏览器通过真实 HTTP 请求访问各自的隔离 H2 实例，结构化和 DDD 每条路线均通过原控制台 12 项、权限台账 15 项。两套 Vue 的生产构建均已通过。
 
 主工程 line 为 3,580 / 3,787（94.53%），branch 为 1,244 / 1,424（87.36%）。为记录 `-DforkCount=0` 的执行数据，将 JaCoCo agent 挂载到 Maven JVM，退出后再生成并归档 link:evidence/jacoco/index.html[覆盖率报告]。
 
@@ -28,11 +28,11 @@ link:01-requirements.adoc[需求规格] · link:03-detailed-design.adoc[详细�
 |`ApplicationIdentityTests` / `DddApplicationIdentityTests` |结构化 + DDD |103
 |`ConsoleCatalogMappingTests` |通用 |3
 |`ConsoleRbacTests` / `DddConsoleRbacTests` |结构化 + DDD |14
-|`ConsoleRequirementTests` / `DddConsoleRequirementTests` |结构化 + DDD |80
+|`ConsoleRequirementTests` / `DddConsoleRequirementTests` |结构化 + DDD |82
 |`DirectorySyncTests` / `DddDirectorySyncTests` |结构化 + DDD |24
 |`DualDesignBoundaryTests` |通用 |7
-|`ErrorCodeContractTests` / `DddErrorCodeContractTests` |结构化 + DDD |40
-|`FirstReviewWorkflowTests` / `DddFullWorkflowTests` |结构化 + DDD |47
+|`ErrorCodeContractTests` / `DddErrorCodeContractTests` |结构化 + DDD |42
+|`FirstReviewWorkflowTests` / `DddFullWorkflowTests` |结构化 + DDD |49
 |`IdentityHttpTest` |响应式满血模型 |21
 |`LayerLoggingTests` |通用 |5
 |`MongoRedisTests` / `DddMongoRedisTests` |结构化 + DDD |124
@@ -52,7 +52,7 @@ link:01-requirements.adoc[需求规格] · link:03-detailed-design.adoc[详细�
 |编号 |需求 |等价类 |边界值 |异常
 |FR-01 |账号密码登录 |`FirstReviewWorkflowTests.FR01_loginReturnsBearerWithoutSessionTable` |`ConsoleRequirementTests.FR01_loginFieldLengthBoundaries` |`ConsoleRequirementTests.FR01_invalidLoginRequests`
 |FR-02 |本人身份与改密 |`FirstReviewWorkflowTests.FR02_passwordChangeInvalidatesOldTokens` |`ConsoleRequirementTests.FR02_passwordPolicyBoundaries` |`ErrorCodeContractTests.FR02_passwordChangeCodes`
-|FR-03 |用户维护 |`ApplicationIdentityTests.FR03_userSearchIsPagedInDatabaseAndKeepsDepartment` |`ConsoleRequirementTests.FR03_userFieldAndPagingBoundaries` |`ErrorCodeContractTests.FR03_userCreationCodes`
+|FR-03 |用户维护 |`ApplicationIdentityTests.FR03_userSearchIsPagedInDatabaseAndKeepsDepartment` |`ConsoleRequirementTests.FR03_userFieldAndPagingBoundaries` |`ErrorCodeContractTests.FR03_bulkStatusValidationAndPermissionCodes`
 |FR-04 |人员身份 |`FirstReviewWorkflowTests.FR04_externalWorkerWithValidWindowCanLogIn` |`FirstReviewWorkflowTests.FR04_externalAndTemporaryPeopleUseSharedUserEntityAndConfiguredValidityLimits` |`ErrorCodeContractTests.FR04_accessWindowCodes`
 |FR-05 |部门维护 |`ConsoleRequirementTests.FR05_departmentLifecycle` |`ConsoleRequirementTests.FR05_departmentBoundaries` |`ErrorCodeContractTests.FR05_departmentCodes`
 |FR-06 |应用维护 |`ConsoleRequirementTests.FR06_systemStatusControlsItsPermissions` |`ConsoleRequirementTests.FR06_systemFieldBoundaries` |`ErrorCodeContractTests.FR06_systemCodes`
@@ -64,7 +64,7 @@ link:01-requirements.adoc[需求规格] · link:03-detailed-design.adoc[详细�
 |FR-12 |前端权限绑定 API |`FirstReviewWorkflowTests.FR12_listsBothBindingsOfOnePermission` |`ConsoleRequirementTests.FR12_bindingCountBoundaries` |`ErrorCodeContractTests.FR12_bindingAcrossSystems`
 |FR-13 |个人导航 |`FirstReviewWorkflowTests.FR13_menuTreeKeepsAncestorsAsContainersWithoutGrantingTheirApi` |`ConsoleRequirementTests.FR13_navigationDepthBoundaries` |`ConsoleRequirementTests.FR13_navigationRequiresValidIdentity`
 |FR-14 |真实请求鉴权 |`FirstReviewWorkflowTests.FR14_rolePermissionAndApiBindingAreAllNecessaryAndNewGrantsWorkWithoutRelogin` |`ConsoleRequirementTests.FR14_singleResourceInChain` |`FirstReviewWorkflowTests.FR14_apiResourcesCannotBindAcrossApplicationsOrBypassMoreSpecificRoute`
-|FR-15 |状态独立变更 |`FirstReviewWorkflowTests.FR15_statusCommandsAffectAllHoldersWithoutChangingOrdinaryFields` |`ConsoleRequirementTests.FR15_settingCurrentStatusIsIdempotent` |`FirstReviewWorkflowTests.FR15_ordinaryEditsCannotSmuggleStatusAndNamesDoNotRevokeGrants`
+|FR-15 |状态独立变更 |`FirstReviewWorkflowTests.FR15_statusCommandsAffectAllHoldersWithoutChangingOrdinaryFields` |`ConsoleRequirementTests.FR15_bulkUserStatusIsIdempotentAndPreservesProfileFields` |`FirstReviewWorkflowTests.FR15_ordinaryEditsCannotSmuggleStatusAndNamesDoNotRevokeGrants`
 |FR-16 |演示页面 |`frontend/tests/hierarchy.test.cjs` · FR-16 FR-17 FR-18 FR-19 角色层级、循环继承与有效权限来源 |`frontend/tests/traceability.test.cjs` · FR-16 无授权人员的个人页显示无有效权限 |`frontend/tests/traceability.test.cjs` · FR-16 普通用户从侧栏无法进入用户管理
 |FR-17 |多级角色继承 |`PhaseTwoRbac1Tests.FR17_transitiveInheritanceAndRevocation` |`ConsoleRequirementTests.FR17_longestChainAndMiddleCut` |`ConsoleRequirementTests.FR17_invalidInheritanceRequests`
 |FR-18 |继承图一致性 |`ConsoleRequirementTests.FR18_validEdgesAndClosingEdge` |`DualDesignBoundaryTests.FR18_existingEdgeRemainsIdempotentAfterRoleIsDisabled` |`DualDesignBoundaryTests.FR18_cycleCheckIncludesDisabledIntermediateRole`
@@ -119,9 +119,12 @@ link:01-requirements.adoc[需求规格] · link:03-detailed-design.adoc[详细�
 `ConsoleRequirementTests.FR03_userFieldAndPagingBoundaries`：FR-03 登录名 1～64 个字符可以、65 个拒绝；姓名 128 个字符可以、129 个拒绝；分页 pageSize 1 与 100 可以，0、101 与 page 0 拒绝 +
 `ConsoleRequirementTests.FR03_updateUserAndProtectAdministrator`：FR-03 修改用户姓名后列表随之变化；管理员不能被改成有期限的外部人员（403） +
 `ErrorCodeContractTests.FR03_userCreationCodes`：FR-03 新建用户：登录名重复 USERNAME_EXISTS，弱密码 PASSWORD_POLICY_VIOLATION，部门不存在 DEPARTMENT_NOT_FOUND +
+`ErrorCodeContractTests.FR03_bulkStatusValidationAndPermissionCodes`：FR-03 FR-15 批量启停人员：未登录返回 UNAUTHORIZED，无权限返回 FORBIDDEN，缺少状态或未知字段返回 BAD_REQUEST +
 `FirstReviewWorkflowTests.FR03_disabledAccountInvalidatesTokenAndReenableDoesNotReviveIt`：FR-03 停用账号使已签发令牌失效，重新启用也不恢复旧令牌 +
+`FirstReviewWorkflowTests.FR03_bulkStatusTogglesOrdinaryUsersAndProtectsAdminAndActor`：FR-03 FR-15 批量启停人员全量生效并使旧令牌失效，同时保护管理员与当前操作人 +
 `FirstReviewWorkflowTests.FR03_deletionsRespectReferencesAndProtectAdministrator`：FR-03 删除前检查引用，管理员账号受保护 +
-`frontend-access-registry/tests/records.test.cjs`：FR-03 FR-04 FR-22 登记外部人员须填有效期，部门显示完整路径；注销前二次确认，取消不写入 |浏览器（两条路线各跑一遍）、结构化 + DDD
+`frontend-access-registry/tests/records.test.cjs`：FR-03 FR-04 FR-22 登记外部人员须填有效期，部门显示完整路径；注销前二次确认，取消不写入 +
+`frontend-access-registry/tests/records.test.cjs`：FR-03 FR-15 FR-22 全部停用与全部启用全量生效，跳过系统保护账号与本人，取消二次确认不写入 |浏览器（两条路线各跑一遍）、结构化 + DDD
 |FR-04 |人员身份 |`ErrorCodeContractTests.FR04_accessWindowCodes`：FR-04 人员期限不符合人员类型或超过上限时返回 ACCESS_WINDOW_INVALID +
 `FirstReviewWorkflowTests.FR04_externalAndTemporaryPeopleUseSharedUserEntityAndConfiguredValidityLimits`：FR-04 NFR-06 外部与临时人员共用用户实体，期限受配置上限约束，过期后不能登录 +
 `FirstReviewWorkflowTests.FR04_externalWorkerWithValidWindowCanLogIn`：FR-04 合法期限内外部人员可正常登录 +
@@ -179,8 +182,12 @@ link:01-requirements.adoc[需求规格] · link:03-detailed-design.adoc[详细�
 `FirstReviewWorkflowTests.FR14_rolePermissionAndApiBindingAreAllNecessaryAndNewGrantsWorkWithoutRelogin`：FR-14 角色、权限、接口绑定缺一不可，新授权无需重新登录即生效 +
 `FirstReviewWorkflowTests.FR14_apiResourcesCannotBindAcrossApplicationsOrBypassMoreSpecificRoute`：FR-12 FR-14 接口不能跨应用绑定，鉴权按最具体的路径匹配且不能绕过 |结构化 + DDD
 |FR-15 |状态独立变更 |`ConsoleRequirementTests.FR15_settingCurrentStatusIsIdempotent`：FR-15 把状态设成当前值是幂等的：重复启用、重复停用都返回 200，名称等普通字段不变 +
+`ConsoleRequirementTests.FR15_bulkUserStatusIsIdempotentAndPreservesProfileFields`：FR-15 批量启停人员重复提交同一状态时变更数为 0，普通资料字段不变 +
+`ErrorCodeContractTests.FR03_bulkStatusValidationAndPermissionCodes`：FR-03 FR-15 批量启停人员：未登录返回 UNAUTHORIZED，无权限返回 FORBIDDEN，缺少状态或未知字段返回 BAD_REQUEST +
 `FirstReviewWorkflowTests.FR15_statusCommandsAffectAllHoldersWithoutChangingOrdinaryFields`：FR-15 状态接口停用后影响全部持有者，且不改动普通字段 +
-`FirstReviewWorkflowTests.FR15_ordinaryEditsCannotSmuggleStatusAndNamesDoNotRevokeGrants`：FR-15 普通编辑不能夹带状态字段，改名不影响已有授权 |结构化 + DDD
+`FirstReviewWorkflowTests.FR15_ordinaryEditsCannotSmuggleStatusAndNamesDoNotRevokeGrants`：FR-15 普通编辑不能夹带状态字段，改名不影响已有授权 +
+`FirstReviewWorkflowTests.FR03_bulkStatusTogglesOrdinaryUsersAndProtectsAdminAndActor`：FR-03 FR-15 批量启停人员全量生效并使旧令牌失效，同时保护管理员与当前操作人 +
+`frontend-access-registry/tests/records.test.cjs`：FR-03 FR-15 FR-22 全部停用与全部启用全量生效，跳过系统保护账号与本人，取消二次确认不写入 |浏览器（两条路线各跑一遍）、结构化 + DDD
 |FR-16 |演示页面 |`frontend/tests/hierarchy.test.cjs`：FR-16 FR-17 FR-18 FR-19 角色层级、循环继承与有效权限来源 +
 `frontend/tests/traceability.test.cjs`：FR-16 管理员打开用户、角色与资源管理页面 +
 `frontend/tests/traceability.test.cjs`：FR-16 无授权人员的个人页显示无有效权限 +
@@ -204,7 +211,7 @@ link:01-requirements.adoc[需求规格] · link:03-detailed-design.adoc[详细�
 `PhaseTwoRbac1Tests.FR19_diamondAndDisabledBranches`：FR-19 菱形继承去重、停用隔离和直接授权 +
 `PhaseTwoRbac1Tests.FR19_independentSourcesSurviveDirectRevocation`：FR-19 多来源去重且撤回直接授权后继承授权仍有效 +
 `frontend-access-registry/tests/effective.test.cjs`：FR-10 FR-17 FR-19 用户授权盖印后，按人员查看有效权限的来源与继承路径 +
-`frontend-access-registry/tests/refinements.test.cjs`：FR-19 桌面长列表滚动后保留人员栏，继承路径使用靛青色 +
+`frontend-access-registry/tests/refinements.test.cjs`：FR-19 用户详情弹窗长列表可滚动查看，继承路径使用靛青色且窄屏不溢出 +
 `frontend/tests/hierarchy.test.cjs`：FR-16 FR-17 FR-18 FR-19 角色层级、循环继承与有效权限来源 |浏览器（两条路线各跑一遍）、结构化 + DDD
 |FR-20 |继承访问边界 |`ConsoleRequirementTests.FR20_ownIdOnAdministratorRouteIsStillForbidden`：FR-20 普通用户只能经本人接口查来源：即使在管理接口上填自己的编号也返回 403 +
 `PhaseTwoRbac1Tests.FR20_authorizationBoundaryAndPreview`：FR-20 普通用户不能维护或预览管理员角色 +
@@ -213,6 +220,7 @@ link:01-requirements.adoc[需求规格] · link:03-detailed-design.adoc[详细�
 `frontend/tests/traceability.test.cjs`：FR-21 真实 API 拒绝成环，界面显示冲突且不写继承边 +
 `frontend/tests/workspace.test.cjs`：FR-21 前端资源管理、授权工作台、接口绑定、窄屏与退出 |浏览器（两条路线各跑一遍）
 |FR-22 |交互可用性 |`frontend-access-registry/tests/records.test.cjs`：FR-03 FR-04 FR-22 登记外部人员须填有效期，部门显示完整路径；注销前二次确认，取消不写入 +
+`frontend-access-registry/tests/records.test.cjs`：FR-03 FR-15 FR-22 全部停用与全部启用全量生效，跳过系统保护账号与本人，取消二次确认不写入 +
 `frontend/tests/navigation.test.cjs`：FR-22 浏览器后退和前进恢复正确页面 +
 `frontend/tests/traceability.test.cjs`：FR-22 窄屏仍可导航且无水平溢出 +
 `frontend/tests/traceability.test.cjs`：FR-22 错误密码有提示且不会建立浏览器会话 |浏览器（两条路线各跑一遍）
@@ -399,7 +407,7 @@ link:01-requirements.adoc[需求规格] · link:03-detailed-design.adoc[详细�
 |`API_RESOURCE_NOT_FOUND` |404 |`ConsoleRequirementTests.FR09_renameOrDeleteMissingAndBuiltInResource`、`ErrorCodeContractTests.NFR07_everyByIdEndpointRejectsMissingIds`
 |`API_RESOURCE_PATH_INVALID` |400 |`DddErrorCodeContractTests.FR26_domainObjectsGuardFormats`
 |`AUDIT_SNAPSHOT_TOO_LARGE` |400 |`ErrorCodeContractTests.FR29_auditSnapshotTooLarge`
-|`BAD_REQUEST` |400 |`DirectorySyncTests.FR24_invalidSheetsAreRejectedWithRowNumbers`、`ErrorCodeContractTests.NFR07_malformedRequestsReturnBadRequest`、`IdentityHttpTest.FR49_departmentPaginationDefaultsChildrenAndLiteralLikeBoundaries`、`IdentityHttpTest.r5DepartmentInvalidParametersAreBadRequest`
+|`BAD_REQUEST` |400 |`DirectorySyncTests.FR24_invalidSheetsAreRejectedWithRowNumbers`、`ErrorCodeContractTests.FR03_bulkStatusValidationAndPermissionCodes`、`ErrorCodeContractTests.NFR07_malformedRequestsReturnBadRequest`、`IdentityHttpTest.FR49_departmentPaginationDefaultsChildrenAndLiteralLikeBoundaries`、`IdentityHttpTest.r5DepartmentInvalidParametersAreBadRequest`
 |`BINDING_SYSTEM_MISMATCH` |400 |`ErrorCodeContractTests.FR12_bindingAcrossSystems`
 |`BUTTON_PARENT_REQUIRED` |400 |`ErrorCodeContractTests.FR08_permissionTreeCodes`
 |`BUTTON_PATH_NOT_ALLOWED` |400 |`ErrorCodeContractTests.FR08_permissionTreeCodes`
@@ -413,7 +421,7 @@ link:01-requirements.adoc[需求规格] · link:03-detailed-design.adoc[详细�
 |`DEPARTMENT_NOT_FOUND` |404 |`ErrorCodeContractTests.FR03_userCreationCodes`、`ErrorCodeContractTests.NFR07_everyByIdEndpointRejectsMissingIds`
 |`EMPLOYEE_SHEET_INVALID` |400 |`DirectorySyncTests.FR24_columnLengthBoundaries`、`DirectorySyncTests.FR24_invalidSheetsAreRejectedWithRowNumbers`
 |`EXCEL_INVALID` |400 |`DirectorySyncTests.FR24_invalidSheetsAreRejectedWithRowNumbers`、`XlsxReaderTests.FR24_columnLimit`、`XlsxReaderTests.FR24_expandedSizeLimit`、`XlsxReaderTests.FR24_fileSizeLimit`、`XlsxReaderTests.FR24_rejectsMalformedContent`、`XlsxReaderTests.FR24_rejectsUnsafeWorkbookRelationships`、`XlsxReaderTests.FR24_rowLimit`
-|`FORBIDDEN` |403 |`ApplicationIdentityTests.FR35_departmentQueryValidationAndAccess`、`ConsoleRbacTests.FR38_personalEndpointsAndFailClosed`、`ErrorCodeContractTests.NFR01_authenticationAndAuthorizationCodes`、`IdentityHttpTest.fr45TamperedAuthorizationSignatureNeverGrants`、`IdentityHttpTest.r5SpecificDisabledResourceOverridesAuthorizedWildcardAndNoAdministratorBypass`
+|`FORBIDDEN` |403 |`ApplicationIdentityTests.FR35_departmentQueryValidationAndAccess`、`ConsoleRbacTests.FR38_personalEndpointsAndFailClosed`、`ErrorCodeContractTests.FR03_bulkStatusValidationAndPermissionCodes`、`ErrorCodeContractTests.NFR01_authenticationAndAuthorizationCodes`、`IdentityHttpTest.fr45TamperedAuthorizationSignatureNeverGrants`、`IdentityHttpTest.r5SpecificDisabledResourceOverridesAuthorizedWildcardAndNoAdministratorBypass`
 |`GRANT_TARGET_INACTIVE` |400 |`ErrorCodeContractTests.FR10_inactiveGrantTargets`、`ErrorCodeContractTests.FR11_inactivePermissionCannotBeAssigned`
 |`IDENTITY_DEPARTMENT_NOT_FOUND` |404 |`ApplicationIdentityTests.FR35_departmentQueryValidationAndAccess`、`ApplicationIdentityTests.FR36_departmentDirectoryRejectsMissingAndUnauthorized`、`ApplicationIdentityTests.FR36_departmentUsers`、`IdentityHttpTest.FR49_unknownIdentifiersAndDeniedPermissionKeepErrorContract`
 |`IDENTITY_USER_NOT_FOUND` |404 |`ApplicationIdentityTests.FR28_lookupUserByIdentityId`、`ApplicationIdentityTests.FR28_unknownIdentityAndUnauthorizedReader`
@@ -446,7 +454,7 @@ link:01-requirements.adoc[需求规格] · link:03-detailed-design.adoc[详细�
 |`SYSTEM_CODE_EXISTS` |409 |`ErrorCodeContractTests.FR06_systemCodes`
 |`SYSTEM_IN_USE` |409 |`ErrorCodeContractTests.FR06_systemCodes`
 |`SYSTEM_NOT_FOUND` |404 |`ErrorCodeContractTests.FR06_systemCodes`、`ErrorCodeContractTests.NFR07_everyByIdEndpointRejectsMissingIds`、`IdentityHttpTest.FR49_unknownIdentifiersAndDeniedPermissionKeepErrorContract`
-|`UNAUTHORIZED` |401 |`ApplicationIdentityTests.FR27_disabledApplicationAndMissingToken`、`ApplicationIdentityTests.FR31_loginRejectsBadCredentialsAndSystems`、`ErrorCodeContractTests.FR02_passwordChangeCodes`、`ErrorCodeContractTests.NFR01_authenticationAndAuthorizationCodes`、`IdentityHttpTest.FR50_acceptsMvcTokenBeforeVersionChange`、`IdentityHttpTest.FR50_revokesTokenAtNextRequest`、`IdentityHttpTest.fr39MissingBearerReturnsExistingUnauthorizedContract`、`IdentityHttpTest.fr45TamperedUserAndCiphertextImmediatelyRejectExistingToken`
+|`UNAUTHORIZED` |401 |`ApplicationIdentityTests.FR27_disabledApplicationAndMissingToken`、`ApplicationIdentityTests.FR31_loginRejectsBadCredentialsAndSystems`、`ErrorCodeContractTests.FR02_passwordChangeCodes`、`ErrorCodeContractTests.FR03_bulkStatusValidationAndPermissionCodes`、`ErrorCodeContractTests.NFR01_authenticationAndAuthorizationCodes`、`IdentityHttpTest.FR50_acceptsMvcTokenBeforeVersionChange`、`IdentityHttpTest.FR50_revokesTokenAtNextRequest`、`IdentityHttpTest.fr39MissingBearerReturnsExistingUnauthorizedContract`、`IdentityHttpTest.fr45TamperedUserAndCiphertextImmediatelyRejectExistingToken`
 |`USERNAME_EXISTS` |409 |`ErrorCodeContractTests.FR03_userCreationCodes`
 |`USER_NOT_FOUND` |404 |`ErrorCodeContractTests.NFR07_everyByIdEndpointRejectsMissingIds`
 |===

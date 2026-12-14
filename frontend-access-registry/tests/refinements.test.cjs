@@ -2,15 +2,16 @@
 const { test } = require('node:test');
 const s = require('./support.cjs');
 
-async function selectUser(page, username) {
-  const search = page.getByPlaceholder('搜登录账号…');
-  await search.fill(username);
-  await search.press('Enter');
-  await page.locator('.user-item', { hasText: username }).click();
+async function openUserModal(page, username, actionName) {
+  await page.getByPlaceholder('搜登录账号…').fill(username);
+  await page.getByRole('button', { name: '搜索', exact: true }).click();
+  await page.settle();
+  await s.row(page, username).getByRole('button', { name: actionName, exact: true }).click();
+  await page.settle();
+  return page.getByRole('dialog');
 }
 
-
-// 测试类型：业务等价类与权限边界。
+// 测试类型：等价类
 test('FR-10 FR-17 基础身份按应用可见、可授权，并沿多层继承推导归属', { skip: s.skip }, async () => {
   const admin = await s.token();
   const app = await s.api(admin, '/api/systems', 'POST', { code: 'course-project-management', name: '课程项目管理系统' });
@@ -34,22 +35,24 @@ test('FR-10 FR-17 基础身份按应用可见、可授权，并沿多层继承�
   try {
     const { page, errors } = await s.open(browser);
     await s.login(page, s.admin.username, s.admin.password);
-    await s.nav(page, '用户授权');
-    await page.getByRole('group', { name: '应用视角' }).getByRole('button', { name: app.name, exact: true }).click();
-    await selectUser(page, member.username);
+    await s.nav(page, '用户');
+    const dialog = await openUserModal(page, member.username, '授权');
+    await dialog.getByRole('group', { name: '应用视角' }).getByRole('button', { name: app.name, exact: true }).click();
     await page.settle();
     for (const item of [teacher, student, observer, manager, intermediate, base, described]) {
-      s.assert.equal(await page.locator('.role-card', { hasText: item.name }).count(), 1, `${item.name} 应出现在应用授权视角`);
+      s.assert.equal(await dialog.locator('.role-card', { hasText: item.name }).count(), 1, `${item.name} 应出现在应用授权视角`);
     }
-    s.assert.equal(await page.locator('.role-card', { hasText: unrelated.name }).count(), 0);
+    s.assert.equal(await dialog.locator('.role-card', { hasText: unrelated.name }).count(), 0);
     for (const item of [teacher, student]) {
-      await page.locator('.role-card', { hasText: item.name }).click();
-      await page.settle();
+      await dialog.locator('.role-card', { hasText: item.name }).click();
     }
+    await dialog.getByRole('button', { name: '确认授权', exact: true }).click();
+    await page.settle();
     s.assert.deepEqual((await s.api(admin, `/api/users/${member.id}/roles`)).map(r => r.id).sort((a,b)=>a-b), [teacher.id, student.id]);
-    const summary = page.locator('.grant-summary');
+    const summary = dialog.locator('.grant-summary');
     s.assert.equal(await summary.count(), 1, '授权摘要使用信息样式');
-    s.assert.equal(await page.locator('.panel__body > p', { hasText: app.name }).count(), 0, '不重复打印应用标题');
+    await dialog.getByLabel('关闭').click();
+    await dialog.waitFor({ state: 'detached' });
     await s.nav(page, '继承图谱');
     await page.getByRole('group', { name: '应用视角' }).getByRole('button', { name: app.name, exact: true }).click();
     await page.settle();
@@ -61,7 +64,7 @@ test('FR-10 FR-17 基础身份按应用可见、可授权，并沿多层继承�
   } finally { await browser.close(); }
 });
 
-// 测试类型：目录与叶子菜单的边界值。
+// 测试类型：边界值
 test('FR-12 目录菜单无直接接口保持中性，未绑定的按钮和叶子菜单给出提示', { skip: s.skip }, async () => {
   const admin = await s.token();
   const tag = s.suffix();
@@ -86,8 +89,8 @@ test('FR-12 目录菜单无直接接口保持中性，未绑定的按钮和叶�
   } finally { await browser.close(); }
 });
 
-// 测试类型：长列表布局与继承来源可读性。
-test('FR-19 桌面长列表滚动后保留人员栏，继承路径使用靛青色', { skip: s.skip }, async () => {
+// 测试类型：边界值
+test('FR-19 用户详情弹窗长列表可滚动查看，继承路径使用靛青色且窄屏不溢出', { skip: s.skip }, async () => {
   const admin = await s.token();
   const tag = s.suffix();
   const app = await s.api(admin, '/api/systems', 'POST', { code: 'sticky-' + tag, name: '滚动验收应用' + tag });
@@ -105,26 +108,22 @@ test('FR-19 桌面长列表滚动后保留人员栏，继承路径使用靛青�
     const { page, errors } = await s.open(browser);
     await page.setViewportSize({ width: 1440, height: 900 });
     await s.login(page, s.admin.username, s.admin.password);
-    for (const [label, grid] of [['用户授权', '.grants-grid'], ['权限来源', '.effective-grid']]) {
-      await s.nav(page, label);
-      await selectUser(page, member.username);
-      await page.settle();
-      if (label === '权限来源') await page.locator('.trace').last().scrollIntoViewIfNeeded();
-      else await page.locator('.role-card').last().scrollIntoViewIfNeeded();
-      const geometry = await page.locator(grid + ' > .panel').first().evaluate(el => {
-        const box = el.getBoundingClientRect();
-        const viewport = document.querySelector('.content').getBoundingClientRect();
-        return { position: getComputedStyle(el).position, top: box.top, bottom: box.bottom, viewportTop: viewport.top };
-      });
-      s.assert.equal(geometry.position, 'sticky', `${label} 左栏应固定在滚动区域内`);
-      s.assert.ok(geometry.top >= geometry.viewportTop && geometry.bottom > geometry.viewportTop + 80, `${label} 人员栏滚动后仍然可见`);
-      if (label === '权限来源') {
-        const colors = await page.locator('.trace__path').first().evaluate(el => ({ color: getComputedStyle(el).color, background: getComputedStyle(el).backgroundColor }));
-        s.assert.deepEqual(colors, { color: 'rgb(55, 48, 163)', background: 'rgb(224, 231, 255)' });
-        await page.setViewportSize({ width: 390, height: 844 });
-        s.assert.equal(await page.locator(grid + ' > .panel').first().evaluate(el => getComputedStyle(el).position), 'static');
-      }
-    }
+    await s.nav(page, '用户');
+    const dialog = await openUserModal(page, member.username, '权限来源');
+    await dialog.locator('.trace').last().scrollIntoViewIfNeeded();
+    s.assert.equal(await dialog.locator('.trace', { hasText: '滚动权限17' }).count(), 1, '长列表滚动到底部可见全部有效权限');
+    const colors = await dialog.locator('.trace__path').first().evaluate(el => ({
+      color: getComputedStyle(el).color,
+      background: getComputedStyle(el).backgroundColor,
+    }));
+    s.assert.deepEqual(colors, { color: 'rgb(55, 48, 163)', background: 'rgb(224, 231, 255)' });
+    await dialog.getByRole('button', { name: '用户授权', exact: true }).click();
+    await page.settle();
+    await dialog.locator('.role-card', { hasText: senior.name }).scrollIntoViewIfNeeded();
+    s.assert.equal(await dialog.locator('.role-card--on', { hasText: senior.name }).count(), 1);
+    await page.setViewportSize({ width: 390, height: 844 });
+    const fitsViewport = await dialog.evaluate(el => el.getBoundingClientRect().width <= window.innerWidth);
+    s.assert.ok(fitsViewport, '窄屏下用户详情弹窗不超出视口宽度');
     s.assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 });

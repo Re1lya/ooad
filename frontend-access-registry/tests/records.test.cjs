@@ -127,3 +127,48 @@ test('FR-09 登记 API 资源时权限码与 operationId 可选，列表按 oper
     await browser.close();
   }
 });
+
+// 测试类型：等价类、边界值
+test('FR-03 FR-15 FR-22 全部停用与全部启用全量生效，跳过系统保护账号与本人，取消二次确认不写入', { skip: s.skip }, async () => {
+  const admin = await s.token();
+  const tag = s.suffix();
+  const u1 = await s.api(admin, '/api/users', 'POST', {
+    username: 'bulk1-' + tag,
+    displayName: '批量人员甲' + tag,
+    password: 'BulkUser-2026!Demo',
+    departmentId: null,
+    personType: 'EMPLOYEE',
+  });
+  const u2 = await s.api(admin, '/api/users', 'POST', {
+    username: 'bulk2-' + tag,
+    displayName: '批量人员乙' + tag,
+    password: 'BulkUser-2026!Demo',
+    departmentId: null,
+    personType: 'EMPLOYEE',
+  });
+
+  const browser = await s.launch();
+  try {
+    const { page, errors } = await s.open(browser);
+    await s.login(page, s.admin.username, s.admin.password);
+    await s.nav(page, '用户');
+
+    await page.getByRole('button', { name: '全部停用', exact: true }).click();
+    await s.answer(page, false);
+    assert.equal((await s.api(admin, `/api/users/${u1.id}`)).enabled, true, '取消二次确认不应停用');
+
+    await page.getByRole('button', { name: '全部停用', exact: true }).click();
+    await s.answer(page, true, '全部停用');
+    assert.equal((await s.api(admin, `/api/users/${u1.id}`)).enabled, false, '确认后停用普通人员甲');
+    assert.equal((await s.api(admin, `/api/users/${u2.id}`)).enabled, false, '确认后停用普通人员乙');
+    assert.equal((await s.api(admin, '/api/me')).username, s.admin.username, '管理员本人保持有效会话');
+
+    await page.getByRole('button', { name: '全部启用', exact: true }).click();
+    await s.answer(page, true, '全部启用');
+    assert.equal((await s.api(admin, `/api/users/${u1.id}`)).enabled, true, '全部启用恢复普通人员甲');
+    assert.equal((await s.api(admin, `/api/users/${u2.id}`)).enabled, true, '全部启用恢复普通人员乙');
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+  }
+});
