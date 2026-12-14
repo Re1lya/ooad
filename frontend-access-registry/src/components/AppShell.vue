@@ -112,8 +112,6 @@ const nav: NavGroup[] = [
       { name: 'roles', to: '/roles', label: '角色' },
       { name: 'hierarchy', to: '/hierarchy', label: '继承图谱' },
       { name: 'constraints', to: '/constraints', label: '职责约束' },
-      { name: 'grants', to: '/grants', label: '用户授权' },
-      { name: 'effective', to: '/effective', label: '权限来源' },
     ],
   },
   {

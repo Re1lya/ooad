@@ -46,6 +46,8 @@ export const usersApi = {
     request<UserView>(`/api/users/${id}`, { method: 'PUT', body }),
   status: (id: number, enabled: boolean) =>
     request<UserView>(`/api/users/${id}/status`, { method: 'PUT', body: { enabled } }),
+  statusAll: (enabled: boolean) =>
+    request<{ changed: number }>('/api/users/status', { method: 'PUT', body: { enabled } }),
   setPassword: (id: number, password: string) =>
     request<void>(`/api/users/${id}/password`, { method: 'PUT', body: { password } }),
   remove: (id: number) => request<void>(`/api/users/${id}`, { method: 'DELETE' }),

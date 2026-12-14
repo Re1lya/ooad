@@ -145,6 +145,21 @@ public class UserService implements UserUseCase {
     return UserViews.view(user);
   }
 
+  /** 批量启用或停用所有非管理员、非本人账号，返回实际变更的账号数。 */
+  @Transactional
+  public int statusAll(Long actor, boolean enabled) {
+    int changed = 0;
+    for (UserAccount user : users.findAll()) {
+      if (actor.equals(user.getId()) || Boolean.TRUE.equals(user.getAdministrator())) continue;
+      if (!Boolean.valueOf(enabled).equals(user.getEnabled())) {
+        user.setEnabled(enabled);
+        user.setCredentialVersion(user.getCredentialVersion() + 1);
+        changed++;
+      }
+    }
+    return changed;
+  }
+
   /**
    * 设置新密码，管理员重置与本人改密共用（本人改密由认证服务先核对原密码）。先校验密码策略
    * （{@code PASSWORD_POLICY_VIOLATION}），再加写锁读取账号（{@code USER_NOT_FOUND}）；凭证版本加一，

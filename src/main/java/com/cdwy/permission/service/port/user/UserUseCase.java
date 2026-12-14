@@ -39,6 +39,9 @@ public interface UserUseCase extends BackendUseCase {
    */
   UserResult status(Long actor, Long id, boolean enabled);
 
+  /** 批量启用或停用所有非管理员、非本人账号，返回实际变更的账号数。 */
+  int statusAll(Long actor, boolean enabled);
+
   /**
    * 管理员重置密码（本人改密见 {@code AuthenticationUseCase#changePassword}）：先校验项目密码规则
    * （{@code PASSWORD_POLICY_VIOLATION}，400），再读取账号（{@code USER_NOT_FOUND}，404）；凭证版本加一，该账号已签发的

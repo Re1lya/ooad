@@ -102,6 +102,23 @@ public class DddUserService implements UserUseCase {
     return view(accounts.save(account));
   }
 
+  /** 批量启用或停用所有非管理员、非本人账号，返回实际变更的账号数。 */
+  @Transactional
+  public int statusAll(Long actor, boolean enabled) {
+    List<Account> changed = new java.util.ArrayList<>();
+    for (Account account : accounts.all()) {
+      if (java.util.Objects.equals(actor, account.getId()) || account.getAdministrator()) continue;
+      if (account.getEnabled() != enabled) {
+        account.changeStatus(actor, enabled);
+        changed.add(account);
+      }
+    }
+    if (!changed.isEmpty()) {
+      accounts.saveAll(changed);
+    }
+    return changed.size();
+  }
+
   /** 设置密码不自动启用账号。 */
   @Transactional
   public void password(Long id, String password) {

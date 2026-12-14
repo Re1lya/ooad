@@ -85,6 +85,7 @@ public final class ConsoleCatalog {
           api("新建用户", "POST", "/api/users", USERS_W),
           api("修改用户", "PUT", "/api/users/{id}", USERS_W),
           api("启停用户", "PUT", "/api/users/{id}/status", USERS_W),
+          api("批量启停用户", "PUT", "/api/users/status", USERS_W),
           api("重置密码", "PUT", "/api/users/{id}/password", USERS_W),
           api("删除用户", "DELETE", "/api/users/{id}", USERS_W),
           api("用户的角色", "GET", "/api/users/{userId}/roles", USERS, "rbac.grants", "rbac.effective"),

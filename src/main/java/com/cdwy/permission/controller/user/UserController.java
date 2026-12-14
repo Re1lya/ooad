@@ -14,6 +14,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Size;
+import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -73,6 +74,13 @@ public class UserController {
   public UserVO status(
       HttpServletRequest request, @PathVariable Long id, @Valid @RequestBody StatusDTO input) {
     return mapper.toVO(service.status(CurrentUser.from(request).id(), id, input.enabled()));
+  }
+
+  /** 批量启用或停用所有非管理员、非本人账号。 */
+  @PutMapping("/status")
+  public Map<String, Integer> statusAll(
+      HttpServletRequest request, @Valid @RequestBody StatusDTO input) {
+    return Map.of("changed", service.statusAll(CurrentUser.from(request).id(), input.enabled()));
   }
 
   /** 管理员重置密码。 */
