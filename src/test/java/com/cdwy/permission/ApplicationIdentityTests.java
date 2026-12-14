@@ -258,8 +258,7 @@ class ApplicationIdentityTests {
 
   @Test
   @Tag("等价类")
-  @Tag("异常")
-  @DisplayName("FR-32 退出登录后同一令牌立即失效，重新登录可以继续使用")
+  @DisplayName("FR-32 已登录用户成功退出后能重新登录")
   void FR32_logoutInvalidatesIssuedTokens() throws Exception {
     MvcResult out = call("POST", CPM_LOGOUT_URL, teacher, null, 204);
     assertEquals(0, out.getResponse().getContentLength());
@@ -571,6 +570,17 @@ class ApplicationIdentityTests {
   }
 
   @Test
+  @Tag("异常")
+  @DisplayName("FR-27 外部应用身份不包含权限控制台内置管理员角色")
+  void FR27_doesNotSendConsoleRoleToCourseApplication() throws Exception {
+    long consoleAdminRole = db.queryForObject(
+        "select id from sys_role where code = 'rbac-admin'", Long.class);
+    call("PUT", url(USER_ROLE_URL, lin, consoleAdminRole), admin, null, 204);
+    JsonNode me = result(call("GET", CPM_ME_URL, teacher, null, 200));
+    assertEquals(Set.of("course-admin", "teacher"), texts(me.get("roles")));
+  }
+
+  @Test
   @Tag("等价类")
   @DisplayName("FR-27 解除继承后同一令牌的下一次 /auth/me 立即失去继承权限")
   void FR27_inheritanceChangeIsVisibleOnNextCall() throws Exception {
@@ -657,6 +667,24 @@ class ApplicationIdentityTests {
   }
 
   @Test
+  @Tag("边界值")
+  @DisplayName("FR-34 同一后端权限码覆盖多个操作，停用的接口不提供授权")
+  void FR34_sharedAuthorityCodeResolvesEveryActiveResource() throws Exception {
+    long first = resource("维护课程组长", "PUT", "/courses/{id}/leaders", "CTM", "CTM");
+    long second = resource("维护任课教师", "PUT", "/classes/{id}/teachers", "CTM", "setClassTeachers");
+    bind(menu, second);
+    assertTrue(allowed(url(CPM_API_PERMISSION_URL, "CTM"), teacher));
+    assertTrue(allowed(url(CPM_API_PERMISSION_URL, "setClassTeachers"), teacher));
+    assertFalse(allowed(url(CPM_API_PERMISSION_URL, "CTM"), outsider));
+    bind(menu, first);
+    call("PUT", url(RESOURCE_STATUS_URL, second), admin, Map.of("active", false), 200);
+    assertTrue(allowed(url(CPM_API_PERMISSION_URL, "CTM"), teacher));
+    assertFalse(allowed(url(CPM_API_PERMISSION_URL, "setClassTeachers"), teacher));
+    call("PUT", url(RESOURCE_STATUS_URL, first), admin, Map.of("active", false), 200);
+    assertFalse(allowed(url(CPM_API_PERMISSION_URL, "CTM"), teacher));
+  }
+
+  @Test
   @Tag("异常")
   @DisplayName("FR-34 operationId 在同一应用内唯一，格式不合法时拒绝")
   void FR34_operationIdIsUniquePerApplication() throws Exception {
@@ -736,8 +764,7 @@ class ApplicationIdentityTests {
 
   @Test
   @Tag("等价类")
-  @Tag("异常")
-  @DisplayName("FR-36 部门下的用户：按工号或姓名查询，字段不含联系方式；部门不存在 404；没有授权 403")
+  @DisplayName("FR-36 按工号筛选部门成员且仅返回目录字段")
   void FR36_departmentUsers() throws Exception {
     long roadOffice =
         result(call("GET", url(CPM_SUBDEPARTMENTS_URL, rd), teacher, null, 200))
@@ -761,7 +788,7 @@ class ApplicationIdentityTests {
         result(
                 call(
                     "GET",
-                    url(CPM_DEPARTMENT_USERS_SEARCH_URL, roadOffice, "雨桐"),
+                    url(CPM_DEPARTMENT_USERS_SEARCH_URL, roadOffice, "0191"),
                     teacher,
                     null,
                     200))
@@ -786,8 +813,7 @@ class ApplicationIdentityTests {
 
   @Test
   @Tag("等价类")
-  @Tag("异常")
-  @DisplayName("FR-28 按统一身份用户标识查询姓名与工号；不存在 404 IDENTITY_USER_NOT_FOUND；旧路径已删除")
+  @DisplayName("FR-28 已授权用户可按统一标识查询姓名工号")
   void FR28_lookupUserByIdentityId() throws Exception {
     JsonNode user = result(call("GET", url(CPM_USER_URL, "SG000191"), teacher, null, 200));
     assertEquals(Set.of("userId", "no", "name"), fields(user));
@@ -827,9 +853,10 @@ class ApplicationIdentityTests {
 
   @Test
   @Tag("等价类")
-  @DisplayName("FR-03 用户列表按工号或姓名在数据库层检索并分页；新建用户的所属部门随结果返回")
+  @DisplayName("FR-03 用户列表按工号在数据库层检索并分页；新建用户的所属部门随结果返回")
   void FR03_userSearchIsPagedInDatabaseAndKeepsDepartment() throws Exception {
-    JsonNode found = result(call("GET", url(USERS_SEARCH_URL, 1, 10, "雨桐"), admin, null, 200));
+    assertEquals(0, result(call("GET", url(USERS_SEARCH_URL, 1, 10, "雨桐"), admin, null, 200)).get("total").asLong());
+    JsonNode found = result(call("GET", url(USERS_SEARCH_URL, 1, 10, "0191"), admin, null, 200));
     assertEquals(1, found.get("total").asLong());
     JsonNode user = found.get("items").get(0);
     assertEquals("SG000191", user.get("username").asString());
@@ -864,8 +891,7 @@ class ApplicationIdentityTests {
 
   @Test
   @Tag("等价类")
-  @Tag("异常")
-  @DisplayName("FR-37 浏览器直连接口按配置放行课程前端来源：预检允许 Authorization 与 GET，未配置的来源被拒绝")
+  @DisplayName("FR-37 配置内的课程源可携带 Authorization 直连")
   void FR37_corsAllowsConfiguredOrigins() throws Exception {
     mvc.perform(
             options(url(CPM_PERMISSION_URL, "MCO"))
@@ -936,6 +962,21 @@ class ApplicationIdentityTests {
   void FR29_auditQueryRequiresPermissionInApplication() throws Exception {
     call("GET", CPM_AUDIT_LOGS_URL, outsider, null, 403);
     call("POST", CPM_AUDIT_LOGS_URL, teacher, Map.of("target", "缺少类型"), 400);
+  }
+
+  @Test
+  @Tag("等价类")
+  @DisplayName("FR-29 审计管理权限根据实时 RBAC 管理员角色生效，撤销后立即失效")
+  void FR29_auditAdminAccessFollowsRoleWithoutReissuingToken() throws Exception {
+    long consoleAdminRole = db.queryForObject(
+        "select id from sys_role where code = 'rbac-admin'", Long.class);
+    long user = db.queryForObject(
+        "select user_id from sys_account where username = 'SG000191'", Long.class);
+    call("GET", CPM_AUDIT_LOGS_URL, outsider, null, 403);
+    call("PUT", url(USER_ROLE_URL, user, consoleAdminRole), admin, null, 204);
+    call("GET", CPM_AUDIT_LOGS_URL, outsider, null, 200);
+    call("DELETE", url(USER_ROLE_URL, user, consoleAdminRole), admin, null, 204);
+    call("GET", CPM_AUDIT_LOGS_URL, outsider, null, 403);
   }
 
   @Test
@@ -1098,4 +1139,45 @@ class ApplicationIdentityTests {
   Map<String, Object> appLoginBody(String name, List<String> systems) {
     return Map.of("username", name, "password", PASSWORD, "systems", systems);
   }
+  /** 未知统一标识返回 404，无访问授权返回 403。 */
+  @Test
+  @Tag("异常")
+  @DisplayName("FR-28 未知统一标识返回 404，无访问授权返回 403")
+  void FR28_unknownIdentityAndUnauthorizedReader() throws Exception {
+    JsonNode missing = result(call("GET", url(CPM_USER_URL, "nobody"), teacher, null, 404));
+    assertEquals("IDENTITY_USER_NOT_FOUND", missing.get("code").asString());
+    call("GET", url(CPM_USER_URL, "SG000001"), outsider, null, 403);
+  }
+
+  /** 没有 Bearer 令牌不能调用退出接口。 */
+  @Test
+  @Tag("异常")
+  @DisplayName("FR-32 没有 Bearer 令牌不能调用退出接口")
+  void FR32_anonymousLogoutIsRejected() throws Exception {
+    call("POST", CPM_LOGOUT_URL, null, null, 401);
+    call("GET", CPM_ME_URL, teacher, null, 200);
+  }
+
+  /** 拒绝未知部门及无授权的目录访问。 */
+  @Test
+  @Tag("异常")
+  @DisplayName("FR-36 拒绝未知部门及无授权的目录访问")
+  void FR36_departmentDirectoryRejectsMissingAndUnauthorized() throws Exception {
+    JsonNode missing = result(call("GET", url(CPM_DEPARTMENT_USERS_URL, 999999), teacher, null, 404));
+    assertEquals("IDENTITY_DEPARTMENT_NOT_FOUND", missing.get("code").asString());
+    call("GET", url(CPM_DEPARTMENT_USERS_URL, rd), outsider, null, 403);
+  }
+
+  /** 配置外来源无法完成 CORS 预检。 */
+  @Test
+  @Tag("异常")
+  @DisplayName("FR-37 配置外来源无法完成 CORS 预检")
+  void FR37_unregisteredOriginCannotPreflight() throws Exception {
+    mvc.perform(options(CPM_DEPARTMENTS_URL)
+            .header("Origin", "http://unregistered.example")
+            .header("Access-Control-Request-Method", "GET"))
+        .andExpect(status().isForbidden())
+        .andExpect(header().doesNotExist("Access-Control-Allow-Origin"));
+  }
+
 }

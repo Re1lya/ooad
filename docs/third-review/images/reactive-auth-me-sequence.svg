@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1990" height="1078" viewBox="0 0 1990 1078">
+<rect width="1990" height="1078" fill="white"/>
+<text x="995.0" y="55" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="33" font-weight="700" text-anchor="middle">GET /auth/me 响应式顺序图</text>
+<text x="995.0" y="91" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="18" font-weight="400" text-anchor="middle">编号表示订阅后的逻辑调用顺序；长执行条表示逻辑范围，等待 I/O 时不占住调用线程</text>
+<rect x="10" y="118" width="224" height="67" fill="#f5f8fc" stroke="#405d79" stroke-width="2"/>
+<text x="122" y="158" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="16" font-weight="700" text-anchor="middle">obj: HTTP 客户端</text>
+<polyline points="122,185 122,1034" fill="none" stroke="#405d79" stroke-width="2" stroke-dasharray="8 8"/>
+<rect x="258" y="118" width="224" height="67" fill="#f5f8fc" stroke="#405d79" stroke-width="2"/>
+<text x="370" y="156" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="700" text-anchor="middle">auth: AuthenticationWebFilter</text>
+<polyline points="370,185 370,1034" fill="none" stroke="#405d79" stroke-width="2" stroke-dasharray="8 8"/>
+<rect x="506" y="118" width="224" height="67" fill="#f5f8fc" stroke="#405d79" stroke-width="2"/>
+<text x="618" y="158" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="16" font-weight="700" text-anchor="middle">account: RichAccount</text>
+<polyline points="618,185 618,1034" fill="none" stroke="#405d79" stroke-width="2" stroke-dasharray="8 8"/>
+<rect x="754" y="118" width="224" height="67" fill="#f5f8fc" stroke="#405d79" stroke-width="2"/>
+<text x="866" y="158" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="16" font-weight="700" text-anchor="middle">routes: IdentityRoutes</text>
+<polyline points="866,185 866,1034" fill="none" stroke="#405d79" stroke-width="2" stroke-dasharray="8 8"/>
+<rect x="1002" y="118" width="224" height="67" fill="#f5f8fc" stroke="#405d79" stroke-width="2"/>
+<text x="1114" y="158" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="16" font-weight="700" text-anchor="middle">app: RichApplication</text>
+<polyline points="1114,185 1114,1034" fill="none" stroke="#405d79" stroke-width="2" stroke-dasharray="8 8"/>
+<rect x="1250" y="118" width="224" height="67" fill="#f5f8fc" stroke="#405d79" stroke-width="2"/>
+<text x="1362" y="158" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="16" font-weight="700" text-anchor="middle">graph: RichRoleGraph</text>
+<polyline points="1362,185 1362,1034" fill="none" stroke="#405d79" stroke-width="2" stroke-dasharray="8 8"/>
+<rect x="1498" y="118" width="224" height="67" fill="#f5f8fc" stroke="#405d79" stroke-width="2"/>
+<text x="1610" y="158" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="16" font-weight="700" text-anchor="middle">repo: IdentityRepository</text>
+<polyline points="1610,185 1610,1034" fill="none" stroke="#405d79" stroke-width="2" stroke-dasharray="8 8"/>
+<rect x="1746" y="118" width="224" height="67" fill="#f5f8fc" stroke="#405d79" stroke-width="2"/>
+<text x="1858" y="141" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="middle">«MetaClass»</text>
+<text x="1858" y="165" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="16" font-weight="700" text-anchor="middle">: ServerResponse</text>
+<polyline points="1858,185 1858,1034" fill="none" stroke="#405d79" stroke-width="2" stroke-dasharray="8 8"/>
+<rect x="73" y="379" width="1836" height="632" fill="none" stroke="#405d79" stroke-width="2"/>
+<text x="903" y="404" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="16" font-weight="700" text-anchor="start">alt [认证通过]</text>
+<polyline points="73,947 1909,947" fill="none" stroke="#405d79" stroke-width="2" stroke-dasharray="8 8"/>
+<text x="140" y="968" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="400" text-anchor="start">[认证失败]</text>
+<rect x="1326" y="633" width="452" height="112" fill="none" stroke="#405d79" stroke-width="2"/>
+<text x="1382" y="655" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="700" text-anchor="start">loop [仍有待展开的启用角色层]</text>
+<rect x="115" y="207" width="14" height="821" fill="#e7f2ff" stroke="#405d79" stroke-width="2"/>
+<rect x="363" y="223" width="14" height="795" fill="#e7f2ff" stroke="#405d79" stroke-width="2"/>
+<rect x="611" y="279" width="14" height="90" fill="#e7f2ff" stroke="#405d79" stroke-width="2"/>
+<rect x="859" y="425" width="14" height="501" fill="#e7f2ff" stroke="#405d79" stroke-width="2"/>
+<rect x="1107" y="467" width="14" height="366" fill="#e7f2ff" stroke="#405d79" stroke-width="2"/>
+<rect x="1355" y="565" width="14" height="247" fill="#e7f2ff" stroke="#405d79" stroke-width="2"/>
+<rect x="1603" y="323" width="14" height="34" fill="#e7f2ff" stroke="#405d79" stroke-width="2"/>
+<rect x="1603" y="514" width="14" height="34" fill="#e7f2ff" stroke="#405d79" stroke-width="2"/>
+<rect x="1603" y="598" width="14" height="26" fill="#e7f2ff" stroke="#405d79" stroke-width="2"/>
+<rect x="1603" y="688" width="14" height="36" fill="#e7f2ff" stroke="#405d79" stroke-width="2"/>
+<rect x="1603" y="779" width="14" height="27" fill="#e7f2ff" stroke="#405d79" stroke-width="2"/>
+<rect x="1851" y="874" width="14" height="38" fill="#e7f2ff" stroke="#405d79" stroke-width="2"/>
+<polyline points="129,223 363,223" fill="none" stroke="#405d79" stroke-width="2"/>
+<polygon points="363,223 352.2473700296937,228.32737728358623 352.2473700296937,217.67262271641377" fill="#405d79" stroke="#405d79"/>
+<text x="246.0" y="215" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="17" font-weight="400" text-anchor="middle">1 GET /auth/me</text>
+<polyline points="377,279 611,279" fill="none" stroke="#405d79" stroke-width="2"/>
+<polygon points="611,279 600.2473700296937,284.32737728358626 600.2473700296937,273.67262271641374" fill="#405d79" stroke="#405d79"/>
+<text x="494.0" y="271" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="17" font-weight="400" text-anchor="middle">2 authenticate(id, cv)</text>
+<polyline points="625,323 1603,323" fill="none" stroke="#405d79" stroke-width="2"/>
+<polygon points="1603,323 1592.2473700296937,328.32737728358626 1592.2473700296937,317.67262271641374" fill="#405d79" stroke="#405d79"/>
+<text x="990" y="315" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="17" font-weight="400" text-anchor="middle">3 row = account(id)</text>
+<polyline points="377,425 859,425" fill="none" stroke="#405d79" stroke-width="2"/>
+<polygon points="859,425 848.2473700296937,430.32737728358626 848.2473700296937,419.67262271641374" fill="#405d79" stroke="#405d79"/>
+<text x="500" y="417" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="17" font-weight="400" text-anchor="middle">4 分发已认证请求</text>
+<polyline points="873,467 1107,467" fill="none" stroke="#405d79" stroke-width="2"/>
+<polygon points="1107,467 1096.2473700296937,472.32737728358626 1096.2473700296937,461.67262271641374" fill="#405d79" stroke="#405d79"/>
+<text x="990.0" y="459" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="17" font-weight="400" text-anchor="middle">5 current(user, code)</text>
+<polyline points="1121,514 1603,514" fill="none" stroke="#405d79" stroke-width="2"/>
+<polygon points="1603,514 1592.2473700296937,519.3273772835862 1592.2473700296937,508.67262271641374" fill="#405d79" stroke="#405d79"/>
+<text x="1362.0" y="506" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="17" font-weight="400" text-anchor="middle">6 app = application(code)</text>
+<polyline points="1121,565 1355,565" fill="none" stroke="#405d79" stroke-width="2"/>
+<polygon points="1355,565 1344.2473700296937,570.3273772835862 1344.2473700296937,559.6726227164138" fill="#405d79" stroke="#405d79"/>
+<text x="1238.0" y="557" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="17" font-weight="400" text-anchor="middle">7 access(userId, app)</text>
+<polyline points="1369,598 1603,598" fill="none" stroke="#405d79" stroke-width="2"/>
+<polygon points="1603,598 1592.2473700296937,603.3273772835862 1592.2473700296937,592.6726227164138" fill="#405d79" stroke="#405d79"/>
+<text x="1486.0" y="590" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="17" font-weight="400" text-anchor="middle">8 links = assigned(userId)</text>
+<polyline points="1369,688 1603,688" fill="none" stroke="#405d79" stroke-width="2"/>
+<polygon points="1603,688 1592.2473700296937,693.3273772835862 1592.2473700296937,682.6726227164138" fill="#405d79" stroke="#405d79"/>
+<text x="1486.0" y="677" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="middle">9 edges = inheritance(frontier)</text>
+<polyline points="1369,779 1603,779" fill="none" stroke="#405d79" stroke-width="2"/>
+<polygon points="1603,779 1592.2473700296937,784.3273772835862 1592.2473700296937,773.6726227164138" fill="#405d79" stroke="#405d79"/>
+<text x="1486.0" y="771" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="17" font-weight="400" text-anchor="middle">10 grants(roleIds, appId)</text>
+<polyline points="873,874 1851,874" fill="none" stroke="#405d79" stroke-width="2"/>
+<polygon points="1851,874 1840.2473700296937,879.3273772835862 1840.2473700296937,868.6726227164138" fill="#405d79" stroke="#405d79"/>
+<text x="1485" y="866" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="17" font-weight="400" text-anchor="middle">11 ServerResponse.ok()</text>
+<polyline points="859,925 129,925" fill="none" stroke="#405d79" stroke-width="2" stroke-dasharray="8 8"/>
+<polyline points="139.75262997030632,919.6726227164138 129,925 139.75262997030632,930.3273772835862" fill="none" stroke="#405d79" stroke-width="2"/>
+<text x="734" y="917" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="17" font-weight="400" text-anchor="middle">HTTP 200：身份、角色和权限</text>
+<polyline points="363,995 129,995" fill="none" stroke="#405d79" stroke-width="2" stroke-dasharray="8 8"/>
+<polyline points="139.75262997030632,989.6726227164138 129,995 139.75262997030632,1000.3273772835862" fill="none" stroke="#405d79" stroke-width="2"/>
+<text x="246.0" y="986" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="16" font-weight="400" text-anchor="middle">HTTP 401：UNAUTHORIZED</text>
+</svg>

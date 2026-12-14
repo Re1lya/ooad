@@ -20,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
     matchIfMissing = true)
 @Transactional(readOnly = true)
 public class SystemService implements SystemUseCase {
+  private final com.cdwy.permission.service.port.rbac.DutyUseCase duties;
   /** 返回事务脚本实现标识。 */
   @Override
   public String strategy() {
@@ -76,10 +77,13 @@ public class SystemService implements SystemUseCase {
    */
   @Transactional
   public SystemData.View status(Long id, boolean enabled) {
+    duties.lock();
     BusinessSystem value = require(id);
     if (!enabled) protectBuiltIn(value);
     value.setEnabled(enabled);
-    return view(value);
+    var result = view(value);
+    duties.validate();
+    return result;
   }
 
   /** 删除应用；仍有菜单、按钮或 API 资源时抛 {@code SYSTEM_IN_USE}（409）。 */

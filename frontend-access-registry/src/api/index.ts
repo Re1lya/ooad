@@ -153,3 +153,20 @@ export const auditApi = {
 export const systemApi = {
   info: () => request<SystemInfo>('/api/system-info'),
 };
+
+export interface DutyInput {
+  kind: 'LIMIT' | 'SSD' | 'REQUIRES';
+  scope: 'ROLE' | 'PERMISSION' | 'USERS';
+  maximum: number | null;
+  members: number[];
+}
+export interface Duty extends DutyInput { id: number; enabled: boolean }
+export interface AlertRow { table: string; id: number }
+export const dutiesApi = {
+  list: () => request<Duty[]>('/api/constraints'),
+  create: (body: DutyInput) => request<Duty>('/api/constraints', { method: 'POST', body }),
+  status: (id: number, enabled: boolean) => request<void>('/api/constraints/' + id + '/status', { method: 'PUT', body: { enabled } }),
+  remove: (id: number) => request<void>('/api/constraints/' + id, { method: 'DELETE' }),
+  alerts: () => request<AlertRow[]>('/api/integrity'),
+  resign: (a: AlertRow) => request<void>('/api/integrity/' + a.table + '/' + a.id + '/resign', { method: 'POST' }),
+};

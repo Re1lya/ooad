@@ -1,12 +1,13 @@
 <template>
   <div>
-    <PageHead title="用户授权" subtitle="把角色盖到具体的人身上：左边挑人，右边盖印" seal="授" />
+    <PageHead title="用户授权" subtitle="为用户分配角色，核对角色覆盖的应用。" seal="授" />
 
+    <AppScope v-model="applicationId" :systems="systems" />
     <div class="grants-grid">
       <!-- 挑人 -->
       <div class="panel">
         <div class="panel__head">
-          <input v-model.trim="keyword" class="input" placeholder="搜账号或姓名…" @keyup.enter="search" />
+          <input v-model.trim="keyword" class="input" placeholder="搜登录账号…" @keyup.enter="search" />
         </div>
         <div class="user-list">
           <button
@@ -32,35 +33,32 @@
       <div class="panel">
         <div class="panel__head">
           <span class="panel__title">
-            {{ current ? `「${current.displayName}」的角色` : '先在左边挑一个人' }}
+            {{ current ? `「${current.displayName}」的角色` : '选择用户' }}
           </span>
           <span v-if="current" class="chip mono">{{ current.username }}</span>
         </div>
         <div class="panel__body">
           <template v-if="current">
-            <p v-if="writable" class="notice notice--tip" style="margin: 0 0 14px">
-              朱砂印为已授予；点击即改，立即生效。继承而来的权限到「权限来源」页核对。
-            </p>
-            <p v-else class="notice notice--tip" style="margin: 0 0 14px">
-              朱砂印为已授予。给人加减角色需要「维护用户」权限，这里只能查看。
-            </p>
-            <div class="role-grid">
-              <button
-                v-for="r in roles"
-                :key="r.id"
-                class="role-seal"
-                :class="{ 'role-seal--on': grantedIds.has(r.id), 'role-seal--off': !r.enabled }"
-                :disabled="busy || !writable"
-                @click="flip(r)"
-              >
-                <span class="role-seal__mark">{{ grantedIds.has(r.id) ? '授' : '候' }}</span>
-                <span class="role-seal__name">{{ r.name }}</span>
-                <span class="role-seal__code mono">{{ r.code }}</span>
-              </button>
+            <div class="notice grant-summary row wrap">
+              <span class="grow">已分配 {{ granted.length }} 个角色，涉及 {{ coveredApps.length }} 个应用 · {{ effectiveCount }} 项有效权限</span>
+              <span v-if="!applicationId && coveredApps.length > 1" class="row wrap"><span v-for="app in coveredApps" :key="app" class="chip">{{ app }}</span></span>
+              <router-link v-if="canVisit('/effective')" class="btn btn--sm" :to="`/effective?userId=${current.id}`">核对权限来源</router-link>
             </div>
-            <EmptyState v-if="!roles.length" glyph="角" text="还没有角色可授" hint="先去「角色」页建角色" />
+            <p v-if="!writable" class="muted small">当前账号可查看授权。</p>
+            <section v-for="group in roleGroups" :key="group.name" class="grant-group">
+              <h3>{{ group.name }}</h3>
+              <div class="role-grid">
+                <button v-for="r in group.roles" :key="r.id" class="role-card"
+                  :class="{ 'role-card--on': grantedIds.has(r.id) }" :aria-pressed="grantedIds.has(r.id)"
+                  :disabled="busy || loadingGrants || !writable || (!r.enabled && !grantedIds.has(r.id))" @click="flip(r)">
+                  <strong>{{ r.name }}</strong><span class="chip" :class="grantedIds.has(r.id) ? 'status-ok' : ''">{{ grantedIds.has(r.id) ? '已分配' : '未分配' }}</span>
+                  <span v-if="!r.enabled" class="chip status-off">已停用</span><TechnicalCodes :values="[r.code]" />
+                </button>
+              </div>
+            </section>
+            <EmptyState v-if="!roleGroups.length" text="当前应用视角暂无可分配角色" />
           </template>
-          <EmptyState v-else glyph="挑" text="左边挑一个人" hint="挑好后，这里就是他的角色印台" />
+          <EmptyState v-else glyph="挑" text="选择一名用户" hint="查看已分配角色或更新授权。" />
         </div>
       </div>
     </div>
@@ -70,13 +68,16 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
-import { rolesApi, usersApi } from '@/api';
-import type { RoleView, UserPage, UserView } from '@/api/types';
+import { rolesApi, systemsApi, usersApi } from '@/api';
+import type { RoleView, SystemView, UserPage, UserView } from '@/api/types';
+import AppScope from '@/components/AppScope.vue';
+import TechnicalCodes from '@/components/TechnicalCodes.vue';
 import PageHead from '@/components/PageHead.vue';
 import Pager from '@/components/Pager.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import { toast } from '@/stores/toast';
-import { can } from '@/stores/session';
+import { readRoleApps, roleAppLabel } from '@/utils/applicationScope';
+import { can, canVisit } from '@/stores/session';
 
 const route = useRoute();
 const page = ref<UserPage>({ page: 1, pageSize: 12, total: 0, items: [] });
@@ -84,11 +85,33 @@ const keyword = ref('');
 const roles = ref<RoleView[]>([]);
 const current = ref<UserView | null>(null);
 const granted = ref<RoleView[]>([]);
+const effectiveCount = ref(0);
+const loadingGrants = ref(false);
+let selectionVersion = 0;
 const busy = ref(false);
 
 const grantedIds = computed(() => new Set(granted.value.map((r) => r.id)));
 /** 给人分配、取消角色的接口由“维护用户”按钮授权。 */
-const writable = computed(() => can('rbac.users.write'));
+const writable = computed(() => can('rbac.users.write') || can('rbac.grants.write'));
+const systems = ref<SystemView[]>([]);
+const applicationId = ref(0);
+const appsByRole = ref<Record<number, number[]>>({});
+const coveredApps = computed(() => {
+  const ids = new Set(granted.value.flatMap(role => appsByRole.value[role.id] ?? []));
+  return systems.value.filter(system => ids.has(system.id)).map(system => system.name);
+});
+const roleGroups = computed(() => {
+  const groups = new Map<string, RoleView[]>();
+  for (const role of roles.value) {
+    const ids = appsByRole.value[role.id] ?? [];
+    if (applicationId.value && !ids.includes(applicationId.value)) continue;
+    const label = roleAppLabel(ids, systems.value);
+    const group = groups.get(label) ?? [];
+    group.push(role);
+    groups.set(label, group);
+  }
+  return [...groups].map(([name, roles]) => ({ name, roles }));
+});
 
 async function loadUsers(toPage = 1): Promise<void> {
   try {
@@ -103,26 +126,36 @@ function search(): void {
 }
 
 async function pick(u: UserView): Promise<void> {
+  const version = ++selectionVersion;
   current.value = u;
+  granted.value = [];
+  effectiveCount.value = 0;
+  loadingGrants.value = true;
   try {
-    granted.value = await usersApi.roles(u.id);
-  } catch (e) {
-    toast.fail(e);
+    const [assigned, origins] = await Promise.all([usersApi.roles(u.id), usersApi.origins(u.id)]);
+    if (version !== selectionVersion) return;
+    granted.value = assigned;
+    effectiveCount.value = origins.length;
+  } catch (error) {
+    if (version === selectionVersion) toast.fail(error);
+  } finally {
+    if (version === selectionVersion) loadingGrants.value = false;
   }
 }
 
 async function flip(r: RoleView): Promise<void> {
-  if (!current.value || busy.value || !writable.value) return;
+  const user = current.value;
+  if (!user || busy.value || loadingGrants.value || !writable.value) return;
   busy.value = true;
   try {
     if (grantedIds.value.has(r.id)) {
-      await usersApi.revokeRole(current.value.id, r.id);
-      toast.ok(`已收回 ${current.value.displayName} 的「${r.name}」`);
+      await usersApi.revokeRole(user.id, r.id);
+      toast.ok(`已收回 ${user.displayName} 的「${r.name}」`);
     } else {
-      await usersApi.grantRole(current.value.id, r.id);
-      toast.ok(`已授予 ${current.value.displayName}「${r.name}」`);
+      await usersApi.grantRole(user.id, r.id);
+      toast.ok(`已授予 ${user.displayName}「${r.name}」`);
     }
-    granted.value = await usersApi.roles(current.value.id);
+    if (current.value?.id === user.id) await pick(user);
   } catch (e) {
     toast.fail(e);
   } finally {
@@ -133,7 +166,8 @@ async function flip(r: RoleView): Promise<void> {
 onMounted(async () => {
   void loadUsers(1);
   try {
-    roles.value = await rolesApi.list();
+    [roles.value, systems.value] = await Promise.all([rolesApi.list(), systemsApi.list()]);
+    appsByRole.value = await readRoleApps(roles.value, systems.value);
   } catch (e) {
     toast.fail(e);
   }
@@ -159,6 +193,19 @@ onMounted(async () => {
 @media (max-width: 900px) {
   .grants-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+.grant-summary {
+  border-left-color: #0f766e;
+  background: #f0fdfa;
+  color: #115e59;
+}
+
+@media (min-width: 901px) {
+  .grants-grid > .panel:first-child {
+    position: sticky;
+    top: 16px;
   }
 }
 
@@ -212,71 +259,9 @@ onMounted(async () => {
   gap: 12px;
 }
 
-.role-seal {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  padding: 16px 10px 12px;
-  border: 1.5px dashed var(--line-strong);
-  border-radius: var(--radius);
-  background: var(--paper-raised);
-  cursor: pointer;
-  font-family: var(--font-body);
-  transition:
-    border-color 0.15s,
-    background 0.15s,
-    transform 0.1s;
-}
-
-.role-seal:hover {
-  border-color: var(--ink-soft);
-}
-
-.role-seal:active {
-  transform: translateY(1px);
-}
-
-.role-seal__mark {
-  width: 34px;
-  height: 34px;
-  border-radius: 6px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-family: var(--font-title);
-  font-size: 16px;
-  color: var(--ink-faint);
-  border: 1.5px dashed var(--line-strong);
-  transition: all 0.15s;
-}
-
-.role-seal--on {
-  border-style: solid;
-  border-color: var(--cinnabar);
-  background: var(--cinnabar-wash);
-}
-
-.role-seal--on .role-seal__mark {
-  background: var(--cinnabar);
-  border-color: var(--cinnabar);
-  color: #fdf7ef;
-  transform: rotate(-3deg);
-  box-shadow: inset 0 0 0 2px rgba(253, 247, 239, 0.35);
-}
-
-.role-seal--off {
-  opacity: 0.5;
-}
-
-.role-seal__name {
-  font-weight: 600;
-  font-size: 13.5px;
-  color: var(--ink);
-}
-
-.role-seal__code {
-  font-size: 11.5px;
-  color: var(--ink-faint);
-}
+ .role-card { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px; text-align: left; background: white; color: var(--ink); border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
+.role-card strong { flex: 1; text-align: left; }
+.role-card--on { border-color: #99f6e4; background: #f0fdfa; }
+.role-card:disabled { cursor: default; }
+.grant-group h3 { font-size: 14px; color: var(--ink-soft); }
 </style>

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SeparationOfDuty.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">nified-permission-system</a> &gt; <a href="index.source.html" class="el_package">com.cdwy.permission.service.ddd.domain.model</a> &gt; <span class="el_source">SeparationOfDuty.java</span></div><h1>SeparationOfDuty.java</h1><pre class="source lang-java linenums">package com.cdwy.permission.service.ddd.domain.model;
+
+import com.cdwy.permission.service.port.rbac.DutyUseCase.View;
+import com.cdwy.permission.service.port.error.ConflictException;
+
+/** RBAC2 SSD 约束。 */
+@org.springframework.stereotype.Component
+<span class="fc" id="L8">public class SeparationOfDuty implements AssignmentConstraint {</span>
+  public String kind() {
+<span class="fc" id="L10">    return &quot;SSD&quot;;</span>
+  }
+
+  public boolean accepts(View rule) {
+<span class="pc bpc" id="L14" title="2 of 4 branches missed.">    return !rule.scope().equals(&quot;USERS&quot;) &amp;&amp; rule.members().size() &gt;= 2;</span>
+  }
+
+  public void validate(View rule, ConstraintSet snapshot) {
+<span class="fc" id="L18">    snapshot.inspect(rule.scope(), ids -&gt; {</span>
+<span class="fc bfc" id="L19" title="All 2 branches covered.">      if (rule.members().stream().filter(ids::contains).limit(2).count() &gt; 1)</span>
+<span class="fc" id="L20">        throw new ConflictException(&quot;RBAC_MUTUAL_EXCLUSION&quot;, &quot;同时拥有互斥的角色或权限&quot;);</span>
+<span class="fc" id="L21">    });</span>
+<span class="fc" id="L22">  }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

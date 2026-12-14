@@ -2,7 +2,6 @@ package com.cdwy.permission.service.ddd.domain.model;
 
 import com.cdwy.permission.service.ddd.domain.repository.AssignmentRepository.Link;
 import com.cdwy.permission.service.port.data.HierarchyData;
-import com.cdwy.permission.service.port.rbac.RoleGraphUseCase.Node;
 import com.cdwy.permission.service.port.rbac.RoleGraphUseCase.Path;
 import java.util.*;
 
@@ -23,15 +22,7 @@ public final class AuthorizationSnapshot {
     values.forEach(r -> roles.put(r.getId(), r));
     directory = new PermissionDirectory(permissions, systems);
     grants = List.copyOf(assignments);
-    Map<Long, List<Node>> edges = new LinkedHashMap<>();
-    for (Link e : hierarchy) {
-      AccessRole child = roles.get(e.right());
-      if (child != null)
-        edges
-            .computeIfAbsent(e.left(), k -> new ArrayList<>())
-            .add(new Node(child.getId(), child.getEnabled()));
-    }
-    graph = new RoleGraph(edges);
+    graph = RoleGraph.from(values, hierarchy);
   }
 
   /** 角色继承必须在整图无环，停用节点也参与防环。 */
@@ -45,7 +36,7 @@ public final class AuthorizationSnapshot {
     for (Long id : assigned) {
       AccessRole root = roles.get(id);
       if (root == null) continue;
-      for (Path path : graph.effectivePaths(new Node(id, root.getEnabled()))) {
+      for (Path path : graph.effectivePaths(root.asNode())) {
         AccessRole role = roles.get(path.roleId());
         for (Link grant : grants) {
           if (!grant.left().equals(role.getId()) || !directory.usable(grant.right())) continue;
@@ -76,7 +67,7 @@ public final class AuthorizationSnapshot {
     for (Long id : assigned) {
       AccessRole root = roles.get(id);
       if (root == null) continue;
-      for (Path path : graph.effectivePaths(new Node(id, root.getEnabled())))
+      for (Path path : graph.effectivePaths(root.asNode()))
         result.putIfAbsent(path.roleId(), roles.get(path.roleId()));
     }
     return List.copyOf(result.values());

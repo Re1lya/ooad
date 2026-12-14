@@ -61,6 +61,12 @@ const router = createRouter({
           meta: { menu: '角色', path: '/roles' },
         },
         {
+          path: 'constraints',
+          name: 'constraints',
+          component: () => import('@/views/ConstraintsView.vue'),
+          meta: { menu: '职责约束', path: '/constraints' },
+        },
+        {
           path: 'hierarchy',
           name: 'hierarchy',
           component: () => import('@/views/HierarchyView.vue'),
@@ -126,7 +132,7 @@ export function allowed(name: string): boolean {
 
 /** 侧栏顺序里第一个有权限的页面；一个菜单都没有时进个人中心。 */
 export function firstAllowed(): RouteLocationRaw {
-  const order = ['overview', 'users', 'departments', 'systems', 'roles', 'hierarchy', 'permissions'];
+  const order = ['overview', 'users', 'departments', 'systems', 'roles', 'hierarchy', 'constraints', 'permissions'];
   const rest = ['resources', 'grants', 'effective', 'directory', 'audit'];
   const name = [...order, ...rest].find(allowed);
   return { name: name ?? 'mine' };

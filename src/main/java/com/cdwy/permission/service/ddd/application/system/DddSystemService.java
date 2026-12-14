@@ -18,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 @ConditionalOnProperty(name = "app.backend-strategy", havingValue = "ddd")
 public class DddSystemService implements SystemUseCase {
+  private final com.cdwy.permission.service.port.rbac.DutyUseCase duties;
   /** 返回实际装载模式。 */
   @Override
   public String strategy() {
@@ -65,9 +66,12 @@ public class DddSystemService implements SystemUseCase {
   /** 应用开关实时参与鉴权。 */
   @Transactional
   public SystemData.View status(Long id, boolean enabled) {
+    duties.lock();
     ManagedSystem n = require(id);
     n.changeStatus(enabled, ConsoleCatalog.isSystem(n.getCode()));
-    return view(systems.save(n));
+    var result = view(systems.save(n));
+    duties.validate();
+    return result;
   }
 
   /** 有资源时不能删除应用。 */

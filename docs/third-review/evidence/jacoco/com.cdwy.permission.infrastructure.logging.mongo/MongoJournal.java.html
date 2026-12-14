@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MongoJournal.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">nified-permission-system</a> &gt; <a href="index.source.html" class="el_package">com.cdwy.permission.infrastructure.logging.mongo</a> &gt; <span class="el_source">MongoJournal.java</span></div><h1>MongoJournal.java</h1><pre class="source lang-java linenums">package com.cdwy.permission.infrastructure.logging.mongo;
+
+import com.cdwy.permission.service.port.audit.OperationalLogUseCase;
+import jakarta.servlet.http.HttpServletRequest;
+import java.time.Instant;
+import java.util.*;
+import lombok.RequiredArgsConstructor;
+import org.slf4j.MDC;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.*;
+import org.springframework.stereotype.Service;
+import org.springframework.web.servlet.HandlerMapping;
+
+/** Mongo 日志入口：元数据白名单、身份脱敏与固定查询条件。 */
+@Service
+@RequiredArgsConstructor
+@ConditionalOnProperty(name = &quot;permission.mongo.enabled&quot;, havingValue = &quot;true&quot;)
+public class MongoJournal implements OperationalLogUseCase {
+  private final MongoEventRepository repository;
+  private final MongoTemplate mongo;
+
+  private final java.util.concurrent.ThreadPoolExecutor writer =
+      new java.util.concurrent.ThreadPoolExecutor(
+          1,
+          1,
+          0,
+          java.util.concurrent.TimeUnit.SECONDS,
+          new java.util.concurrent.ArrayBlockingQueue&lt;&gt;(512),
+          r -&gt; {
+<span class="fc" id="L32">            Thread thread = new Thread(r, &quot;mongo-journal&quot;);</span>
+<span class="fc" id="L33">            thread.setDaemon(true);</span>
+<span class="fc" id="L34">            return thread;</span>
+          },
+          new java.util.concurrent.ThreadPoolExecutor.DiscardPolicy());
+
+  /** 关闭时等待已接受的事件，故障或队列满只影响 Mongo 副本。 */
+  @jakarta.annotation.PreDestroy
+  public void stop() throws InterruptedException {
+<span class="nc" id="L41">    writer.shutdown();</span>
+<span class="nc" id="L42">    writer.awaitTermination(2, java.util.concurrent.TimeUnit.SECONDS);</span>
+<span class="nc" id="L43">  }</span>
+
+  /** 使用匹配的路由模板，禁止把路径实参和查询串当成日志。 */
+  public void record(
+      HttpServletRequest request, String kind, String operation, long elapsed, int status) {
+<span class="fc" id="L48">    Object pattern = request.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE);</span>
+<span class="fc bfc" id="L49" title="All 2 branches covered.">    String path = pattern == null ? &quot;/api/unmatched&quot; : pattern.toString();</span>
+<span class="fc" id="L50">    String user = MDC.get(&quot;userId&quot;);</span>
+<span class="fc" id="L51">    Object variables = request.getAttribute(HandlerMapping.URI_TEMPLATE_VARIABLES_ATTRIBUTE);</span>
+    String system =
+<span class="fc bfc" id="L53" title="All 4 branches covered.">        variables instanceof Map&lt;?, ?&gt; map &amp;&amp; map.get(&quot;systemCode&quot;) instanceof String code</span>
+<span class="fc" id="L54">            ? code</span>
+<span class="fc" id="L55">            : &quot;rbac&quot;;</span>
+    // 用户提交的菜单和应用编码不存明文，防止把密钥伪装成普通字段注入。
+<span class="fc" id="L57">    String menu = MDC.get(&quot;menu&quot;);</span>
+<span class="fc bfc" id="L58" title="All 4 branches covered.">    menu = menu == null || menu.equals(&quot;-&quot;) ? &quot;-&quot; : &quot;menu-&quot; + digest(menu);</span>
+<span class="fc bfc" id="L59" title="All 2 branches covered.">    system = system.equals(&quot;rbac&quot;) ? system : &quot;app-&quot; + digest(system);</span>
+<span class="fc" id="L60">    MongoEvent event =</span>
+        new MongoEvent(
+            null,
+<span class="fc" id="L63">            MDC.get(&quot;requestId&quot;),</span>
+            menu,
+<span class="pc bpc" id="L65" title="1 of 4 branches missed.">            user != null &amp;&amp; user.matches(&quot;[0-9]+&quot;) ? user : null,</span>
+<span class="fc bfc" id="L66" title="All 2 branches covered.">            user == null ? null : &quot;user-&quot; + user,</span>
+            system,
+<span class="fc" id="L68">            request.getMethod(),</span>
+            path,
+            kind,
+            operation,
+            elapsed,
+            status,
+<span class="fc" id="L74">            Instant.now());</span>
+<span class="fc" id="L75">    writer.execute(</span>
+        () -&gt; {
+          try {
+<span class="fc" id="L78">            repository.save(event);</span>
+<span class="nc" id="L79">          } catch (org.springframework.dao.DataAccessException unavailable) {</span>
+            /* logback 仍输出，异步 Mongo 故障不阻塞业务。 */
+<span class="fc" id="L81">          }</span>
+<span class="fc" id="L82">        });</span>
+<span class="fc" id="L83">  }</span>
+
+  /** 标识使用摘要，仍允许按应用稳定筛选。 */
+  private static String digest(String value) {
+    try {
+<span class="fc" id="L88">      return java.util.HexFormat.of()</span>
+<span class="fc" id="L89">          .formatHex(</span>
+<span class="fc" id="L90">              java.security.MessageDigest.getInstance(&quot;SHA-256&quot;)</span>
+<span class="fc" id="L91">                  .digest(value.getBytes(java.nio.charset.StandardCharsets.UTF_8)))</span>
+<span class="fc" id="L92">          .substring(0, 16);</span>
+<span class="nc" id="L93">    } catch (java.security.NoSuchAlgorithmException impossible) {</span>
+<span class="nc" id="L94">      throw new IllegalStateException(impossible);</span>
+    }
+  }
+
+  /** 固定字段查询；不接受客户端 Mongo 运算符，按时间及 ID 稳定倒序。 */
+  @Override
+  public Page query(String requestId, String kind, String systemCode, int page, int pageSize) {
+<span class="fc" id="L101">    Query query = new Query();</span>
+<span class="fc bfc" id="L102" title="All 2 branches covered.">    if (requestId != null) query.addCriteria(Criteria.where(&quot;requestId&quot;).is(requestId));</span>
+<span class="fc bfc" id="L103" title="All 2 branches covered.">    if (kind != null) query.addCriteria(Criteria.where(&quot;kind&quot;).is(kind));</span>
+<span class="fc bfc" id="L104" title="All 2 branches covered.">    if (systemCode != null)</span>
+<span class="fc" id="L105">      query.addCriteria(</span>
+<span class="fc" id="L106">          Criteria.where(&quot;systemCode&quot;)</span>
+<span class="pc bpc" id="L107" title="1 of 2 branches missed.">              .is(systemCode.equals(&quot;rbac&quot;) ? systemCode : &quot;app-&quot; + digest(systemCode)));</span>
+<span class="fc" id="L108">    long total = mongo.count(query, MongoEvent.class);</span>
+<span class="fc" id="L109">    query</span>
+<span class="fc" id="L110">        .with(Sort.by(Sort.Direction.DESC, &quot;at&quot;, &quot;id&quot;))</span>
+<span class="fc" id="L111">        .skip((long) (page - 1) * pageSize)</span>
+<span class="fc" id="L112">        .limit(pageSize);</span>
+<span class="fc" id="L113">    return new Page(</span>
+        page,
+        pageSize,
+        total,
+<span class="fc" id="L117">        mongo.find(query, MongoEvent.class).stream()</span>
+<span class="fc" id="L118">            .map(</span>
+                e -&gt;
+<span class="fc" id="L120">                    new Entry(</span>
+<span class="fc" id="L121">                        e.id(),</span>
+<span class="fc" id="L122">                        e.requestId(),</span>
+<span class="fc" id="L123">                        e.menu(),</span>
+<span class="fc" id="L124">                        e.actorId(),</span>
+<span class="fc" id="L125">                        e.actorName(),</span>
+<span class="fc" id="L126">                        e.systemCode(),</span>
+<span class="fc" id="L127">                        e.httpMethod(),</span>
+<span class="fc" id="L128">                        e.path(),</span>
+<span class="fc" id="L129">                        e.kind(),</span>
+<span class="fc" id="L130">                        e.operation(),</span>
+<span class="fc" id="L131">                        e.elapsedMs(),</span>
+<span class="fc" id="L132">                        e.status(),</span>
+<span class="fc" id="L133">                        e.at()))</span>
+<span class="fc" id="L134">            .toList());</span>
+  }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

@@ -1,25 +1,24 @@
 <template>
   <div>
-    <PageHead title="API 资源" subtitle="后端接口登记册：方法 + 路径，可带权限码与 operationId" seal="口">
+    <PageHead title="API 资源" subtitle="查看登记的 API 和它们对应的前端权限。" seal="口">
       <template #actions>
-        <select v-model="filterSystemId" class="select" style="width: 200px">
-          <option :value="0">全部应用</option>
-          <option v-for="s in systems" :key="s.id" :value="s.id">{{ s.name }}</option>
-        </select>
-        <input v-model.trim="keyword" class="input" style="width: 260px" placeholder="搜路径、权限码或 operationId…" />
+        <input v-model.trim="keyword" class="input" style="width: 260px" :placeholder="showTechnical ? '搜索名称、路径或技术编码…' : '搜索接口名称或路径…'" />
         <button v-if="writable" class="btn btn--seal" @click="openCreate">登记资源</button>
       </template>
     </PageHead>
 
+    <AppScope v-model="filterSystemId" :systems="systems" />
+    <div class="row wrap mb16" role="group" aria-label="绑定状态">
+      <button v-for="option in bindingOptions" :key="option.id" class="scope-option" :aria-pressed="bindingFilter === option.id" @click="bindingFilter = option.id">{{ option.name }}</button>
+    </div>
     <div class="panel">
       <table class="ledger">
         <thead>
           <tr>
-            <th style="width: 56px">编号</th>
             <th>应用</th>
             <th>方法</th>
             <th>路径</th>
-            <th>权限码 · operationId</th>
+            <th>关联前端权限</th>
             <th>名称</th>
             <th>状态</th>
             <th style="width: 130px; text-align: right">操作</th>
@@ -27,23 +26,18 @@
         </thead>
         <tbody>
           <tr v-for="r in filtered" :key="r.id">
-            <td class="num">{{ r.id }}</td>
             <td class="muted small" style="white-space: nowrap">{{ systemName(r.systemId) }}</td>
             <td><span class="chip mono" :class="methodClass(r.method)">{{ r.method }}</span></td>
             <td class="mono small">{{ r.path }}</td>
-            <td>
-              <span v-if="r.code" class="chip mono chip--hot">{{ r.code }}</span>
-              <span v-if="r.operationId" class="mono small" :style="r.code ? 'display: block; margin-top: 4px' : ''">{{ r.operationId }}</span>
-              <span v-if="!r.code && !r.operationId" class="faint">—</span>
-            </td>
-            <td style="white-space: nowrap">{{ r.name }}</td>
+            <td><span v-if="!bindingsReady" class="muted small">等待核对</span><span v-else-if="!reverse[r.id]?.length" class="chip status-warn">未绑定前端权限</span><div v-else class="row wrap"><span v-for="p in reverse[r.id]" :key="p.id" class="chip status-ok">{{ p.name }}</span></div></td>
+            <td>{{ r.name }}<TechnicalCodes :values="[r.code, r.operationId]" /></td>
             <td>
               <Toggle v-if="writable && !builtIn(r)" :model-value="r.active" @change="() => flip(r)" />
               <span v-else class="stamp" :class="r.active ? 'stamp--on' : ''">{{ r.active ? '启用' : '停用' }}</span>
             </td>
             <td style="text-align: right; white-space: nowrap">
-              <button v-if="writable" class="btn btn--ghost btn--sm" @click="openEdit(r)">改名</button>
-              <button v-if="writable && !builtIn(r)" class="btn btn--danger-ghost btn--sm" @click="remove(r)">销</button>
+              <button v-if="writable" class="btn btn--ghost btn--sm" @click="openEdit(r)">编辑</button>
+              <button v-if="writable && !builtIn(r)" class="btn btn--danger-ghost btn--sm" @click="remove(r)">删除</button>
               <span v-else-if="builtIn(r)" class="stamp stamp--hot" :title="BUILT_IN_HINT">内置</span>
             </td>
           </tr>
@@ -94,7 +88,7 @@
           :disabled="!editor.name || (!editor.id && (!editor.systemId || !editor.path))"
           @click="save"
         >
-          落账
+          保存
         </button>
       </template>
     </Modal>
@@ -103,8 +97,12 @@
 
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue';
-import { resourcesApi, systemsApi } from '@/api';
-import type { ResourceView, SystemView } from '@/api/types';
+import { permissionsApi, resourcesApi, systemsApi } from '@/api';
+import type { PermissionView, ResourceView, SystemView } from '@/api/types';
+import AppScope from '@/components/AppScope.vue';
+import TechnicalCodes from '@/components/TechnicalCodes.vue';
+import { readPermissionBindings } from '@/utils/applicationScope';
+import { showTechnical } from '@/stores/display';
 import PageHead from '@/components/PageHead.vue';
 import Modal from '@/components/Modal.vue';
 import Toggle from '@/components/Toggle.vue';
@@ -120,6 +118,10 @@ const writable = computed(() => can('rbac.resources.write'));
 const list = ref<ResourceView[]>([]);
 const keyword = ref('');
 const filterSystemId = ref(0);
+const bindingFilter = ref('all');
+const bindingOptions = [{ id: 'all', name: '全部' }, { id: 'bound', name: '已绑定' }, { id: 'unbound', name: '未绑定' }];
+const reverse = ref<Record<number, PermissionView[]>>({});
+const bindingsReady = ref(false);
 const editor = reactive({ open: false, id: 0, systemId: 0, method: 'GET', path: '', code: '', operationId: '', name: '' });
 
 const filtered = computed(() => {
@@ -127,10 +129,10 @@ const filtered = computed(() => {
   return list.value.filter(
     (r) =>
       (!filterSystemId.value || r.systemId === filterSystemId.value) &&
+      (bindingFilter.value === 'all' || (bindingsReady.value && Boolean(reverse.value[r.id]?.length) === (bindingFilter.value === 'bound'))) &&
       (!kw ||
         r.path.toLowerCase().includes(kw) ||
-        (r.code ?? '').toLowerCase().includes(kw) ||
-        (r.operationId ?? '').toLowerCase().includes(kw) ||
+        (showTechnical.value && `${r.code ?? ''} ${r.operationId ?? ''}`.toLowerCase().includes(kw)) ||
         r.name.toLowerCase().includes(kw)),
   );
 });
@@ -140,7 +142,7 @@ function builtIn(r: ResourceView): boolean {
 }
 
 function systemName(id: number): string {
-  return systems.value.find((s) => s.id === id)?.name ?? `#${id}`;
+  return systems.value.find((s) => s.id === id)?.name ?? '应用';
 }
 
 function methodClass(m: string): string {
@@ -149,7 +151,16 @@ function methodClass(m: string): string {
 
 async function reload(): Promise<void> {
   try {
-    list.value = await resourcesApi.list();
+    bindingsReady.value = false;
+    const [catalog, permissions] = await Promise.all([resourcesApi.list(), permissionsApi.list()]);
+    list.value = catalog;
+    const bindings = await readPermissionBindings(permissions);
+    const indexed: Record<number, PermissionView[]> = {};
+    for (const permission of permissions) {
+      for (const resource of bindings[permission.id] ?? []) (indexed[resource.id] ??= []).push(permission);
+    }
+    reverse.value = indexed;
+    bindingsReady.value = true;
   } catch (e) {
     toast.fail(e);
   }

@@ -8,6 +8,12 @@ import java.util.*;
  * 领域层不接触 JPA 实体。读出的资源是副本，修改后须调用 {@link #save} 才会写回。
  */
 public interface ResourceCatalog {
+  /** 查询本应用内匹配操作标识或后端权限码的全部候选资源。 */
+  List<ProtectedResource> forAuthorityCheck(Long systemId, String identifier);
+
+  /** 查询本应用中给定前端权限所绑定的 API 资源，包括停用资源。 */
+  List<ProtectedResource> boundTo(Long systemId, Collection<Long> permissionIds);
+
   /** 按标识读取 API 资源（含已停用）；不存在时返回空 Optional，由应用服务抛 {@code API_RESOURCE_NOT_FOUND}。 */
   Optional<ProtectedResource> find(Long id);
 

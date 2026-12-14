@@ -25,6 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
     matchIfMissing = true)
 @Transactional(readOnly = true)
 public class RoleService implements RoleUseCase {
+  private final com.cdwy.permission.service.port.rbac.DutyUseCase duties;
   /** 返回事务脚本实现标识。 */
   @Override
   public String strategy() {
@@ -84,9 +85,11 @@ public class RoleService implements RoleUseCase {
    */
   @Transactional
   public RoleData.View status(Long id, boolean enabled) {
+    duties.lock();
     Role value = require(id);
     if (!enabled) protectBuiltIn(value);
     value.setEnabled(enabled);
+    duties.validate();
     return view(value);
   }
 

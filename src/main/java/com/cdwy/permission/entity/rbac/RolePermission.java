@@ -8,6 +8,7 @@ import lombok.NoArgsConstructor;
 
 /** 角色与前端权限的授权关系（表 {@code sys_role_permission}）；同一角色与权限只有一条记录。 */
 @Entity
+@EntityListeners(com.cdwy.permission.infrastructure.integrity.SignatureListener.class)
 @Table(
     name = "sys_role_permission",
     uniqueConstraints =
@@ -16,7 +17,18 @@ import lombok.NoArgsConstructor;
             columnNames = {"role_id", "permission_id"}))
 @Getter
 @NoArgsConstructor
-public class RolePermission {
+public class RolePermission implements com.cdwy.permission.infrastructure.integrity.SignedRow {
+  @Column(length = 64)
+  @lombok.Setter
+  private String signature;
+  @Transient
+  @lombok.Setter
+  private boolean trusted = true;
+
+  public Object[] signedFields() {
+    return new Object[] {"sys_role_permission", id, role.getId(), permission.getId()};
+  }
+
   @Id
   @GeneratedValue(strategy = GenerationType.IDENTITY)
   private Long id;

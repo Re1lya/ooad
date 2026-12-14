@@ -13,7 +13,7 @@ export function roleNames(origins: PermissionOrigin[], roles: RoleView[] = []): 
   return names;
 }
 
-/** 继承路径，如“课程管理员 → 课程督导 → 教师”；路径上认不出的角色写编号。 */
+/** 继承路径，如“课程管理员 → 课程督导 → 教师”；缺少显示名时标注中间角色。 */
 export function pathText(path: number[], names: Map<number, string>): string {
-  return path.map((id) => names.get(id) ?? `#${id}`).join(' → ');
+  return path.map((id) => names.get(id) ?? '中间角色').join(' → ');
 }

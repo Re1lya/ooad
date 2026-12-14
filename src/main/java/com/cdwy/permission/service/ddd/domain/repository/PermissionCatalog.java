@@ -8,6 +8,9 @@ import java.util.*;
  * 领域层不接触 JPA 实体。读出的权限是副本，修改后须调用 {@link #save} 才会写回。
  */
 public interface PermissionCatalog {
+  /** 读取本应用的权限及其祖先候选，包括停用节点。 */
+  List<FrontendPermission> forSystem(Long systemId);
+
   /** 按标识读取前端权限（含已停用）；不存在时返回空 Optional，由应用服务抛 {@code PERMISSION_NOT_FOUND}。 */
   Optional<FrontendPermission> find(Long id);
 

@@ -26,7 +26,7 @@ public interface AccountRepository {
    */
   List<Account> all();
 
-  /** 按登录名或姓名模糊查询，关键字为空时不过滤；页码从 1 开始，数据库分页。 */
+  /** 按登录名模糊查询，关键字为空时不过滤；页码从 1 开始，数据库分页。 */
   com.cdwy.permission.service.port.data.UserData.Page<Account> search(
       String keyword, int page, int pageSize);
 
@@ -49,7 +49,7 @@ public interface AccountRepository {
   /** 部门是否仍有直属账号（含停用账号，不含下级部门的人员），{@code id} 为部门标识；删除部门前检查。 */
   boolean inDepartment(Long id);
 
-  /** 部门下的账号，关键字匹配登录名或姓名；页码从 1 开始，按登录名排序，数据库分页。 */
+  /** 部门下的账号，关键字匹配登录名；页码从 1 开始，按登录名排序，数据库分页。 */
   com.cdwy.permission.service.port.data.UserData.Page<Account> members(
       Long departmentId, String keyword, int page, int pageSize);
 }

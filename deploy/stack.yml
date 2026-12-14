@@ -1,13 +1,4 @@
-# Cdwy 统一权限管理系统：Docker Swarm stack（stack 名 cdwy）。
-#
-#   浏览器 ──► rbac-frontend（host 模式发布 8080，在权限系统节点；80 留给课程前端）──/api/──► rbac-backend:18081
-#   课程系统 course-mgt-backend ──javaee-proxy──► rbac-backend:18081/api/apps/course-project-management
-#   rbac-backend ──javaee-proxy──► mysql:3306
-#
-# 部署（在管理节点，仓库 deploy 目录的副本中）：
-#   (set -a; . ./.env; set +a; docker stack deploy --resolve-image never -c stack.yml cdwy)
-# 变量见 .env.example。数据库密码、JWT 密钥、管理员初始密码都是 docker secret，
-# 以文件挂载到 /run/secrets/<属性名>，由 swarm profile 的 configtree 读取，不进环境变量。
+# Cdwy 权限管理 Swarm 配置。部署步骤见 docs/third-review/05-deployment.adoc。
 version: "3.9"
 
 x-logging: &default-logging
@@ -21,6 +12,11 @@ services:
     image: ${RBAC_BACKEND_IMAGE:?RBAC_BACKEND_IMAGE must be set}
     environment:
       SPRING_PROFILES_ACTIVE: swarm
+      PERMISSION_MONGO_ENABLED: "true"
+      PERMISSION_MONGO_URI: mongodb://rbac-mongo:27017/permission_logs
+      PERMISSION_CACHE_ENABLED: "true"
+      SPRING_DATA_REDIS_HOST: rbac-redis
+      SPRING_DATA_REDIS_PORT: "6379"
       PERMISSION_BACKEND_STRATEGY: ${RBAC_BACKEND_STRATEGY:-structured}
       PERMISSION_DB_URL: jdbc:mysql://${DB_HOST:-mysql}:${DB_PORT:-3306}/${RBAC_DB_NAME:-cdwy_rbac}?serverTimezone=Asia/Shanghai&characterEncoding=utf8&useSSL=false&allowPublicKeyRetrieval=true
       PERMISSION_DB_USERNAME: ${RBAC_DB_USER:-cdwy_rbac}
@@ -37,12 +33,17 @@ services:
         target: spring.datasource.password
       - source: rbac_jwt_secret
         target: permission.jwt.secret
+      - source: rbac_aes_key
+        target: permission.aes.key
+      - source: rbac_hmac_key
+        target: permission.hmac.key
       - source: rbac_bootstrap_password
         target: permission.bootstrap.password
     volumes:
       - rbac_logs:/app/logs
     networks:
       - javaee-proxy
+      - rbac-data
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:18082/actuator/health"]
       interval: 15s
@@ -69,6 +70,83 @@ services:
           memory: ${RBAC_BACKEND_MEMORY_LIMIT:-640M}
         reservations:
           memory: 256M
+    logging: *default-logging
+
+  rbac-reactive:
+    image: ${RBAC_REACTIVE_IMAGE:?RBAC_REACTIVE_IMAGE must be set}
+    environment:
+      SPRING_CONFIG_IMPORT: configtree:/run/secrets/
+      PERMISSION_R2DBC_URL: r2dbc:mysql://${DB_HOST:-mysql}:${DB_PORT:-3306}/${RBAC_DB_NAME:-cdwy_rbac}?serverZoneId=UTC
+      PERMISSION_DB_USERNAME: ${RBAC_REACTIVE_DB_USER:-cdwy_rbac_read}
+      JAVA_TOOL_OPTIONS: ${RBAC_REACTIVE_JAVA_TOOL_OPTIONS:--XX:MaxRAMPercentage=70}
+    secrets:
+      - source: rbac_reactive_db_password
+        target: spring.r2dbc.password
+      - source: rbac_jwt_secret
+        target: permission.jwt.secret
+      - source: rbac_aes_key
+        target: permission.aes.key
+      - source: rbac_hmac_key
+        target: permission.hmac.key
+    networks:
+      - javaee-proxy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8081/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 75s
+    deploy:
+      replicas: 1
+      placement:
+        constraints: ["node.labels.cdwy.rbac == true"]
+      update_config:
+        order: stop-first
+        failure_action: rollback
+      rollback_config:
+        order: stop-first
+      restart_policy:
+        condition: on-failure
+      resources:
+        limits:
+          memory: ${RBAC_REACTIVE_MEMORY_LIMIT:-384M}
+    logging: *default-logging
+
+  rbac-mongo:
+    image: ${RBAC_MONGO_IMAGE:-mongo:7.0}
+    volumes:
+      - rbac_mongo:/data/db
+    networks:
+      - rbac-data
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    deploy:
+      replicas: 1
+      placement:
+        constraints: ["node.labels.cdwy.rbac == true"]
+      restart_policy:
+        condition: on-failure
+    logging: *default-logging
+
+  rbac-redis:
+    image: ${RBAC_REDIS_IMAGE:-redis:7-alpine}
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru"]
+    networks:
+      - rbac-data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    deploy:
+      replicas: 1
+      placement:
+        constraints: ["node.labels.cdwy.rbac == true"]
+      restart_policy:
+        condition: on-failure
     logging: *default-logging
 
   rbac-frontend:
@@ -110,7 +188,14 @@ networks:
   javaee-proxy:
     external: true
 
+  rbac-data:
+    driver: overlay
+    internal: true
+    driver_opts:
+      encrypted: "true"
+
 volumes:
+  rbac_mongo:
   rbac_logs:
 
 secrets:
@@ -123,3 +208,12 @@ secrets:
   rbac_bootstrap_password:
     external: true
     name: ${RBAC_BOOTSTRAP_PASSWORD_SECRET:-cdwy_rbac_bootstrap_password_v1}
+  rbac_reactive_db_password:
+    external: true
+    name: ${RBAC_REACTIVE_DB_PASSWORD_SECRET:-cdwy_rbac_read_db_password_v1}
+  rbac_aes_key:
+    external: true
+    name: ${RBAC_AES_KEY_SECRET:-cdwy_rbac_aes_key_v1}
+  rbac_hmac_key:
+    external: true
+    name: ${RBAC_HMAC_KEY_SECRET:-cdwy_rbac_hmac_key_v1}

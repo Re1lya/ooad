@@ -12,9 +12,13 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 
 OUT_DIR="${1:-build}"
-TAG="$(git rev-parse --short=7 HEAD)"
-if [ -n "$(git status --porcelain -- src frontend/src frontend/package.json frontend-access-registry/src frontend-access-registry/index.html frontend-access-registry/package.json pom.xml)" ]; then
-  echo "src、两个前端或 pom.xml 有未提交的改动，镜像标签 ${TAG} 会对不上源码" >&2
+TAG="${IMAGE_TAG:-$(git rev-parse --short=7 HEAD)}"
+if [[ ! "$TAG" =~ ^[A-Za-z0-9][A-Za-z0-9_.-]*$ ]]; then
+  echo "IMAGE_TAG 不是有效的 Docker 镜像标签" >&2
+  exit 1
+fi
+if [ -z "${IMAGE_TAG:-}" ] && [ -n "$(git status --porcelain -- src frontend/src frontend/package.json frontend-access-registry/src frontend-access-registry/index.html frontend-access-registry/package.json reactive-identity-service deploy pom.xml)" ]; then
+  echo "镜像输入有未提交改动。为待验收快照显式设置 IMAGE_TAG。" >&2
   exit 1
 fi
 read -r -a mvn_args <<< "${MVN_ARGS:-}"
@@ -28,11 +32,15 @@ else
   mvn -B -q ${mvn_args[@]+"${mvn_args[@]}"} clean verify
 fi
 
+mvn -B -q ${mvn_args[@]+"${mvn_args[@]}"} -f reactive-identity-service/pom.xml package -DskipTests
+
 NAME="rbac-images-${TAG}"
 STAGE="$(mktemp -d)"
 trap 'rm -rf "${STAGE}"' EXIT
 CTX="${STAGE}/${NAME}"
-mkdir -p "${CTX}/target" "${CTX}/src/main/resources/static" "${CTX}/deploy/permission"
+mkdir -p "${CTX}/target" "${CTX}/src/main/resources/static" "${CTX}/deploy/permission" "${CTX}/deploy/reactive" "${CTX}/reactive-identity-service/target"
+cp reactive-identity-service/target/reactive-identity-service-0.0.1-SNAPSHOT.jar "${CTX}/reactive-identity-service/target/"
+cp deploy/reactive/Dockerfile "${CTX}/deploy/reactive/"
 cp target/nified-permission-system-*.jar "${CTX}/target/"
 cp -R src/main/resources/static/ui "${CTX}/src/main/resources/static/ui"
 cp -R src/main/resources/static/access-registry "${CTX}/src/main/resources/static/access-registry"
@@ -45,6 +53,8 @@ set -eu
 cd "\$(dirname "\$0")"
 docker build -f deploy/permission/Dockerfile.backend -t cdwy/rbac-backend:${TAG} .
 docker build -f deploy/permission/Dockerfile.frontend -t cdwy/rbac-frontend:${TAG} .
+docker build -f deploy/reactive/Dockerfile -t cdwy/rbac-reactive:${TAG} .
+echo "RBAC_REACTIVE_IMAGE=cdwy/rbac-reactive:${TAG}"
 echo "RBAC_BACKEND_IMAGE=cdwy/rbac-backend:${TAG}"
 echo "RBAC_FRONTEND_IMAGE=cdwy/rbac-frontend:${TAG}"
 EOF

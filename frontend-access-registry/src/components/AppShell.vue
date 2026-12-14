@@ -3,10 +3,9 @@
     <!-- 档案脊：侧边导航 -->
     <aside class="rail" :class="{ 'rail--open': railOpen }">
       <div class="rail__brand">
-        <span class="seal">权</span>
+        <span class="brand-icon" aria-hidden="true">▦</span>
         <div class="rail__brand-text">
-          <div class="rail__name t-title">权限台账</div>
-          <div class="rail__sub">统一权限管理</div>
+          <div class="rail__name">统一权限治理中心</div>
         </div>
       </div>
 
@@ -28,7 +27,7 @@
       </nav>
 
       <div class="rail__foot">
-        <div class="rail__strategy mono" v-if="info">
+        <div class="rail__strategy mono" v-if="info && showTechnical">
           <span class="stamp" :class="info.backendStrategy === 'ddd' ? 'stamp--hot' : 'stamp--on'">
             {{ info.backendStrategy === 'ddd' ? '面向对象' : '结构化' }}
           </span>
@@ -56,7 +55,7 @@
         </button>
         <span class="topbar__crumb mono">{{ crumb }}</span>
         <span class="grow" />
-        <span v-if="session.state.user?.administrator" class="stamp stamp--hot">管理员</span>
+        <label class="row display-toggle"><input v-model="showTechnical" type="checkbox" role="switch" />显示技术编码</label>
       </header>
       <main class="content">
         <router-view v-slot="{ Component }">
@@ -72,6 +71,7 @@ import { computed, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { allowed } from '@/router';
 import { session } from '@/stores/session';
+import { showTechnical } from '@/stores/display';
 
 const route = useRoute();
 const router = useRouter();
@@ -90,28 +90,34 @@ interface NavGroup {
 }
 
 const nav: NavGroup[] = [
-  { label: '台', items: [{ name: 'overview', to: '/overview', label: '总览' }] },
+  { label: '总览', items: [{ name: 'overview', to: '/overview', label: '总览' }] },
   {
-    label: '档案',
+    label: '组织与主体',
     items: [
       { name: 'users', to: '/users', label: '用户' },
       { name: 'departments', to: '/departments', label: '部门' },
-      { name: 'systems', to: '/systems', label: '接入应用' },
     ],
   },
   {
-    label: '授权',
+    label: '应用与资源',
+    items: [
+      { name: 'systems', to: '/systems', label: '接入应用' },
+      { name: 'permissions', to: '/permissions', label: '前端权限' },
+      { name: 'resources', to: '/resources', label: 'API 资源' },
+    ],
+  },
+  {
+    label: '角色与授权',
     items: [
       { name: 'roles', to: '/roles', label: '角色' },
       { name: 'hierarchy', to: '/hierarchy', label: '继承图谱' },
-      { name: 'permissions', to: '/permissions', label: '前端权限' },
-      { name: 'resources', to: '/resources', label: 'API 资源' },
+      { name: 'constraints', to: '/constraints', label: '职责约束' },
       { name: 'grants', to: '/grants', label: '用户授权' },
       { name: 'effective', to: '/effective', label: '权限来源' },
     ],
   },
   {
-    label: '运维',
+    label: '安全运维',
     items: [
       { name: 'directory', to: '/directory', label: '员工同步' },
       { name: 'audit', to: '/audit', label: '审计日志' },
@@ -353,4 +359,24 @@ function logout(): void {
     padding: 18px 16px 40px;
   }
 }
+.rail { background: #11161d; color: #f8fafc; border-color: #253141; }
+.rail__brand { min-height: 68px; border-color: #253141; padding: 14px; }
+.rail__name { color: #f8fafc; font-size: 15px; font-weight: 700; letter-spacing: .015em; }
+.brand-icon { display: grid; place-items: center; flex: none; width: 31px; height: 31px; border-radius: 6px; background: #0f766e; color: white; font-size: 19px; }
+.rail__group-label { color: #94a3b8; border: 0; letter-spacing: .05em; }
+.rail__item { color: #cbd5e1; border-left: 3px solid transparent; }
+.rail__item:hover { background: #1e2734; color: #f8fafc; }
+.rail__item--on { background: #1e2734; color: #f8fafc; box-shadow: none; border-left-color: #14b8a6; }
+.rail__dot { background: #64748b; }
+.rail__item--on .rail__dot { background: #14b8a6; }
+.rail__foot { border-color: #253141; }
+.rail__user { background: #1e2734; border-color: #334155; color: #f8fafc; }
+.rail__user .faint, .rail__foot > .btn { color: #cbd5e1; }
+.rail__foot > .btn:hover { background: #1e2734; }
+.rail__avatar { background: #0f766e; }
+.topbar { background: white; }
+.topbar__crumb { color: #475569; }
+.display-toggle { font-size: 12px; color: #475569; cursor: pointer; white-space: nowrap; }
+.display-toggle input { width: 16px; height: 16px; accent-color: #0f766e; }
+.content { padding: 28px clamp(16px, 3vw, 44px) 48px; }
 </style>

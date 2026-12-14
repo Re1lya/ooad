@@ -1,5 +1,7 @@
 package com.cdwy.permission.service.ddd.domain.model;
 
+import com.cdwy.permission.service.port.error.InvalidDataException;
+import com.cdwy.permission.service.port.rbac.RoleGraphUseCase.Node;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -12,6 +14,16 @@ public class AccessRole {
   private String name;
   private String description;
   private boolean enabled = true;
+
+  /** 返回领域图遍历所需的角色标识和启用状态。 */
+  public Node asNode() {
+    return new Node(id, enabled);
+  }
+
+  /** 新建继承关系只能选用启用的角色。 */
+  public void assertActiveForInheritance() {
+    if (!enabled) throw new InvalidDataException("ROLE_DISABLED", "请先启用关系两端的角色");
+  }
 
   /** 角色业务继承由 RoleGraph 表达，不使用 Java extends。 */
   public void rename(String value, String detail) {

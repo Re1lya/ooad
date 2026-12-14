@@ -26,6 +26,7 @@ import com.cdwy.permission.service.port.error.InvalidDataException;
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class RoleHierarchyService implements HierarchyUseCase {
+  private final com.cdwy.permission.service.port.rbac.DutyUseCase duties;
   /** 返回事务脚本实现标识。 */
   @Override
   public String strategy() {
@@ -69,6 +70,7 @@ public class RoleHierarchyService implements HierarchyUseCase {
       throw new InvalidDataException("ROLE_DISABLED", "请先启用关系两端的角色");
     policy.validate(seniorId, inheritedId, snapshot(graph()));
     hierarchy.save(new RoleHierarchy(senior, inherited));
+    duties.validate();
     log.info(
         "角色继承已建立：{}({}) 继承 {}({})，下一次鉴权即按新继承图计算",
         senior.getCode(),
@@ -92,6 +94,7 @@ public class RoleHierarchyService implements HierarchyUseCase {
     Role inherited = require(inheritedId);
     if (!hierarchy.existsBySeniorRole_IdAndInheritedRole_Id(seniorId, inheritedId)) return;
     hierarchy.deleteBySeniorRole_IdAndInheritedRole_Id(seniorId, inheritedId);
+    duties.validate();
     log.info(
         "角色继承已解除：{}({}) 不再继承 {}({})",
         senior.getCode(),

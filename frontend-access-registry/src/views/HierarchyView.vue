@@ -1,47 +1,62 @@
 <template>
   <div>
-    <PageHead title="继承图谱" subtitle="RBAC1 角色继承：高级角色居上，朱砂箭头指向被继承者" seal="承">
-      <template #actions>
-        <button v-if="writable" class="btn btn--seal" @click="linker.open = true">立继承</button>
-      </template>
-    </PageHead>
-
+    <PageHead title="继承图谱" subtitle="沿箭头查看权限从哪个角色继承。" />
+    <AppScope v-model="applicationId" :systems="systems" />
+    <div class="split-workspace hierarchy-workspace">
     <div class="panel graph-panel">
-      <EmptyState v-if="!roles.length" glyph="谱" text="还没有角色，图谱无从画起" hint="先去「角色」页建几个角色" />
-      <svg v-else :viewBox="`0 0 ${W} ${H}`" class="graph" role="img" aria-label="角色继承关系图">
+      <EmptyState v-if="!visibleRoles.length" glyph="谱" text="该视角暂无角色" hint="可切换应用或到角色页新建。" />
+      <svg v-else :viewBox="`0 0 ${W} ${H}`" class="graph" role="group" aria-label="角色继承关系图">
         <defs>
           <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-            <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--cinnabar)" />
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="#3730a3" />
           </marker>
         </defs>
 
         <!-- 继承边 -->
         <g v-for="e in laidEdges" :key="`${e.from.id}-${e.to.id}`">
-          <path :d="e.d" class="edge" />
-          <g v-if="writable" class="edge-hit" @click="askUnlink(e)">
-            <path :d="e.d" class="edge-hit-line" />
-            <circle :cx="e.mx" :cy="e.my" r="10" class="edge-knot" />
-            <text :x="e.mx" :y="e.my + 3.5" class="edge-x">×</text>
-          </g>
+          <path :d="e.d" class="edge" :class="{ 'edge--active': related.has(e.from.id) && related.has(e.to.id) }" />
         </g>
 
         <!-- 角色节点 -->
-        <g v-for="n in laidNodes" :key="n.role.id" class="node" :transform="`translate(${n.x}, ${n.y})`">
-          <rect :width="NW" :height="NH" rx="4" class="node-box" :class="{ 'node-box--off': !n.role.enabled }" />
-          <text :x="NW / 2" y="26" class="node-name">{{ n.role.name }}</text>
-          <text :x="NW / 2" y="44" class="node-code">{{ n.role.code }}</text>
+        <g v-for="n in laidNodes" :key="n.role.id" class="node" role="button" tabindex="0" :aria-label="n.role.name" :aria-pressed="selectedId === n.role.id" @click="pick(n.role.id)" @keydown.enter.prevent="pick(n.role.id)" @keydown.space.prevent="pick(n.role.id)" :transform="`translate(${n.x}, ${n.y})`">
+          <rect :width="NW" :height="NH" rx="4" class="node-box" :class="{ 'node-box--off': !n.role.enabled, 'node-box--selected': selectedId === n.role.id, 'node-box--related': related.has(n.role.id) }" />
+          <text :x="NW / 2" y="23" class="node-name">{{ n.role.name }}</text>
+          <text :x="NW / 2" y="42" class="node-code">{{ labelFor(n.role.id) }}</text>
+          <text :x="NW / 2" y="57" class="node-code">{{ appsByRole[n.role.id]?.length && permissionCounts[n.role.id]?.length === 0 ? '基础身份角色' : `${(permissionCounts[n.role.id] ?? []).filter(id => !applicationId || id === applicationId).length} 项有效权限` }}</text>
+          <circle :cx="NW - 11" cy="11" r="3.5" :fill="n.role.enabled ? '#0f766e' : '#be123c'"><title>{{ n.role.enabled ? '已启用' : '已停用' }}</title></circle>
         </g>
       </svg>
-      <p v-if="roles.length" class="graph-note faint small">点朱砂结点可解除该条继承；高级角色自动获得被继承角色的全部权限。</p>
+      <p v-if="visibleRoles.length" class="graph-note muted small">箭头从继承方指向权限来源。点击角色查看其继承链。</p>
+    </div>
+    <section class="panel" aria-label="角色权限透视">
+      <div class="panel__head"><strong class="panel__title">角色权限透视</strong><button v-if="writable" class="btn btn--seal btn--sm" @click="openLink">新建继承关系</button></div>
+      <div v-if="selectedRole" class="panel__body">
+        <h2 class="role-title">{{ selectedRole.name }}</h2><span class="chip" :class="selectedRole.enabled ? 'status-ok' : 'status-off'">{{ selectedRole.enabled ? '已启用' : '已停用' }}</span>
+        <span class="chip">{{ labelFor(selectedRole.id) }}</span><TechnicalCodes :values="[selectedRole.code]" />
+        <h3>上级继承者</h3>
+        <p v-if="!incoming.length" class="muted">暂无上级继承者</p>
+        <ul class="detail-list"><li v-for="edge in incoming" :key="edge.seniorRoleId" class="detail-item row row--between"><button class="btn btn--ghost btn--sm" @click="pick(edge.seniorRoleId)">{{ edge.seniorRoleName }}</button><button v-if="writable" class="btn btn--danger-ghost btn--sm" @click="askUnlink(edge)">解除</button></li></ul>
+        <h3>下级权限来源</h3>
+        <p v-if="!outgoing.length" class="muted">暂无下级权限来源</p>
+        <ul class="detail-list"><li v-for="edge in outgoing" :key="edge.inheritedRoleId" class="detail-item row row--between"><button class="btn btn--ghost btn--sm" @click="pick(edge.inheritedRoleId)">{{ edge.inheritedRoleName }}</button><button v-if="writable" class="btn btn--danger-ghost btn--sm" @click="askUnlink(edge)">解除</button></li></ul>
+        <div class="permission-groups">
+        <section v-for="group in permissionGroups" :key="group.name">
+          <h3>{{ group.name }} <span class="chip" :class="group.style">{{ group.entries.length }}</span></h3>
+          <p v-if="!group.entries.length" class="muted">暂无权限</p>
+          <ul class="detail-list"><li v-for="entry in group.entries" :key="entry.permission.id" class="detail-item"><strong>{{ entry.permission.name }}</strong><div v-if="group.inherited" class="muted small">来自 {{ entry.sources.filter(source => source.inherited).map(source => source.permissionRoleName).join('、') }}</div><TechnicalCodes :values="[entry.permission.code]" /></li></ul>
+        </section>
+        </div>
+      </div>
+      <EmptyState v-else text="选择角色查看权限" />
+    </section>
     </div>
 
-    <!-- 立继承 -->
-    <Modal :open="linker.open" title="立继承" @close="linker.open = false">
+    <Modal :open="linker.open" title="新建继承关系" @close="linker.open = false">
       <div class="field">
         <label>高级角色（继承方）<b>*</b></label>
         <select v-model="linker.seniorId" class="select">
           <option :value="0" disabled>选择继承方</option>
-          <option v-for="r in roles" :key="r.id" :value="r.id">{{ r.name }}（{{ r.code }}）</option>
+          <option v-for="r in roles" :key="r.id" :value="r.id">{{ r.name }}</option>
         </select>
       </div>
       <div class="field">
@@ -49,7 +64,7 @@
         <select v-model="linker.inheritedId" class="select">
           <option :value="0" disabled>选择被继承方</option>
           <option v-for="r in roles.filter((x) => x.id !== linker.seniorId)" :key="r.id" :value="r.id">
-            {{ r.name }}（{{ r.code }}）
+            {{ r.name }}
           </option>
         </select>
       </div>
@@ -58,16 +73,19 @@
       </p>
       <template #foot>
         <button class="btn" @click="linker.open = false">取消</button>
-        <button class="btn btn--seal" :disabled="!linker.seniorId || !linker.inheritedId" @click="link">立</button>
+        <button class="btn btn--seal" :disabled="!linker.seniorId || !linker.inheritedId" @click="link">确认建立</button>
       </template>
     </Modal>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue';
-import { hierarchyApi, rolesApi } from '@/api';
-import type { HierarchyEdge, RoleView } from '@/api/types';
+import { computed, onMounted, reactive, ref, watch } from 'vue';
+import { hierarchyApi, rolesApi, systemsApi } from '@/api';
+import type { HierarchyEdge, PermissionOrigin, RoleView, SystemView } from '@/api/types';
+import AppScope from '@/components/AppScope.vue';
+import TechnicalCodes from '@/components/TechnicalCodes.vue';
+import { readRoleApps, roleAppLabel } from '@/utils/applicationScope';
 import PageHead from '@/components/PageHead.vue';
 import Modal from '@/components/Modal.vue';
 import EmptyState from '@/components/EmptyState.vue';
@@ -79,19 +97,78 @@ import { can } from '@/stores/session';
 const writable = computed(() => can('rbac.hierarchy.write'));
 
 const NW = 148; // 节点宽
-const NH = 56; // 节点高
+const NH = 68; // 节点高
 const GX = 60; // 横向间距
 const GY = 84; // 纵向层距
 
 const roles = ref<RoleView[]>([]);
 const edges = ref<HierarchyEdge[]>([]);
+const systems = ref<SystemView[]>([]);
+const appsByRole = ref<Record<number, number[]>>({});
+const permissionCounts = ref<Record<number, number[]>>({});
+const applicationId = ref(0);
+const selectedId = ref(0);
+const origins = ref<PermissionOrigin[]>([]);
+const selectedRole = computed(() => roles.value.find(role => role.id === selectedId.value));
+const visibleRoles = computed(() => {
+  if (!applicationId.value) return roles.value;
+  const visible = new Set(roles.value.filter(role => appsByRole.value[role.id]?.includes(applicationId.value)).map(role => role.id));
+  const descendants = [...visible];
+  for (let index = 0; index < descendants.length; index++) {
+    for (const edge of edges.value) {
+      if (edge.seniorRoleId === descendants[index] && !visible.has(edge.inheritedRoleId)) {
+        visible.add(edge.inheritedRoleId);
+        descendants.push(edge.inheritedRoleId);
+      }
+    }
+  }
+  return roles.value.filter(role => visible.has(role.id));
+});
+const incoming = computed(() => edges.value.filter(edge => edge.inheritedRoleId === selectedId.value));
+const outgoing = computed(() => edges.value.filter(edge => edge.seniorRoleId === selectedId.value));
+const permissionGroups = computed(() => {
+  const list = origins.value.filter(entry => !applicationId.value || entry.permission.systemId === applicationId.value);
+  return [
+    { name: '直接持有', inherited: false, style: 'status-ok', entries: list.filter(entry => entry.sources.some(source => !source.inherited)) },
+    { name: '继承获得', inherited: true, style: 'status-inherited', entries: list.filter(entry => entry.sources.some(source => source.inherited)) },
+  ];
+});
+const related = computed(() => {
+  const result = new Set<number>();
+  for (const reverse of [false, true]) {
+    const walked = new Set<number>();
+    const queue = [selectedId.value];
+    while (queue.length) {
+      const id = queue.pop()!;
+      if (walked.has(id)) continue;
+      walked.add(id);
+      result.add(id);
+      for (const edge of edges.value) if ((reverse ? edge.inheritedRoleId : edge.seniorRoleId) === id)
+        queue.push(reverse ? edge.seniorRoleId : edge.inheritedRoleId);
+    }
+  }
+  return result;
+});
+
+function labelFor(id: number): string { return roleAppLabel(appsByRole.value[id] ?? [], systems.value); }
+function openLink(): void { Object.assign(linker, { open: true, seniorId: selectedId.value, inheritedId: 0 }); }
+async function pick(id: number): Promise<void> {
+  selectedId.value = id;
+  origins.value = [];
+  if (!id) return;
+  try { const result = await rolesApi.effective(id); if (selectedId.value === id) origins.value = result; }
+  catch (error) { toast.fail(error); }
+}
+watch(applicationId, () => { if (!visibleRoles.value.some(role => role.id === selectedId.value)) void pick(visibleRoles.value[0]?.id ?? 0); });
 const linker = reactive({ open: false, seniorId: 0, inheritedId: 0 });
 
 /** 最长路径分层：被继承者往下放。 */
 const layers = computed<Map<number, number>>(() => {
   const depth = new Map<number, number>();
   const childOf = new Map<number, number[]>();
+  const visibleIds = new Set(visibleRoles.value.map(role => role.id));
   for (const e of edges.value) {
+    if (!visibleIds.has(e.seniorRoleId) || !visibleIds.has(e.inheritedRoleId)) continue;
     const arr = childOf.get(e.seniorRoleId) ?? [];
     arr.push(e.inheritedRoleId);
     childOf.set(e.seniorRoleId, arr);
@@ -105,7 +182,7 @@ const layers = computed<Map<number, number>>(() => {
     depth.set(id, d);
     return d;
   };
-  for (const r of roles.value) visit(r.id, new Set());
+  for (const r of visibleRoles.value) visit(r.id, new Set());
   // 翻转：高级在上（层 0 = 最深依赖链顶端）
   const max = Math.max(0, ...depth.values());
   const layer = new Map<number, number>();
@@ -116,7 +193,7 @@ const layers = computed<Map<number, number>>(() => {
 /** 按层分组：先分层，再定画布，最后摆位（顺序计算，互不循环）。 */
 const groups = computed<Map<number, RoleView[]>>(() => {
   const byLayer = new Map<number, RoleView[]>();
-  for (const r of roles.value) {
+  for (const r of visibleRoles.value) {
     const l = layers.value.get(r.id) ?? 0;
     byLayer.set(l, [...(byLayer.get(l) ?? []), r]);
   }
@@ -178,12 +255,16 @@ const laidEdges = computed<LaidEdge[]>(() => {
 });
 
 function nameOf(id: number): string {
-  return roles.value.find((r) => r.id === id)?.name ?? `#${id}`;
+  return roles.value.find((r) => r.id === id)?.name ?? '角色';
 }
 
 async function reload(): Promise<void> {
   try {
     [roles.value, edges.value] = await Promise.all([rolesApi.list(), hierarchyApi.edges()]);
+    if (!selectedId.value) void pick(roles.value[0]?.id ?? 0);
+    else void pick(selectedId.value);
+    systems.value = await systemsApi.list().catch(() => []);
+    appsByRole.value = await readRoleApps(roles.value, systems.value, (roleId, apps) => { permissionCounts.value[roleId] = apps; });
   } catch (e) {
     toast.fail(e);
   }
@@ -202,101 +283,32 @@ async function link(): Promise<void> {
   }
 }
 
-async function askUnlink(e: LaidEdge): Promise<void> {
-  if (!(await confirmDanger('解除继承', `解除「${e.from.name} → ${e.to.name}」？经这条继承得到的权限随即失效。`, '解除'))) return;
-  try {
-    await hierarchyApi.unlink(e.from.id, e.to.id);
-    toast.ok('继承已解除');
-    void reload();
-  } catch (err) {
-    toast.fail(err);
-  }
+async function askUnlink(edge: HierarchyEdge): Promise<void> {
+  if (!(await confirmDanger('解除继承', `解除「${edge.seniorRoleName} → ${edge.inheritedRoleName}」？经此关系取得的权限将失效。`, '解除'))) return;
+  try { await hierarchyApi.unlink(edge.seniorRoleId, edge.inheritedRoleId); toast.ok('继承已解除'); await reload(); }
+  catch (error) { toast.fail(error); }
 }
 
 onMounted(reload);
 </script>
 
 <style scoped>
-.graph-panel {
-  padding: 16px;
-  overflow-x: auto;
-}
-
-.graph {
-  width: 100%;
-  min-width: 640px;
-  display: block;
-}
-
-.edge {
-  fill: none;
-  stroke: var(--cinnabar);
-  stroke-width: 1.6;
-  marker-end: url(#arrow);
-  opacity: 0.85;
-}
-
-.edge-hit {
-  cursor: pointer;
-}
-
-.edge-hit-line {
-  fill: none;
-  stroke: transparent;
-  stroke-width: 16;
-}
-
-.edge-knot {
-  fill: var(--paper-raised);
-  stroke: var(--line-strong);
-  opacity: 0;
-  transition: opacity 0.15s;
-}
-
-.edge-x {
-  text-anchor: middle;
-  font-size: 12px;
-  fill: var(--cinnabar);
-  opacity: 0;
-  transition: opacity 0.15s;
-  pointer-events: none;
-}
-
-.edge-hit:hover .edge-knot,
-.edge-hit:hover .edge-x {
-  opacity: 1;
-}
-
-.node-box {
-  fill: var(--paper-raised);
-  stroke: var(--line-strong);
-  stroke-width: 1.2;
-  filter: drop-shadow(0 2px 3px rgba(33, 29, 22, 0.08));
-}
-
-.node-box--off {
-  stroke-dasharray: 4 3;
-  opacity: 0.55;
-}
-
-.node-name {
-  text-anchor: middle;
-  font-size: 14.5px;
-  font-weight: 600;
-  fill: var(--ink);
-  font-family: var(--font-title);
-}
-
-.node-code {
-  text-anchor: middle;
-  font-size: 11px;
-  fill: var(--ink-faint);
-  font-family: var(--font-mono);
-}
-
-.graph-note {
-  margin: 8px 4px 0;
-  border-top: 1px dashed var(--line);
-  padding-top: 10px;
-}
+.permission-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.permission-groups ul { max-height: 340px; overflow: auto; }
+@media (max-width: 500px) { .permission-groups { grid-template-columns: 1fr; } }
+.hierarchy-workspace { grid-template-columns: minmax(0, 1.55fr) minmax(290px, 1fr); }
+.graph-panel { overflow: auto; padding: 14px; background-color: #fff; background-image: linear-gradient(#f1f5f9 1px, transparent 1px), linear-gradient(90deg, #f1f5f9 1px, transparent 1px); background-size: 24px 24px; }
+.graph { width: 100%; min-width: 540px; display: block; }
+.edge { fill: none; stroke: #94a3b8; stroke-width: 1.5; marker-end: url(#arrow); }
+.edge--active { stroke: #3730a3; stroke-width: 3; }
+.node { cursor: pointer; }
+.node-box { fill: #fff; stroke: #cbd5e1; }
+.node-box--off { fill: #fff1f2; }
+.node-box--related { stroke: #818cf8; }
+.node-box--selected { fill: #f0fdfa; stroke: #0f766e; stroke-width: 2; }
+.node-name, .node-code { text-anchor: middle; fill: #152132; font-size: 13px; }
+.node-code { fill: #475569; font-size: 10px; }
+.graph-note { margin: 4px 0; }
+.role-title { margin: 0 0 6px; font-size: 20px; }
+@media (max-width: 900px) { .hierarchy-workspace { grid-template-columns: minmax(0, 1fr); } }
 </style>

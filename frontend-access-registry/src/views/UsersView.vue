@@ -1,9 +1,9 @@
 <template>
   <div>
-    <PageHead title="用户" subtitle="在册人员台账：登记、改资料、启停与角色授权" seal="员">
+    <PageHead title="用户" subtitle="管理人员资料、账号状态和角色分配。" seal="员">
       <template #actions>
-        <input v-model.trim="keyword" class="input" style="width: 220px" placeholder="搜账号或姓名…" @keyup.enter="search" />
-        <button class="btn" @click="reload(1)">查</button>
+        <input v-model.trim="keyword" class="input" style="width: 220px" placeholder="搜登录账号…" @keyup.enter="search" />
+        <button class="btn" @click="reload(1)">搜索</button>
         <button v-if="writable" class="btn btn--seal" @click="openCreate">登记用户</button>
       </template>
     </PageHead>
@@ -12,10 +12,10 @@
       <table class="ledger">
         <thead>
           <tr>
-            <th style="width: 56px">编号</th>
             <th>账号</th>
             <th>姓名</th>
             <th>部门</th>
+            <th>角色</th>
             <th>身份</th>
             <th>有效期至</th>
             <th>状态</th>
@@ -24,19 +24,20 @@
         </thead>
         <tbody>
           <tr v-for="u in page.items" :key="u.id">
-            <td class="num">{{ u.id }}</td>
             <td class="mono">{{ u.username }}</td>
             <td>
               <b>{{ u.displayName }}</b>
-              <span v-if="u.administrator" class="chip chip--hot" style="margin-left: 6px">管理员</span>
+              <span v-if="u.administrator" class="chip" style="margin-left: 6px">系统保护</span>
               <span v-if="isSelf(u)" class="chip" style="margin-left: 6px">本人</span>
             </td>
             <td class="muted">{{ departmentLabel(u.departmentId) }}</td>
+            <td><div class="row wrap"><span v-for="role in rolesByUser[u.id]" :key="role.id" class="chip">{{ role.name }}</span></div>
+              <span v-if="!rolesByUser[u.id]?.length" class="muted small">{{ rolesByUser[u.id] ? '未分配' : '待加载' }}</span></td>
             <td class="muted small">{{ personTypeText(u.personType) }}</td>
             <td class="num muted">{{ u.expiresAt ? u.expiresAt.slice(0, 10) : '长期' }}</td>
             <td>
               <Toggle
-                v-if="writable && !isSelf(u)"
+                v-if="writable && !isSelf(u) && !u.administrator"
                 :model-value="u.enabled"
                 :disabled="busy"
                 @change="(v) => toggle(u, v)"
@@ -45,11 +46,12 @@
             </td>
             <td style="text-align: right; white-space: nowrap">
               <template v-if="writable">
-                <button class="btn btn--ghost btn--sm" @click="openEdit(u)">改</button>
-                <button class="btn btn--ghost btn--sm" @click="openPassword(u)">密</button>
+                <button class="btn btn--ghost btn--sm" @click="openEdit(u)">编辑</button>
+                <button class="btn btn--ghost btn--sm" @click="openPassword(u)">重置密码</button>
               </template>
               <router-link v-if="canGrant" class="btn btn--ghost btn--sm" :to="`/grants?userId=${u.id}`">授权</router-link>
-              <button v-if="writable && !isSelf(u)" class="btn btn--danger-ghost btn--sm" @click="remove(u)">销</button>
+              <router-link v-if="canVisit('/effective')" class="btn btn--ghost btn--sm" :to="`/effective?userId=${u.id}`">权限来源</router-link>
+              <button v-if="writable && !isSelf(u) && !u.administrator" class="btn btn--danger-ghost btn--sm" @click="remove(u)">删除</button>
             </td>
           </tr>
         </tbody>
@@ -96,7 +98,7 @@
       </p>
       <template #foot>
         <button class="btn" @click="editor.open = false">取消</button>
-        <button class="btn btn--seal" :disabled="busy || !canSave" @click="save">落账</button>
+        <button class="btn btn--seal" :disabled="busy || !canSave" @click="save">保存</button>
       </template>
     </Modal>
 
@@ -109,7 +111,7 @@
       <p class="notice notice--tip" style="margin: 0">重设后，此人已登录的会话随即失效，需要用新密码重新登录。</p>
       <template #foot>
         <button class="btn" @click="pwd.open = false">取消</button>
-        <button class="btn btn--seal" :disabled="busy || !pwd.password" @click="savePassword">重设</button>
+        <button class="btn btn--seal" :disabled="busy || !pwd.password" @click="savePassword">重置密码</button>
       </template>
     </Modal>
   </div>
@@ -118,7 +120,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue';
 import { departmentsApi, usersApi } from '@/api';
-import type { DepartmentView, PersonType, UserPage, UserView } from '@/api/types';
+import type { DepartmentView, PersonType, RoleView, UserPage, UserView } from '@/api/types';
 import PageHead from '@/components/PageHead.vue';
 import Modal from '@/components/Modal.vue';
 import Toggle from '@/components/Toggle.vue';
@@ -130,6 +132,8 @@ import { toast } from '@/stores/toast';
 import { departmentOptions } from '@/utils/departments';
 import { PERSON_TYPES, personTypeText } from '@/utils/labels';
 
+const rolesByUser = ref<Record<number, RoleView[]>>({});
+let loadVersion = 0;
 const page = ref<UserPage>({ page: 1, pageSize: 20, total: 0, items: [] });
 const keyword = ref('');
 const loading = ref(false);
@@ -178,13 +182,19 @@ function onTypeChange(): void {
 }
 
 async function reload(toPage = page.value.page): Promise<void> {
+  const version = ++loadVersion;
   loading.value = true;
   try {
-    page.value = await usersApi.page(toPage, page.value.pageSize, keyword.value);
-  } catch (e) {
-    toast.fail(e);
+    const data = await usersApi.page(toPage, page.value.pageSize, keyword.value);
+    if (version !== loadVersion) return;
+    page.value = data;
+    rolesByUser.value = {};
+    const roles = await Promise.all(data.items.map(async user => [user.id, await usersApi.roles(user.id)] as const));
+    if (version === loadVersion) rolesByUser.value = Object.fromEntries(roles);
+  } catch (error) {
+    if (version === loadVersion) toast.fail(error);
   } finally {
-    loading.value = false;
+    if (version === loadVersion) loading.value = false;
   }
 }
 
@@ -225,7 +235,7 @@ async function save(): Promise<void> {
       toast.ok('资料已更新');
     } else {
       await usersApi.create({ ...editor.form, expiresOn });
-      toast.ok('用户已落账');
+      toast.ok('用户已保存');
     }
     editor.open = false;
     void reload();

@@ -1,6 +1,6 @@
 <template>
   <div>
-    <PageHead title="个人中心" subtitle="我的档案、有效权限与改密" seal="我" />
+    <PageHead title="个人中心" subtitle="查看账号资料、修改密码和核对有效权限。" seal="我" />
 
     <div class="mine-grid">
       <!-- 档案 -->
@@ -17,7 +17,7 @@
           <div class="me-rows small">
             <div class="me-row">
               <span class="muted">身份</span>
-              <span>{{ me?.administrator ? '管理员 · ' : '' }}{{ personTypeText(me?.personType ?? null) }}</span>
+              <span>{{ personTypeText(me?.personType ?? null) }}</span>
             </div>
             <div class="me-row"><span class="muted">单位</span><span>{{ me?.companyName ?? '—' }}</span></div>
             <div class="me-row"><span class="muted">部门</span><span>{{ me?.sourceDepartment ?? '—' }}</span></div>
@@ -67,7 +67,7 @@
           <div v-else class="origin-list">
             <div v-for="o in origins" :key="o.permission.id" class="origin">
               <div class="origin__head">
-                <span class="chip mono">{{ o.permission.code }}</span>
+                <TechnicalCodes :values="[o.permission.code]" />
                 <b>{{ o.permission.name }}</b>
                 <span class="faint small">{{ o.permission.type === 'MENU' ? '菜单' : '按钮' }}</span>
               </div>
@@ -94,6 +94,7 @@
 import { computed, onMounted, reactive, ref } from 'vue';
 import { meApi } from '@/api';
 import type { PermissionOrigin } from '@/api/types';
+import TechnicalCodes from '@/components/TechnicalCodes.vue';
 import PageHead from '@/components/PageHead.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import { useRouter } from 'vue-router';

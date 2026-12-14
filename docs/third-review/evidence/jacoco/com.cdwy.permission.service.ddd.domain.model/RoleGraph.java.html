@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>RoleGraph.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">nified-permission-system</a> &gt; <a href="index.source.html" class="el_package">com.cdwy.permission.service.ddd.domain.model</a> &gt; <span class="el_source">RoleGraph.java</span></div><h1>RoleGraph.java</h1><pre class="source lang-java linenums">package com.cdwy.permission.service.ddd.domain.model;
+
+import com.cdwy.permission.service.ddd.domain.repository.AssignmentRepository.Link;
+import com.cdwy.permission.service.port.rbac.RoleGraphUseCase.Node;
+import com.cdwy.permission.service.port.rbac.RoleGraphUseCase.Path;
+import java.util.*;
+import com.cdwy.permission.service.port.error.InvalidDataException;
+
+/** 面向对象的角色图：封装邻接关系、无环不变量及有效路径行为；无 Spring/JPA 依赖。 */
+public final class RoleGraph {
+  private final Map&lt;Long, List&lt;Node&gt;&gt; edges;
+
+  /** 防御性复制快照，领域对象不修改持久化实体。 */
+<span class="fc" id="L14">  public RoleGraph(Map&lt;Long, List&lt;Node&gt;&gt; edges) {</span>
+<span class="fc" id="L15">    Map&lt;Long, List&lt;Node&gt;&gt; copy = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc" id="L16">    edges.forEach((id, nodes) -&gt; copy.put(id, List.copyOf(nodes)));</span>
+<span class="fc" id="L17">    this.edges = Collections.unmodifiableMap(copy);</span>
+<span class="fc" id="L18">  }</span>
+
+  /** 用显式继承边与角色状态构造领域图，供查询和演进共用。 */
+  public static RoleGraph from(Collection&lt;AccessRole&gt; roles, List&lt;Link&gt; hierarchy) {
+<span class="fc" id="L22">    Map&lt;Long, AccessRole&gt; byId = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L23">    roles.forEach(role -&gt; byId.put(role.getId(), role));</span>
+<span class="fc" id="L24">    Map&lt;Long, List&lt;Node&gt;&gt; edges = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc bfc" id="L25" title="All 2 branches covered.">    for (Link edge : hierarchy) {</span>
+<span class="fc" id="L26">      AccessRole inherited = byId.get(edge.right());</span>
+<span class="pc bpc" id="L27" title="1 of 2 branches missed.">      if (inherited != null)</span>
+<span class="fc" id="L28">        edges.computeIfAbsent(edge.left(), key -&gt; new ArrayList&lt;&gt;()).add(inherited.asNode());</span>
+<span class="fc" id="L29">    }</span>
+<span class="fc" id="L30">    return new RoleGraph(edges);</span>
+  }
+
+  /** 判断是否新增继承边。重复边幂等，新增边须两端启用且保持整图无环。 */
+  public boolean shouldInherit(AccessRole senior, AccessRole inherited) {
+<span class="fc" id="L35">    Long seniorId = senior.getId();</span>
+<span class="fc" id="L36">    Long inheritedId = inherited.getId();</span>
+<span class="fc" id="L37">    assertDistinct(seniorId, inheritedId);</span>
+<span class="fc bfc" id="L38" title="All 2 branches covered.">    if (!contains(seniorId, inheritedId)) {</span>
+<span class="fc" id="L39">      senior.assertActiveForInheritance();</span>
+<span class="fc" id="L40">      inherited.assertActiveForInheritance();</span>
+<span class="fc" id="L41">      assertCanInherit(seniorId, inheritedId);</span>
+<span class="fc" id="L42">      return true;</span>
+    }
+<span class="fc" id="L44">    return false;</span>
+  }
+
+  /** 只有显式边可以被解除，经其他路径可达的间接关系不受影响。 */
+  public boolean contains(Long senior, Long inherited) {
+<span class="fc" id="L49">    return edges.getOrDefault(senior, List.of()).stream().anyMatch(node -&gt; node.id().equals(inherited));</span>
+  }
+
+  /** 验证两端不是同一个角色。 */
+  private void assertDistinct(Long senior, Long inherited) {
+<span class="fc bfc" id="L54" title="All 2 branches covered.">    if (senior.equals(inherited))</span>
+<span class="fc" id="L55">      throw new InvalidDataException(&quot;ROLE_SELF_INHERITANCE&quot;, &quot;角色不能继承自身&quot;);</span>
+<span class="fc" id="L56">  }</span>
+
+  /** 新增边的无环不变量由图对象自身维护。 */
+  public void assertCanInherit(Long senior, Long inherited) {
+<span class="fc" id="L60">    assertDistinct(senior, inherited);</span>
+<span class="fc" id="L61">    Set&lt;Long&gt; seen = new HashSet&lt;&gt;();</span>
+<span class="fc" id="L62">    Deque&lt;Long&gt; pending = new ArrayDeque&lt;&gt;();</span>
+<span class="fc" id="L63">    pending.add(inherited);</span>
+<span class="fc bfc" id="L64" title="All 2 branches covered.">    while (!pending.isEmpty()) {</span>
+<span class="fc" id="L65">      Long id = pending.removeFirst();</span>
+<span class="fc bfc" id="L66" title="All 2 branches covered.">      if (id.equals(senior)) throw new InvalidDataException(&quot;ROLE_INHERITANCE_CYCLE&quot;, &quot;该关系会形成循环继承&quot;);</span>
+<span class="pc bpc" id="L67" title="1 of 2 branches missed.">      if (seen.add(id)) edges.getOrDefault(id, List.of()).forEach(n -&gt; pending.addLast(n.id()));</span>
+<span class="fc" id="L68">    }</span>
+<span class="fc" id="L69">  }</span>
+
+  /** 图以有效路径对象承载遍历状态，返回最短且不重复的到达结果。 */
+  public List&lt;Path&gt; effectivePaths(Node root) {
+<span class="fc" id="L73">    List&lt;Path&gt; found = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L74">    Set&lt;Long&gt; seen = new HashSet&lt;&gt;();</span>
+<span class="fc" id="L75">    Deque&lt;Traversal&gt; pending = new ArrayDeque&lt;&gt;();</span>
+<span class="fc" id="L76">    pending.add(new Traversal(root, List.of(root.id())));</span>
+<span class="fc bfc" id="L77" title="All 2 branches covered.">    while (!pending.isEmpty()) {</span>
+<span class="fc" id="L78">      Traversal current = pending.removeFirst();</span>
+<span class="fc bfc" id="L79" title="All 4 branches covered.">      if (!current.node.enabled() || !seen.add(current.node.id())) continue;</span>
+<span class="fc" id="L80">      found.add(new Path(current.node.id(), current.ids));</span>
+<span class="fc bfc" id="L81" title="All 2 branches covered.">      for (Node child : edges.getOrDefault(current.node.id(), List.of()))</span>
+<span class="fc" id="L82">        pending.addLast(current.extend(child));</span>
+<span class="fc" id="L83">    }</span>
+<span class="fc" id="L84">    return List.copyOf(found);</span>
+  }
+
+  /** 一条有效遍历分支，不与外部分支共享可变路径。 */
+<span class="fc" id="L88">  private record Traversal(Node node, List&lt;Long&gt; ids) {</span>
+    /** 扩展到子节点，不修改当前路径。 */
+    Traversal extend(Node next) {
+<span class="fc" id="L91">      List&lt;Long&gt; copy = new ArrayList&lt;&gt;(ids);</span>
+<span class="fc" id="L92">      copy.add(next.id());</span>
+<span class="fc" id="L93">      return new Traversal(next, List.copyOf(copy));</span>
+    }
+  }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

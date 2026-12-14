@@ -8,6 +8,9 @@ import java.util.*;
  * 领域层不接触 JPA 实体；读出的应用是副本，修改后须调用 {@link #save} 才会写回。
  */
 public interface SystemCatalog {
+  /** 按应用编码读取，包括停用应用。 */
+  Optional<ManagedSystem> findByCode(String code);
+
   /** 按标识读取接入应用（含已停用）；不存在时返回空 Optional，由应用服务抛 {@code SYSTEM_NOT_FOUND}。 */
   Optional<ManagedSystem> find(Long id);
 

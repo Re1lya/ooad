@@ -1,0 +1,42 @@
+= 第三轮数据库设计
+:toc: left
+:sectnums:
+
+== MySQL 物理模型
+
+部署源文件为 link:../first-review/database-mysql.sql[完整 DDL]。模型共 14 张表和 17 个外键。三种后端实现读取同一结构。MVC 负责数据库事务和写入，响应式服务通过只读账号访问既有表。现场演示的 H2 不承担 MySQL 数据约束验收。
+
+[cols="2,3,4",options="header"]
+|===
+|表 |职责 |外键指向
+|`sys_department` |部门层级和唯一编码 |`parent_id → sys_department`
+|`sys_user` |人员身份、状态、有效期与凭证版本 |`department_id → sys_department`
+|`sys_account` |全局唯一登录名、密码散列 |`user_id → sys_user`（主键同时是外键）
+|`sys_role` |角色与启用状态 |—
+|`biz_system` |接入应用和标识 |—
+|`sys_permission` |按应用登记菜单、按钮和树关系 |`system_id → biz_system`、`parent_id → sys_permission`
+|`api_resource` |方法、路径、权限码和 `operation_id` |`system_id → biz_system`
+|`sys_user_role` |直接用户—角色分配 |`user_id → sys_user`、`role_id → sys_role`
+|`sys_role_permission` |直接角色—权限分配 |`role_id → sys_role`、`permission_id → sys_permission`
+|`permission_api` |前端权限与 API 资源绑定 |`permission_id → sys_permission`、`resource_id → api_resource`
+|`sys_role_hierarchy` |高级角色指向被继承角色 |`senior_role_id → sys_role`、`inherited_role_id → sys_role`
+|`sys_audit_log` |业务审计、应用范围与操作人快照 |—，保留历史可读性
+|`sys_rbac_constraint` |RBAC2 规则类型、范围、上限、启停 |—
+|`sys_rbac_member` |规则成员和顺序，区分角色与权限 |`constraint_id → sys_rbac_constraint`、`role_id → sys_role`、`permission_id → sys_permission`
+|===
+
+约束、继承图及同应用绑定要求在事务中验证；外键保证引用存在。用户、角色、权限和应用切换状态时，服务按候选关系检查 RBAC2 规则。登录 JWT 不落表；`sys_user.credential_version` 与 JWT `cv` 用于使旧会话失效。
+
+== 加密、验签与迁移
+
+`sys_account.password_hash` 用 BCrypt；`sys_user.display_name` 和非空 `phone` 用随机 IV 的 AES-GCM，密文保存为 `v1:` 格式。检索人员使用登录名或工号。HMAC-SHA256 覆盖 `sys_user` 的账号及人员业务值和 `sys_user_role`、`sys_role_permission` 的主键及两端键，分别持久化到各表 `signature`。MVC 在实体读取时解密与验签，WebFlux 对真实 R2DBC 行应用相同的编解码与签名格式。密文无法解密、签名缺失或验签失败的记录不参与有效认证或授权。
+
+现有第二轮库依次完成备份、link:migrate-third-review.sql[增量 DDL]、停写离线回填和数据核对。MySQL DDL 会隐式提交，回填由应用在单一事务中执行。环境配置和恢复方法见 link:upgrade.adoc[升级手册]。保留迁移所用 AES/HMAC 密钥及其版本；密钥发生不匹配时恢复正确密钥并检查原始记录。
+
+== MongoDB 请求事件
+
+`permission_logs.request_events` 保存 REQUEST、LAYER、AUDIT 等白名单事件。字段由 `MongoEvent` 定义，包含 `requestId`、`menu`、数值格式的 `actorId`、带 `user-` 前缀的操作人标识、`systemCode`、`httpMethod`、`path`、`kind`、`operation`、`elapsedMs`、`status`、`at`。自定义菜单与业务系统编码保存为带 `menu-`、`app-` 前缀的摘要，内部 `rbac` 编码保留。操作人标识仍可关联内部账号，应按运维日志授权。查询按请求号、类型、系统筛选，按时间和 ID 降序分页。代码没有自动创建 TTL 索引；运营保留期应由部署方确定。Mongo 日志与 `sys_audit_log` 的业务审计职责不同，写入失败由 logback 保留诊断线索。
+
+== Redis 读取缓存
+
+`permission-reads` 通过 `RedisCacheManager` 保存五类 MVC 读取结果，TTL 五分钟。键包含实现路线、用户 ID、读取方法、请求参数摘要和数据库状态版本。每次先检查用户状态，并读取 MySQL 状态版本；提交后驱逐有效读缓存，旧状态快照自然过期。Redis 暂时不可用时回到实时计算。WebFlux 走实时 R2DBC，暂未接入本缓存。

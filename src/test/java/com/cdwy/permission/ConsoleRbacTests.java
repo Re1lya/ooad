@@ -110,6 +110,11 @@ class ConsoleRbacTests {
                 for (String path : info.getPatternValues())
                   if (!path.startsWith("/api/me")) endpoints.add(verb.name() + " " + path);
             });
+    // Mongo 日志接口按配置装配；内置权限目录始终预登记，启用后无需另行授权初始化。
+    if (!endpoints.contains("GET /api/observability/logs")) {
+      assertFalse(mappings.getApplicationContext().containsBean("operationalLogController"));
+      endpoints.add("GET /api/observability/logs");
+    }
     Set<String> catalog = new TreeSet<>();
     ConsoleCatalog.APIS.forEach(api -> catalog.add(api.method() + " " + api.path()));
     assertEquals(endpoints, catalog);
@@ -130,7 +135,7 @@ class ConsoleRbacTests {
     assertEquals(bindings, count("select count(*) from permission_api"));
     long role = db.queryForObject("select id from sys_role where code = 'rbac-admin'", Long.class);
     assertEquals(ConsoleCatalog.ENTRIES.size(), count("select count(*) from sys_role_permission where role_id = " + role));
-    long adminId = db.queryForObject("select id from sys_user where display_name = '系统管理员'", Long.class);
+    long adminId = db.queryForObject("select user_id from sys_account where username = 'admin'", Long.class);
 
     long overview = db.queryForObject("select id from sys_permission where code = 'rbac.overview'", Long.class);
     call("DELETE", url(ROLE_PERMISSION_URL, role, overview), admin, null, 204);

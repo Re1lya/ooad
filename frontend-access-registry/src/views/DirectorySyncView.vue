@@ -71,7 +71,7 @@
           <button v-if="!summary.applied" class="btn btn--seal" :disabled="busy" @click="commit">
             {{ busy ? '写入中…' : '确认写入' }}
           </button>
-          <span v-else class="stamp stamp--on">台账已更新，可以重复执行</span>
+          <span v-else class="stamp stamp--on">员工信息已同步</span>
         </div>
       </div>
     </div>

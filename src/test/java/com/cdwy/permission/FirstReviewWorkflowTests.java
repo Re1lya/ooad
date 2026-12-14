@@ -196,8 +196,9 @@ class FirstReviewWorkflowTests {
                 "select table_name from information_schema.tables where table_schema = database()"
                     + " and table_type = 'BASE TABLE'",
                 String.class));
-    // 11 张业务表 + 1 张审计日志技术表（不进入核心 ER）；JWT 无状态，不存在会话表。
-    assertEquals(12, tables.size());
+    // 13 张业务表 + 1 张审计日志技术表（不进入核心 ER）；JWT 无状态，不存在会话表。
+    assertEquals(14, tables.size());
+    assertTrue(tables.containsAll(Set.of("sys_rbac_constraint", "sys_rbac_member")));
     assertTrue(tables.stream().anyMatch(t -> t.equalsIgnoreCase("sys_audit_log")));
     assertFalse(tables.stream().anyMatch(t -> t.toLowerCase().contains("session")));
     call("GET", ME_URL, employee, null, 200);
@@ -744,4 +745,25 @@ class FirstReviewWorkflowTests {
   }
 
   @Autowired org.springframework.core.env.Environment environment;
+  /** 合法期限内外部人员可正常登录。 */
+  @Test
+  @Tag("等价类")
+  @DisplayName("FR-04 合法期限内外部人员可正常登录")
+  void FR04_externalWorkerWithValidWindowCanLogIn() throws Exception {
+    String expiry = java.time.LocalDate.now(java.time.ZoneId.of("Asia/Shanghai")).plusDays(1).toString();
+    create(USERS_URL, Map.of("username", "external-ok", "displayName", "外部人员", "personType", "EXTERNAL", "expiresOn", expiry, "password", PASSWORD));
+    assertFalse(login("external-ok", PASSWORD).isBlank());
+  }
+
+  /** 同应用中一个按钮可以绑定两个 API 资源。 */
+  @Test
+  @Tag("等价类")
+  @DisplayName("FR-12 同应用中一个按钮可以绑定两个 API 资源")
+  void FR12_listsBothBindingsOfOnePermission() throws Exception {
+    grant();
+    long second = create(RESOURCES_URL, Map.of("systemId", system, "code", "course:second", "name", "第二接口", "method", "GET", "path", "/api/demo/other"));
+    call("PUT", url(PERMISSION_RESOURCE_URL, button, second), admin, null, 204);
+    assertEquals(2, result(call("GET", "/api/permissions/" + button + "/resources", admin, null, 200)).size());
+  }
+
 }

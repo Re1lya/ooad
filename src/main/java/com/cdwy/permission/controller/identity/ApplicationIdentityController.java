@@ -156,7 +156,6 @@ public class ApplicationIdentityController {
     return mapper.toVO(
         identity.auditLogs(
             user.id(),
-            user.administrator(),
             systemCode,
             new AuditData.Query(actor, actorId, target, from, to, page, pageSize)));
   }

@@ -639,4 +639,13 @@ class ErrorCodeContractTests {
         .get("accessToken")
         .asString();
   }
+  /** 角色不能授予停用的权限。 */
+  @Test
+  @Tag("异常")
+  @DisplayName("FR-11 角色不能授予停用的权限")
+  void FR11_inactivePermissionCannotBeAssigned() throws Exception {
+    call(HttpMethod.PUT, PERMISSION_STATUS_URL, admin, Map.of("active", false), 200, menu);
+    expectError(HttpMethod.PUT, ROLE_PERMISSION_URL, admin, null, 400, "GRANT_TARGET_INACTIVE", role, menu);
+  }
+
 }

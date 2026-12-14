@@ -1,17 +1,17 @@
 <template>
   <div>
-    <PageHead title="角色" subtitle="权限的容器：建角色、配直接权限、查有效权限" seal="角">
+    <PageHead title="角色" subtitle="管理角色、直接授权与适用应用。" seal="角">
       <template #actions>
         <button v-if="writable" class="btn btn--seal" @click="openCreate">建角色</button>
       </template>
     </PageHead>
 
+    <AppScope v-model="applicationId" :systems="systems" />
     <div class="panel">
       <table class="ledger">
         <thead>
           <tr>
-            <th style="width: 56px">编号</th>
-            <th>角色码</th>
+            <th>适用应用</th>
             <th>名称</th>
             <th>说明</th>
             <th>状态</th>
@@ -19,25 +19,24 @@
           </tr>
         </thead>
         <tbody>
-          <tr v-for="r in list" :key="r.id">
-            <td class="num">{{ r.id }}</td>
-            <td><span class="chip mono">{{ r.code }}</span></td>
-            <td><b>{{ r.name }}</b></td>
+          <tr v-for="r in visibleRoles" :key="r.id">
+            <td><span class="chip">{{ labelFor(r.id) }}</span></td>
+            <td><b>{{ r.name }}</b><TechnicalCodes :values="[r.code]" /></td>
             <td class="muted small">{{ r.description ?? '—' }}</td>
             <td>
               <Toggle v-if="writable && !isBuiltInRole(r.code)" :model-value="r.enabled" @change="(v) => toggle(r, v)" />
               <span v-else class="stamp" :class="r.enabled ? 'stamp--on' : ''">{{ r.enabled ? '启用' : '停用' }}</span>
             </td>
             <td style="text-align: right; white-space: nowrap">
-              <button v-if="grantable" class="btn btn--ghost btn--sm" @click="openGrants(r)">配权限</button>
-              <button v-if="writable" class="btn btn--ghost btn--sm" @click="openEdit(r)">改</button>
-              <button v-if="writable && !isBuiltInRole(r.code)" class="btn btn--danger-ghost btn--sm" @click="remove(r)">销</button>
+              <button v-if="grantable" class="btn btn--ghost btn--sm" @click="openGrants(r)">分配权限</button>
+              <button v-if="writable" class="btn btn--ghost btn--sm" @click="openEdit(r)">编辑</button>
+              <button v-if="writable && !isBuiltInRole(r.code)" class="btn btn--danger-ghost btn--sm" @click="remove(r)">删除</button>
               <span v-else-if="isBuiltInRole(r.code)" class="stamp stamp--hot" :title="BUILT_IN_HINT">内置</span>
             </td>
           </tr>
         </tbody>
       </table>
-      <EmptyState v-if="!list.length" glyph="空" text="还没有角色" hint="角色是授权链的起点，先建一个" />
+      <EmptyState v-if="!visibleRoles.length" glyph="空" text="还没有角色" hint="角色是授权链的起点，先建一个" />
     </div>
 
     <!-- 建/改角色 -->
@@ -56,7 +55,7 @@
       </div>
       <template #foot>
         <button class="btn" @click="editor.open = false">取消</button>
-        <button class="btn btn--seal" :disabled="!editor.name || (!editor.id && !editor.code)" @click="save">落账</button>
+        <button class="btn btn--seal" :disabled="!editor.name || (!editor.id && !editor.code)" @click="save">保存</button>
       </template>
     </Modal>
 
@@ -68,7 +67,7 @@
       <div class="field">
         <label>应用</label>
         <select v-model="grants.systemId" class="select" @change="loadTree">
-          <option v-for="s in systems" :key="s.id" :value="s.id">{{ s.name }}（{{ s.code }}）</option>
+          <option v-for="s in systems" :key="s.id" :value="s.id">{{ s.name }}</option>
         </select>
       </div>
       <div class="grant-tree">
@@ -78,7 +77,7 @@
         <EmptyState v-if="!grants.tree.length" glyph="无" text="该应用还没有权限项" hint="先去「前端权限」页登记菜单与按钮" />
       </div>
       <template #foot>
-        <button class="btn btn--seal" @click="grants.open = false">配好了</button>
+        <button class="btn btn--seal" @click="grants.open = false">完成</button>
       </template>
     </Modal>
   </div>
@@ -88,16 +87,24 @@
 import { computed, h, onMounted, reactive, ref, type PropType } from 'vue';
 import { permissionsApi, rolesApi, systemsApi } from '@/api';
 import type { PermissionTree, RoleView, SystemView } from '@/api/types';
+import AppScope from '@/components/AppScope.vue';
+import TechnicalCodes from '@/components/TechnicalCodes.vue';
 import PageHead from '@/components/PageHead.vue';
 import Modal from '@/components/Modal.vue';
 import Toggle from '@/components/Toggle.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import { confirmDanger } from '@/stores/confirm';
 import { toast } from '@/stores/toast';
+import { readRoleApps, roleAppLabel } from '@/utils/applicationScope';
+import { showTechnical } from '@/stores/display';
 import { can } from '@/stores/session';
 import { BUILT_IN_HINT, isBuiltInRole } from '@/utils/builtIn';
 
 const list = ref<RoleView[]>([]);
+const applicationId = ref(0);
+const appsByRole = ref<Record<number, number[]>>({});
+const visibleRoles = computed(() => list.value.filter(role => !applicationId.value || appsByRole.value[role.id]?.includes(applicationId.value)));
+function labelFor(id: number): string { return roleAppLabel(appsByRole.value[id] ?? [], systems.value); }
 /** 建角色、改、启停、注销要“维护角色”；给角色配直接权限要“授予与撤销权限”。 */
 const writable = computed(() => can('rbac.roles.write'));
 const grantable = computed(() => can('rbac.grants.write'));
@@ -119,7 +126,7 @@ const GrantRow = (props: {
 }) =>
   h('div', { class: 'grant-node' }, [
     h('div', { class: 'grant-row' }, [
-      h('span', { class: 'chip mono', style: { minWidth: '110px', textAlign: 'center' } }, props.node.permission.code),
+      showTechnical.value ? h('span', { class: 'chip mono' }, props.node.permission.code) : null,
       h('span', { class: 'grow' }, [
         h('b', props.node.permission.name),
         ' ',
@@ -147,7 +154,8 @@ GrantRow.props = {
 
 async function reload(): Promise<void> {
   try {
-    list.value = await rolesApi.list();
+    [list.value, systems.value] = await Promise.all([rolesApi.list(), systemsApi.list()]);
+    if (systems.value.length) appsByRole.value = await readRoleApps(list.value, systems.value);
   } catch (e) {
     toast.fail(e);
   }
@@ -176,7 +184,7 @@ async function save(): Promise<void> {
       toast.ok('角色已更新');
     } else {
       await rolesApi.create({ code: editor.code, name: editor.name, description: editor.description || null });
-      toast.ok('角色已落账');
+      toast.ok('角色已保存');
     }
     editor.open = false;
     void reload();
@@ -255,6 +263,7 @@ async function flip(node: PermissionTree): Promise<void> {
       toast.ok(`已授予「${node.permission.name}」`);
     }
     await loadTree();
+    appsByRole.value = await readRoleApps(list.value, systems.value);
   } catch (e) {
     toast.fail(e);
   } finally {

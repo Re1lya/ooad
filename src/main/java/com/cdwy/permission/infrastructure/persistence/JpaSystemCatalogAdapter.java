@@ -17,6 +17,12 @@ import org.springframework.stereotype.Repository;
 public class JpaSystemCatalogAdapter implements SystemCatalog {
   private final BusinessSystemRepository data;
 
+  /** 按编码查找并还原领域应用。 */
+  @Override
+  public Optional<ManagedSystem> findByCode(String code) {
+    return data.findByCode(code).map(this::model);
+  }
+
   /** 按主键读取并拷贝为领域对象，不加锁；不存在时返回空 Optional。 */
   public Optional<ManagedSystem> find(Long id) {
     return data.findById(id).map(this::model);

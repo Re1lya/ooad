@@ -18,16 +18,23 @@ import org.springframework.web.filter.OncePerRequestFilter;
 /**
  * 请求日志与 MDC：为每个 /api 请求分配请求号，并记录前端通过 {@code X-Client-Menu} 报告的当前菜单。
  *
- * <p>前端每次切换菜单都会带着新菜单名调用后端接口，因此“菜单切换 → 后端 logback 日志”可以按 menu= 直接对照。
- * 请求号同时写入响应头 {@code X-Request-Id}，便于从浏览器开发者工具回查日志。
+ * <p>前端每次切换菜单都会带着新菜单名调用后端接口，因此“菜单切换 → 后端 logback 日志”可以按 menu= 直接对照。 请求号同时写入响应头 {@code
+ * X-Request-Id}，便于从浏览器开发者工具回查日志。
  */
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE + 10)
 public class RequestLoggingFilter extends OncePerRequestFilter {
+  @org.springframework.beans.factory.annotation.Autowired
+  private org.springframework.beans.factory.ObjectProvider<
+          com.cdwy.permission.infrastructure.logging.mongo.MongoJournal>
+      journal;
+
   /** 前端报告当前菜单的请求头。 */
   public static final String MENU_HEADER = "X-Client-Menu";
+
   /** 回写请求号的响应头。 */
   public static final String REQUEST_ID_HEADER = "X-Request-Id";
+
   private static final Pattern SAFE_MENU = Pattern.compile("[A-Za-z0-9_:/-]{1,48}");
   private static final Logger log = LoggerFactory.getLogger(RequestLoggingFilter.class);
 
@@ -62,6 +69,9 @@ public class RequestLoggingFilter extends OncePerRequestFilter {
           request.getRequestURI(),
           response.getStatus(),
           elapsed);
+      if (journal != null)
+        journal.ifAvailable(
+            sink -> sink.record(request, "REQUEST", "http", elapsed, response.getStatus()));
       MDC.clear();
     }
   }

@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>OperationalLogController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">nified-permission-system</a> &gt; <a href="index.source.html" class="el_package">com.cdwy.permission.controller.audit</a> &gt; <span class="el_source">OperationalLogController.java</span></div><h1>OperationalLogController.java</h1><pre class="source lang-java linenums">package com.cdwy.permission.controller.audit;
+
+import com.cdwy.permission.config.BusinessAccess;
+import com.cdwy.permission.service.port.audit.OperationalLogUseCase;
+import jakarta.validation.constraints.*;
+import lombok.RequiredArgsConstructor;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.web.bind.annotation.*;
+
+/** 运维日志分页查询，仅有控制台审计查看权限的用户可访问。 */
+@RestController
+@RequiredArgsConstructor
+@ConditionalOnProperty(name = &quot;permission.mongo.enabled&quot;, havingValue = &quot;true&quot;)
+@BusinessAccess(BusinessAccess.CONSOLE)
+@RequestMapping(&quot;/api/observability/logs&quot;)
+public class OperationalLogController {
+  private final OperationalLogUseCase logs;
+
+  /** 只接受普通字符串筛选，避免 Mongo 运算符和无限列表。 */
+  @GetMapping
+  public com.cdwy.permission.vo.audit.OperationalLogPageVO query(
+      @RequestParam(required = false)
+      @Pattern(regexp = &quot;[a-f0-9]{8}&quot;)
+      String requestId,
+      @RequestParam(required = false)
+      @Pattern(regexp = &quot;REQUEST|LAYER|AUDIT&quot;)
+      String kind,
+      @RequestParam(required = false)
+      @Size(max = 64)
+      String systemCode,
+      @RequestParam(defaultValue = &quot;1&quot;)
+      @Min(1)
+      int page,
+      @RequestParam(defaultValue = &quot;20&quot;)
+      @Min(1)
+      @Max(100)
+      int pageSize) {
+<span class="fc" id="L38">    return com.cdwy.permission.vo.audit.OperationalLogPageVO.from(</span>
+<span class="fc" id="L39">        logs.query(requestId, kind, systemCode, page, pageSize));</span>
+  }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

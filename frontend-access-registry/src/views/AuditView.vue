@@ -2,14 +2,12 @@
   <div>
     <PageHead title="审计日志" subtitle="权限系统自己的继承变更，以及各接入应用报上来的操作记录" seal="察">
       <template #actions>
-        <select v-model="system" class="select" style="width: 190px" @change="reload(1)">
-          <option v-for="s in sources" :key="s.code" :value="s.code">{{ s.name }}</option>
-        </select>
         <input v-model.trim="target" class="input" style="width: 200px" placeholder="搜操作目标…" @keyup.enter="reload(1)" />
-        <button class="btn" @click="reload(1)">查</button>
+        <button class="btn" @click="reload(1)">搜索</button>
       </template>
     </PageHead>
 
+    <AppScope v-model="applicationId" :systems="systems" @update:model-value="reload(1)" />
     <div class="panel">
       <table class="ledger">
         <thead>
@@ -26,17 +24,17 @@
         <tbody>
           <tr v-for="a in page.items" :key="a.id">
             <td class="num muted">{{ fmtTime(a.at) }}</td>
-            <td><span class="chip mono">{{ a.systemCode }}</span></td>
+            <td><span class="chip">{{ applicationName(a.systemCode) }}</span><TechnicalCodes :values="[a.systemCode]" /></td>
             <td>
               <b>{{ a.actor.name }}</b>
               <span v-if="a.actor.deleted" class="faint small">（已注销）</span>
               <div class="faint small">{{ a.actor.roles.join('、') || '—' }}</div>
             </td>
             <td><span class="chip" :title="a.type">{{ auditTypeText(a.type) }}</span></td>
-            <td class="muted small">{{ objectTypeText(a.objectType) }} <span class="mono faint">{{ a.objectId }}</span></td>
+            <td class="muted small">{{ objectTypeText(a.objectType) }}</td>
             <td class="small">{{ a.target }}</td>
             <td style="text-align: right">
-              <button class="btn btn--ghost btn--sm" @click="detail = a">看</button>
+              <button class="btn btn--ghost btn--sm" @click="detail = a">查看详情</button>
             </td>
           </tr>
         </tbody>
@@ -48,7 +46,7 @@
     <Modal :open="!!detail" title="操作明细" wide @close="detail = null">
       <template v-if="detail">
         <div class="detail-meta small muted mb16">
-          <span class="chip mono">{{ detail.systemCode }}</span>
+          <span class="chip">{{ applicationName(detail.systemCode) }}</span>
           {{ fmtTime(detail.at) }} · {{ detail.actor.name }} · {{ auditTypeText(detail.type) }} · {{ detail.target }}
         </div>
         <div class="diff-grid">
@@ -63,16 +61,18 @@
         </div>
       </template>
       <template #foot>
-        <button class="btn" @click="detail = null">合上</button>
+        <button class="btn" @click="detail = null">关闭</button>
       </template>
     </Modal>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+import { onMounted, ref } from 'vue';
 import { auditApi, systemsApi } from '@/api';
 import type { AuditEntry, AuditPage, SystemView } from '@/api/types';
+import AppScope from '@/components/AppScope.vue';
+import TechnicalCodes from '@/components/TechnicalCodes.vue';
 import PageHead from '@/components/PageHead.vue';
 import Modal from '@/components/Modal.vue';
 import Pager from '@/components/Pager.vue';
@@ -83,11 +83,8 @@ import { auditTypeText, objectTypeText } from '@/utils/labels';
 
 const page = ref<AuditPage>({ page: 1, pageSize: 20, total: 0, items: [] });
 const systems = ref<SystemView[]>([]);
-/** 每次只看一个应用的记录：权限系统自己的，或某个接入应用报上来的。 */
-const system = ref(SELF_SYSTEM);
-const sources = computed(() =>
-  systems.value.length ? systems.value : [{ id: 0, code: SELF_SYSTEM, name: '权限管理系统', baseUrl: null, enabled: true }],
-);
+const applicationId = ref(0);
+let currentRequest = 0;
 const target = ref('');
 const detail = ref<AuditEntry | null>(null);
 
@@ -99,26 +96,49 @@ function pretty(obj: Record<string, unknown> | null): string {
   return obj ? JSON.stringify(obj, null, 2) : '（无）';
 }
 
+function applicationName(code: string): string {
+  return systems.value.find(app => app.code === code)?.name ?? (code === SELF_SYSTEM ? '权限管理系统' : '接入应用');
+}
+
 async function reload(toPage = page.value.page): Promise<void> {
+  const requestId = ++currentRequest;
+  const app = systems.value.find(system => system.id === applicationId.value);
+  const filters = { target: target.value || undefined };
+  const pageSize = page.value.pageSize;
   try {
-    page.value = await auditApi.page({
-      system: system.value,
-      target: target.value || undefined,
-      page: toPage,
-      pageSize: page.value.pageSize,
-    });
-  } catch (e) {
-    toast.fail(e);
+    let next: AuditPage;
+    if (app || systems.value.length <= 1) {
+      next = await auditApi.page({ ...filters, system: app?.code ?? systems.value[0]?.code ?? SELF_SYSTEM, page: toPage, pageSize });
+    } else {
+      const limit = toPage * pageSize;
+      const sources = await Promise.all(systems.value.map(async system => {
+        const batchSize = Math.min(100, limit);
+        const first = await auditApi.page({ ...filters, system: system.code, page: 1, pageSize: batchSize });
+        const items = [...first.items];
+        for (let offset = 2; offset <= Math.ceil(Math.min(first.total, limit) / batchSize); offset++) {
+          if (requestId !== currentRequest) break;
+          items.push(...(await auditApi.page({ ...filters, system: system.code, page: offset, pageSize: batchSize })).items);
+        }
+        return { items, total: first.total };
+      }));
+      const items = sources.flatMap(source => source.items);
+      items.sort((left, right) => Date.parse(right.at) - Date.parse(left.at) || right.id - left.id);
+      next = { page: toPage, pageSize, total: sources.reduce((sum, source) => sum + source.total, 0), items: items.slice(limit - pageSize, limit) };
+    }
+    if (requestId === currentRequest) page.value = next;
+  } catch (error) {
+    if (requestId === currentRequest) toast.fail(error);
   }
 }
 
 onMounted(async () => {
-  void reload(1);
   try {
     systems.value = await systemsApi.list();
-  } catch (e) {
-    toast.fail(e);
+    applicationId.value = systems.value.find(system => system.code === SELF_SYSTEM)?.id ?? 0;
+  } catch (error) {
+    toast.fail(error);
   }
+  await reload(1);
 });
 </script>
 

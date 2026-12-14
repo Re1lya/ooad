@@ -18,6 +18,12 @@ public class JpaPermissionCatalogAdapter implements PermissionCatalog {
   private final PermissionRepository data;
   private final com.cdwy.permission.repository.system.BusinessSystemRepository systems;
 
+  /** 批量读取本应用的权限树节点。 */
+  @Override
+  public List<FrontendPermission> forSystem(Long systemId) {
+    return data.findAllBySystem_IdOrderById(systemId).stream().map(this::model).toList();
+  }
+
   /** 按主键读取并拷贝为领域对象，不加锁；不存在时返回空 Optional。 */
   public Optional<FrontendPermission> find(Long id) {
     return data.findById(id).map(this::model);

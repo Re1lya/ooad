@@ -10,8 +10,6 @@
       <table class="ledger">
         <thead>
           <tr>
-            <th style="width: 56px">编号</th>
-            <th>应用编码</th>
             <th>名称</th>
             <th>基准地址</th>
             <th>状态</th>
@@ -20,17 +18,15 @@
         </thead>
         <tbody>
           <tr v-for="s in list" :key="s.id">
-            <td class="num">{{ s.id }}</td>
-            <td><span class="chip mono">{{ s.code }}</span></td>
-            <td><b>{{ s.name }}</b></td>
+            <td><b>{{ s.name }}</b><TechnicalCodes :values="[s.code]" /></td>
             <td class="mono muted small">{{ s.baseUrl ?? '—' }}</td>
             <td>
               <Toggle v-if="writable && !isBuiltInSystem(s.code)" :model-value="s.enabled" @change="(v) => toggle(s, v)" />
               <span v-else class="stamp" :class="s.enabled ? 'stamp--on' : ''">{{ s.enabled ? '启用' : '停用' }}</span>
             </td>
             <td style="text-align: right; white-space: nowrap">
-              <button v-if="writable" class="btn btn--ghost btn--sm" @click="openEdit(s)">改</button>
-              <button v-if="writable && !isBuiltInSystem(s.code)" class="btn btn--danger-ghost btn--sm" @click="remove(s)">销</button>
+              <button v-if="writable" class="btn btn--ghost btn--sm" @click="openEdit(s)">编辑</button>
+              <button v-if="writable && !isBuiltInSystem(s.code)" class="btn btn--danger-ghost btn--sm" @click="remove(s)">删除</button>
               <span v-else-if="isBuiltInSystem(s.code)" class="stamp stamp--hot" :title="BUILT_IN_HINT">内置</span>
             </td>
           </tr>
@@ -54,7 +50,7 @@
       </div>
       <template #foot>
         <button class="btn" @click="editor.open = false">取消</button>
-        <button class="btn btn--seal" :disabled="!editor.name || (!editor.id && !editor.code)" @click="save">落账</button>
+        <button class="btn btn--seal" :disabled="!editor.name || (!editor.id && !editor.code)" @click="save">保存</button>
       </template>
     </Modal>
   </div>
@@ -64,6 +60,7 @@
 import { computed, onMounted, reactive, ref } from 'vue';
 import { systemsApi } from '@/api';
 import type { SystemView } from '@/api/types';
+import TechnicalCodes from '@/components/TechnicalCodes.vue';
 import PageHead from '@/components/PageHead.vue';
 import Modal from '@/components/Modal.vue';
 import Toggle from '@/components/Toggle.vue';

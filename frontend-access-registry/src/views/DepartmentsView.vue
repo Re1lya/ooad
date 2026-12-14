@@ -6,7 +6,8 @@
       </template>
     </PageHead>
 
-    <div class="panel">
+    <div class="split-workspace">
+      <section class="panel" aria-label="部门树">
       <EmptyState v-if="!tree.length" glyph="立" text="还没有部门" hint="先建一级部门，再逐级往下立" />
       <ul v-else class="dept-tree">
         <DeptNode
@@ -14,12 +15,35 @@
           :key="node.data.id"
           :node="node"
           :depth="0"
-          :writable="writable"
-          @add="openCreate"
-          @edit="openEdit"
-          @remove="remove"
+          :selected-id="selectedId"
+          @pick="selectDepartment"
         />
       </ul>
+      </section>
+      <section class="panel department-detail" aria-label="部门详情">
+        <template v-if="selected">
+          <div class="row wrap">
+            <div class="grow"><h2>{{ selected.name }}</h2><TechnicalCodes :values="[selected.code]" /></div>
+            <button v-if="writable" class="btn btn--sm" @click="openCreate(selected)">新建子部门</button>
+            <button v-if="writable" class="btn btn--sm" @click="openEdit(selected)">编辑</button>
+            <button v-if="writable" class="btn btn--danger-ghost btn--sm" @click="remove(selected)">删除</button>
+          </div>
+          <h3>直接子部门</h3>
+          <div v-if="children.length" class="row wrap">
+            <button v-for="child in children" :key="child.id" class="btn btn--sm" @click="selectDepartment(child)">{{ child.name }}</button>
+          </div>
+          <p v-else class="muted small">没有子部门</p>
+          <h3>直属成员</h3>
+          <p v-if="!canVisit('/users')" class="muted small">查看成员需要用户管理权限。</p>
+          <p v-else-if="loadingMembers" class="muted small" role="status">正在加载成员…</p>
+          <p v-else-if="memberLoadFailed" class="muted small" role="status">成员加载失败。</p>
+          <p v-else-if="!members.length" class="muted small">没有直属成员</p>
+          <div v-else class="row wrap">
+            <span v-for="member in members" :key="member.id" class="chip">{{ member.displayName }}</span>
+          </div>
+        </template>
+        <EmptyState v-else glyph="部" text="选择一个部门查看详情" />
+      </section>
     </div>
 
     <Modal :open="editor.open" :title="editor.id ? '修改部门' : '新建部门'" @close="editor.open = false">
@@ -42,13 +66,13 @@
         <select v-model="editor.parentId" class="select">
           <option :value="null">无（一级部门）</option>
           <option v-for="d in flat" :key="d.data.id" :value="d.data.id" :disabled="d.data.id === editor.id">
-            {{ '　'.repeat(d.depth) }}{{ d.data.name }}{{ d.data.code ? `（${d.data.code}）` : '' }}
+            {{ '　'.repeat(d.depth) }}{{ d.data.name }}
           </option>
         </select>
       </div>
       <template #foot>
         <button class="btn" @click="editor.open = false">取消</button>
-        <button class="btn btn--seal" :disabled="!editor.name" @click="save">落账</button>
+        <button class="btn btn--seal" :disabled="!editor.name" @click="save">保存</button>
       </template>
     </Modal>
   </div>
@@ -56,14 +80,16 @@
 
 <script setup lang="ts">
 import { computed, h, onMounted, reactive, ref, type PropType } from 'vue';
-import { departmentsApi } from '@/api';
-import type { DepartmentView } from '@/api/types';
+import { departmentsApi, usersApi } from '@/api';
+import type { DepartmentView, UserView } from '@/api/types';
 import PageHead from '@/components/PageHead.vue';
 import Modal from '@/components/Modal.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import { confirmDanger } from '@/stores/confirm';
 import { toast } from '@/stores/toast';
-import { can } from '@/stores/session';
+import { can, canVisit } from '@/stores/session';
+import { showTechnical } from '@/stores/display';
+import TechnicalCodes from '@/components/TechnicalCodes.vue';
 
 interface DeptNodeData {
   data: DepartmentView;
@@ -74,25 +100,19 @@ interface DeptNodeData {
 const DeptNode = (props: {
   node: DeptNodeData;
   depth: number;
-  writable: boolean;
-  onAdd: (d: DepartmentView) => void;
-  onEdit: (d: DepartmentView) => void;
-  onRemove: (d: DepartmentView) => void;
+  selectedId?: number;
+  onPick: (d: DepartmentView) => void;
 }) =>
   h('li', { class: 'dept-node' }, [
-    h('div', { class: 'dept-row', style: { paddingLeft: `${props.depth * 26 + 12}px` } }, [
+    h('button', {
+      class: 'dept-row', type: 'button', 'aria-pressed': props.node.data.id === props.selectedId,
+      style: { paddingLeft: `${props.depth * 20 + 12}px` }, onClick: () => props.onPick(props.node.data),
+    }, [
       h('span', { class: 'dept-corner' }, props.depth ? '└' : '▣'),
       h('b', { class: 'dept-name' }, props.node.data.name),
-      props.node.data.code ? h('span', { class: 'chip mono' }, props.node.data.code) : null,
+      showTechnical.value && props.node.data.code ? h('span', { class: 'chip mono' }, props.node.data.code) : null,
       props.node.children.length ? h('span', { class: 'faint small' }, `下级 ${props.node.children.length}`) : null,
-      h('span', { class: 'grow' }),
-      ...(props.writable
-        ? [
-            h('button', { class: 'btn btn--ghost btn--sm', onClick: () => props.onAdd(props.node.data) }, '下设'),
-            h('button', { class: 'btn btn--ghost btn--sm', onClick: () => props.onEdit(props.node.data) }, '改'),
-            h('button', { class: 'btn btn--danger-ghost btn--sm', onClick: () => props.onRemove(props.node.data) }, '撤'),
-          ]
-        : []),
+
     ]),
     props.node.children.length
       ? h(
@@ -103,10 +123,8 @@ const DeptNode = (props: {
               key: c.data.id,
               node: c,
               depth: props.depth + 1,
-              writable: props.writable,
-              onAdd: props.onAdd,
-              onEdit: props.onEdit,
-              onRemove: props.onRemove,
+              selectedId: props.selectedId,
+              onPick: props.onPick,
             }),
           ),
         )
@@ -115,13 +133,19 @@ const DeptNode = (props: {
 DeptNode.props = {
   node: { type: Object as PropType<DeptNodeData>, required: true },
   depth: { type: Number, required: true },
-  writable: { type: Boolean, required: true },
-  onAdd: { type: Function as PropType<(d: DepartmentView) => void>, required: true },
-  onEdit: { type: Function as PropType<(d: DepartmentView) => void>, required: true },
-  onRemove: { type: Function as PropType<(d: DepartmentView) => void>, required: true },
+  selectedId: Number,
+  onPick: { type: Function as PropType<(d: DepartmentView) => void>, required: true },
 };
 
 const list = ref<DepartmentView[]>([]);
+const selectedId = ref<number>();
+const selected = computed(() => list.value.find(department => department.id === selectedId.value));
+const children = computed(() => selected.value ? list.value.filter(department => department.parentId === selectedId.value) : []);
+const directory = ref<UserView[]>([]);
+const members = computed(() => directory.value.filter(user => user.departmentId === selectedId.value));
+const loadingMembers = ref(false);
+const memberLoadFailed = ref(false);
+
 const editor = reactive({ open: false, id: 0, name: '', code: '', parentId: null as number | null });
 /** 新建、修改、撤销部门都要“维护部门”按钮。 */
 const writable = computed(() => can('rbac.departments.write'));
@@ -150,9 +174,32 @@ const flat = computed(() => {
   return out;
 });
 
+function selectDepartment(department: DepartmentView): void {
+  selectedId.value = department.id;
+}
+
+async function loadMembers(): Promise<void> {
+  if (!canVisit('/users')) return;
+  loadingMembers.value = true;
+  try {
+    const first = await usersApi.page(1, 100, '');
+    const items = [...first.items];
+    for (let page = 2; page <= Math.ceil(first.total / first.pageSize); page++) {
+      items.push(...(await usersApi.page(page, first.pageSize, '')).items);
+    }
+    directory.value = items;
+  } catch (error) {
+    memberLoadFailed.value = true;
+    toast.fail(error);
+  } finally {
+    loadingMembers.value = false;
+  }
+}
+
 async function reload(): Promise<void> {
   try {
     list.value = await departmentsApi.list();
+    if (!selected.value) selectedId.value = list.value[0]?.id;
   } catch (e) {
     toast.fail(e);
   }
@@ -180,8 +227,9 @@ async function save(): Promise<void> {
       await departmentsApi.update(editor.id, { name: editor.name, parentId: editor.parentId, code: editor.code || null });
       toast.ok('部门已更新');
     } else {
-      await departmentsApi.create({ name: editor.name, parentId: editor.parentId, code: editor.code || null });
-      toast.ok('部门已落账');
+      const created = await departmentsApi.create({ name: editor.name, parentId: editor.parentId, code: editor.code || null });
+      selectedId.value = created.id;
+      toast.ok('部门已创建');
     }
     editor.open = false;
     void reload();
@@ -201,7 +249,7 @@ async function remove(d: DepartmentView): Promise<void> {
   }
 }
 
-onMounted(reload);
+onMounted(() => { void reload(); void loadMembers(); });
 </script>
 
 <style>
@@ -219,9 +267,20 @@ onMounted(reload);
   border-bottom: 1px solid var(--line);
 }
 
-.dept-row:hover {
-  background: rgba(33, 29, 22, 0.025);
+.dept-row {
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
 }
+
+.dept-row:hover, .dept-row[aria-pressed='true'] { background: var(--paper-sunken); }
+.department-detail { padding: 22px; }
+.department-detail h2 { margin: 0; }
+.department-detail h3 { margin: 24px 0 10px; font-size: 14px; }
 
 .dept-corner {
   color: var(--line-strong);

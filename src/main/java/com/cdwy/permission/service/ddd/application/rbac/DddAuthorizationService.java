@@ -18,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 @ConditionalOnProperty(name = "app.backend-strategy", havingValue = "ddd")
 public class DddAuthorizationService implements AuthorizationUseCase {
+  private final com.cdwy.permission.service.port.rbac.DutyUseCase duties;
   /** 返回实际装载模式。 */
   @Override
   public String strategy() {
@@ -66,37 +67,45 @@ public class DddAuthorizationService implements AuthorizationUseCase {
   /** 失效主体不新增授权。 */
   @Transactional
   public void grantRole(Long userId, Long roleId) {
+    duties.lock();
     Account a = user(userId);
     AccessRole r = role(roleId);
     if (!a.usable(credentials.now()) || !r.getEnabled())
       throw new InvalidDataException("GRANT_TARGET_INACTIVE", "不能给失效账号或停用角色新增授权");
     assignments.addUserRole(userId, roleId);
+    duties.validate();
   }
 
   /** 撤权只删除显式关系。 */
   @Transactional
   public void revokeRole(Long userId, Long roleId) {
+    duties.lock();
     user(userId);
     role(roleId);
     assignments.removeUserRole(userId, roleId);
+    duties.validate();
   }
 
   /** 新授权必须处于有效应用与祖先链。 */
   @Transactional
   public void grantPermission(Long roleId, Long permissionId) {
+    duties.lock();
     AccessRole r = role(roleId);
     permission(permissionId);
     if (!r.getEnabled() || !snapshot().directory().usable(permissionId))
       throw new InvalidDataException("GRANT_TARGET_INACTIVE", "不能新增失效角色或权限的授权");
     assignments.addRolePermission(roleId, permissionId);
+    duties.validate();
   }
 
   /** 撤回显式角色权限。 */
   @Transactional
   public void revokePermission(Long roleId, Long permissionId) {
+    duties.lock();
     role(roleId);
     permission(permissionId);
     assignments.removeRolePermission(roleId, permissionId);
+    duties.validate();
   }
 
   /** 展示显式分配角色。 */

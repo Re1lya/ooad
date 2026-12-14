@@ -1,5 +1,6 @@
 package com.cdwy.permission.service.ddd.domain.model;
 
+import com.cdwy.permission.service.ddd.domain.repository.AssignmentRepository.Link;
 import com.cdwy.permission.service.port.rbac.RoleGraphUseCase.Node;
 import com.cdwy.permission.service.port.rbac.RoleGraphUseCase.Path;
 import java.util.*;
@@ -16,9 +17,47 @@ public final class RoleGraph {
     this.edges = Collections.unmodifiableMap(copy);
   }
 
+  /** 用显式继承边与角色状态构造领域图，供查询和演进共用。 */
+  public static RoleGraph from(Collection<AccessRole> roles, List<Link> hierarchy) {
+    Map<Long, AccessRole> byId = new HashMap<>();
+    roles.forEach(role -> byId.put(role.getId(), role));
+    Map<Long, List<Node>> edges = new LinkedHashMap<>();
+    for (Link edge : hierarchy) {
+      AccessRole inherited = byId.get(edge.right());
+      if (inherited != null)
+        edges.computeIfAbsent(edge.left(), key -> new ArrayList<>()).add(inherited.asNode());
+    }
+    return new RoleGraph(edges);
+  }
+
+  /** 判断是否新增继承边。重复边幂等，新增边须两端启用且保持整图无环。 */
+  public boolean shouldInherit(AccessRole senior, AccessRole inherited) {
+    Long seniorId = senior.getId();
+    Long inheritedId = inherited.getId();
+    assertDistinct(seniorId, inheritedId);
+    if (!contains(seniorId, inheritedId)) {
+      senior.assertActiveForInheritance();
+      inherited.assertActiveForInheritance();
+      assertCanInherit(seniorId, inheritedId);
+      return true;
+    }
+    return false;
+  }
+
+  /** 只有显式边可以被解除，经其他路径可达的间接关系不受影响。 */
+  public boolean contains(Long senior, Long inherited) {
+    return edges.getOrDefault(senior, List.of()).stream().anyMatch(node -> node.id().equals(inherited));
+  }
+
+  /** 验证两端不是同一个角色。 */
+  private void assertDistinct(Long senior, Long inherited) {
+    if (senior.equals(inherited))
+      throw new InvalidDataException("ROLE_SELF_INHERITANCE", "角色不能继承自身");
+  }
+
   /** 新增边的无环不变量由图对象自身维护。 */
   public void assertCanInherit(Long senior, Long inherited) {
-    if (senior.equals(inherited)) throw new InvalidDataException("ROLE_SELF_INHERITANCE", "角色不能继承自身");
+    assertDistinct(senior, inherited);
     Set<Long> seen = new HashSet<>();
     Deque<Long> pending = new ArrayDeque<>();
     pending.add(inherited);

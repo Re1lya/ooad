@@ -30,6 +30,7 @@ import org.springframework.web.util.pattern.*;
     matchIfMissing = true)
 @Transactional(readOnly = true)
 public class AuthorizationService implements AuthorizationUseCase {
+  private final com.cdwy.permission.service.port.rbac.DutyUseCase duties;
   /** 返回事务脚本实现标识。 */
   @Override
   public String strategy() {
@@ -53,12 +54,14 @@ public class AuthorizationService implements AuthorizationUseCase {
    */
   @Transactional
   public void grantRole(Long userId, Long roleId) {
+    duties.lock();
     UserAccount user = users.require(userId);
     Role role = roles.require(roleId);
     if (!user.usable(Instant.now()) || !role.getEnabled())
       throw new InvalidDataException("GRANT_TARGET_INACTIVE", "不能给失效账号或停用角色新增授权");
     if (!userRoles.existsByUser_IdAndRole_Id(userId, roleId))
       userRoles.save(new UserRole(user, role));
+    duties.validate();
   }
 
   /**
@@ -67,9 +70,11 @@ public class AuthorizationService implements AuthorizationUseCase {
    */
   @Transactional
   public void revokeRole(Long userId, Long roleId) {
+    duties.lock();
     users.require(userId);
     roles.require(roleId);
     userRoles.deleteByUser_IdAndRole_Id(userId, roleId);
+    duties.validate();
   }
 
   /**
@@ -79,12 +84,14 @@ public class AuthorizationService implements AuthorizationUseCase {
    */
   @Transactional
   public void grantPermission(Long roleId, Long permissionId) {
+    duties.lock();
     Role role = roles.require(roleId);
     Permission p = permissions.require(permissionId);
     if (!role.getEnabled() || !PermissionService.usable(p))
       throw new InvalidDataException("GRANT_TARGET_INACTIVE", "不能新增失效角色或权限的授权");
     if (!rolePermissions.existsByRole_IdAndPermission_Id(roleId, permissionId))
       rolePermissions.save(new RolePermission(role, p));
+    duties.validate();
   }
 
   /**
@@ -93,15 +100,17 @@ public class AuthorizationService implements AuthorizationUseCase {
    */
   @Transactional
   public void revokePermission(Long roleId, Long permissionId) {
+    duties.lock();
     roles.require(roleId);
     permissions.require(permissionId);
     rolePermissions.deleteByRole_IdAndPermission_Id(roleId, permissionId);
+    duties.validate();
   }
 
   /** 用户直接分配的角色，不含继承得到的、含已停用的；用户不存在抛 {@code USER_NOT_FOUND}。 */
   public List<RoleData.View> roles(Long userId) {
     users.require(userId);
-    return userRoles.findAllByUser_Id(userId).stream()
+    return userRoles.findAllByUser_Id(userId).stream().filter(UserRole::getTrusted)
         .map(g -> RoleService.view(g.getRole()))
         .toList();
   }
@@ -109,7 +118,7 @@ public class AuthorizationService implements AuthorizationUseCase {
   /** 角色直接授予的菜单与按钮，不含继承来的、含已失效的；角色不存在抛 {@code ROLE_NOT_FOUND}。 */
   public List<PermissionData.View> rolePermissions(Long roleId) {
     roles.require(roleId);
-    return rolePermissions.findAllByRole_Id(roleId).stream()
+    return rolePermissions.findAllByRole_Id(roleId).stream().filter(RolePermission::getTrusted)
         .map(g -> PermissionService.view(g.getPermission()))
         .toList();
   }
@@ -119,10 +128,11 @@ public class AuthorizationService implements AuthorizationUseCase {
     if (!users.require(userId).usable(Instant.now())) return List.of();
     Map<Long, Permission> result = new LinkedHashMap<>();
     Map<Long, List<Role>> graph = hierarchy.graph();
-    for (UserRole grant : userRoles.findAllByUser_Id(userId))
+    for (UserRole grant : userRoles.findAllByUser_Id(userId).stream().filter(UserRole::getTrusted).toList())
       for (RoleHierarchyService.ResolvedRole resolved : hierarchy.resolve(grant.getRole(), graph))
         for (RolePermission assignment :
             rolePermissions.findAllByRole_Id(resolved.role().getId())) {
+          if (!assignment.getTrusted()) continue;
           Permission permission = assignment.getPermission();
           if (PermissionService.usable(permission))
             result.putIfAbsent(permission.getId(), permission);
@@ -134,7 +144,7 @@ public class AuthorizationService implements AuthorizationUseCase {
   public List<HierarchyData.PermissionOrigin> origins(Long userId) {
     if (!users.require(userId).usable(Instant.now())) return List.of();
     return explain(
-        userRoles.findAllByUser_Id(userId).stream()
+        userRoles.findAllByUser_Id(userId).stream().filter(UserRole::getTrusted)
             .map(com.cdwy.permission.entity.rbac.UserRole::getRole)
             .toList());
   }
@@ -153,6 +163,7 @@ public class AuthorizationService implements AuthorizationUseCase {
       for (RoleHierarchyService.ResolvedRole resolved : hierarchy.resolve(root, graph))
         for (RolePermission assignment :
             rolePermissions.findAllByRole_Id(resolved.role().getId())) {
+          if (!assignment.getTrusted()) continue;
           Permission permission = assignment.getPermission();
           if (!PermissionService.usable(permission)) continue;
           values.putIfAbsent(permission.getId(), permission);

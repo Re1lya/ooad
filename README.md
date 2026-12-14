@@ -1,11 +1,23 @@
 # Cdwy 统一权限管理系统
 
-面向对象分析与设计课程项目，围绕企业统一权限治理实现一套可配置、可追溯的 RBAC1 权限管理系统。系统把用户、部门、应用、角色、菜单、按钮和 API 资源组织成完整授权链，并提供结构化设计与面向对象设计两种后端实现。
+面向对象分析与设计课程项目，围绕企业统一权限治理实现一套可配置、可追溯的统一权限管理系统。系统把用户、部门、应用、角色、菜单、按钮和 API 资源组织成完整授权链，并提供结构化设计与面向对象设计两种后端实现。
 
 **小组：Cdwy**
 **成员：温家正、姚景云、杜奕含、陈浩贤**
 
 > GitHub 页面展示的是项目说明和静态截图，不会启动 Spring Boot，也不能直接操作系统。要使用真正的前端，请先按“启动系统”运行后端，再打开下面的访问地址。
+
+## 第三次检查（2026-12-14）
+
+[第三轮交付索引](docs/third-review/README.adoc)包含需求、数据库、详细设计、测试追踪和部署说明。第三轮在结构化与 DDD 两条 MVC 路线上共享 RBAC2 职责约束，并增加 WebFlux + R2DBC 只读服务、AES-GCM 字段加密、HMAC-SHA256 完整性校验、MongoDB 请求日志和 Redis 读缓存。
+
+| 本轮本地验收 | 结果 |
+| --- | --- |
+| 主工程（Java 21 / Spring Boot 4.0.8） | 509 项通过，0 失败、0 跳过 |
+| 响应式服务 | 23 项通过，0 失败、0 跳过 |
+| 两套 Vue 前端 E2E | 结构化与 DDD 各 26 项通过，共 52 项 |
+| 主工程 JaCoCo | 行覆盖率 94.53%（3,580 / 3,787），分支覆盖率 87.36%（1,244 / 1,424），见[本轮报告](docs/third-review/evidence/jacoco/index.html) |
+| Swarm | Compose 配置和本地打包输入已校验，第三轮远端切换见[部署说明](docs/third-review/05-deployment.adoc) |
 
 ## 第二次检查（2026-11-24 至 11-26）
 
@@ -73,6 +85,10 @@
 - Maven 3.9，或仓库内的 `mvnw.cmd`
 - Node.js 20.19+ 或 22.12+（只有重新构建前端时需要）
 - Windows PowerShell
+
+### 构建前配置密钥
+
+构建测试和应用启动需要 `PERMISSION_AES_KEY` 与 `PERMISSION_HMAC_KEY`（两份独立的 32 字节随机数，Base64 编码）。[密钥配置与旧库升级](docs/third-review/upgrade.adoc)提供临时 H2 示例和 MySQL 迁移步骤。持久库的密钥须跨重启保留。
 
 ### 构建后端和原管理控制台
 
@@ -142,7 +158,9 @@ $env:PERMISSION_BACKEND_STRATEGY = 'ddd'
 
 使用结构化实现时设置为 `structured`，或清除该环境变量后重新启动。可以通过 `GET /api/system-info` 查看当前装载的策略。
 
-## RBAC1 权限模型
+## RBAC1 继承与 RBAC2 职责约束
+
+两种后端共用职责约束策略。可在「职责约束」维护基数、互斥与先决关系，查看完整性异常。详见[第三轮需求](docs/third-review/01-requirements.adoc)。
 
 系统按下面的授权关系计算有效权限：
 
@@ -189,8 +207,8 @@ mvn -B clean verify
 
 | 层次 | 技术 |
 |---|---|
-| 后端 | Java 21、Spring Boot、Spring MVC、Spring Security、Bean Validation |
-| 持久化 | Spring Data JPA、Hibernate；演示使用 H2，部署使用 MySQL |
+| 后端 | Java 21、Spring Boot 4.0.8、Spring MVC、Spring WebFlux、Spring Security、Bean Validation、Actuator |
+| 持久化与缓存 | Spring Data JPA、Hibernate、R2DBC、MySQL、MongoDB、Redis；浏览器隔离回归使用 H2 |
 | 认证 | JWT、BCrypt |
 | 对象映射 | CloneFactory、Lombok |
 | 前端 | Vue 3、TypeScript、Vite、Vue Router |

@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Protection.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">nified-permission-system</a> &gt; <a href="index.source.html" class="el_package">com.cdwy.permission.infrastructure.integrity</a> &gt; <span class="el_source">Protection.java</span></div><h1>Protection.java</h1><pre class="source lang-java linenums">package com.cdwy.permission.infrastructure.integrity;
+
+import java.nio.ByteBuffer;
+import java.security.*;
+import java.util.*;
+import javax.crypto.*;
+import javax.crypto.spec.*;
+import static java.nio.charset.StandardCharsets.UTF_8;
+import org.springframework.core.env.Environment;
+import org.springframework.stereotype.Component;
+
+/** 每次加密随机生成 96 位 IV；签名用长度前缀区分空值、空串及字段边界。 */
+@Component
+public class Protection {
+<span class="fc" id="L15">  private final SecureRandom random = new SecureRandom();</span>
+  private final SecretKeySpec aes;
+  private final SecretKeySpec hmac;
+
+<span class="fc" id="L19">  public Protection(Environment env) {</span>
+<span class="fc" id="L20">    byte[] a = Base64.getDecoder().decode(env.getRequiredProperty(&quot;permission.aes.key&quot;));</span>
+<span class="fc" id="L21">    byte[] h = Base64.getDecoder().decode(env.getRequiredProperty(&quot;permission.hmac.key&quot;));</span>
+<span class="pc bpc" id="L22" title="3 of 6 branches missed.">    if (a.length != 32 || h.length &lt; 32 || Arrays.equals(a, h))</span>
+<span class="nc" id="L23">      throw new IllegalArgumentException(&quot;请配置独立的 AES 和 HMAC 密钥&quot;);</span>
+<span class="fc" id="L24">    aes = new SecretKeySpec(a, &quot;AES&quot;);</span>
+<span class="fc" id="L25">    hmac = new SecretKeySpec(h, &quot;HmacSHA256&quot;);</span>
+<span class="fc" id="L26">  }</span>
+
+  public String sign(Object... fields) {
+    try {
+<span class="fc" id="L30">      Mac mac = Mac.getInstance(&quot;HmacSHA256&quot;);</span>
+<span class="fc" id="L31">      mac.init(hmac);</span>
+<span class="fc bfc" id="L32" title="All 2 branches covered.">      for (Object field : fields) {</span>
+<span class="fc bfc" id="L33" title="All 2 branches covered.">        byte[] bytes = field == null ? new byte[0] : field.toString().getBytes(UTF_8);</span>
+<span class="fc bfc" id="L34" title="All 2 branches covered.">        mac.update(ByteBuffer.allocate(4).putInt(field == null ? -1 : bytes.length).array());</span>
+<span class="fc" id="L35">        mac.update(bytes);</span>
+      }
+<span class="fc" id="L37">      return HexFormat.of().formatHex(mac.doFinal());</span>
+<span class="nc" id="L38">    } catch (GeneralSecurityException e) {</span>
+<span class="nc" id="L39">      throw new IllegalStateException(e);</span>
+    }
+  }
+
+  public String encrypt(String value) {
+<span class="fc bfc" id="L44" title="All 2 branches covered.">    if (value == null) return null;</span>
+    try {
+<span class="fc" id="L46">      byte[] iv = new byte[12];</span>
+<span class="fc" id="L47">      random.nextBytes(iv);</span>
+<span class="fc" id="L48">      Cipher cipher = Cipher.getInstance(&quot;AES/GCM/NoPadding&quot;);</span>
+<span class="fc" id="L49">      cipher.init(Cipher.ENCRYPT_MODE, aes, new GCMParameterSpec(128, iv));</span>
+<span class="fc" id="L50">      byte[] data = cipher.doFinal(value.getBytes(UTF_8));</span>
+<span class="fc" id="L51">      return &quot;v1:&quot; + Base64.getEncoder().encodeToString(ByteBuffer.allocate(12 + data.length).put(iv).put(data).array());</span>
+<span class="nc" id="L52">    } catch (GeneralSecurityException e) {</span>
+<span class="nc" id="L53">      throw new IllegalStateException(e);</span>
+    }
+  }
+
+  public String decrypt(String value) {
+<span class="fc bfc" id="L58" title="All 2 branches covered.">    if (value == null) return null;</span>
+    try {
+<span class="fc bfc" id="L60" title="All 2 branches covered.">      if (!value.startsWith(&quot;v1:&quot;)) return null;</span>
+<span class="fc" id="L61">      byte[] bytes = Base64.getDecoder().decode(value.substring(3));</span>
+<span class="fc bfc" id="L62" title="All 2 branches covered.">      if (bytes.length &lt; 28) return null;</span>
+<span class="fc" id="L63">      Cipher cipher = Cipher.getInstance(&quot;AES/GCM/NoPadding&quot;);</span>
+<span class="fc" id="L64">      cipher.init(Cipher.DECRYPT_MODE, aes, new GCMParameterSpec(128, bytes, 0, 12));</span>
+<span class="fc" id="L65">      return new String(cipher.doFinal(bytes, 12, bytes.length - 12), UTF_8);</span>
+<span class="nc" id="L66">    } catch (GeneralSecurityException | IllegalArgumentException e) {</span>
+<span class="nc" id="L67">      return null;</span>
+    }
+  }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

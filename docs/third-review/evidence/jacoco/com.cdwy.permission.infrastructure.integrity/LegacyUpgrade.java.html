@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>LegacyUpgrade.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">nified-permission-system</a> &gt; <a href="index.source.html" class="el_package">com.cdwy.permission.infrastructure.integrity</a> &gt; <span class="el_source">LegacyUpgrade.java</span></div><h1>LegacyUpgrade.java</h1><pre class="source lang-java linenums">package com.cdwy.permission.infrastructure.integrity;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+
+/** 仅用于已核对、尚未加密与签名的整库离线升级。 */
+public final class LegacyUpgrade {
+  private LegacyUpgrade() {}
+
+  /** 只从进程配置读取数据库连接和两把独立密钥，不启动 Web、JPA 或管理员初始化。 */
+  public static void run() {
+<span class="nc" id="L11">    var env = new org.springframework.core.env.StandardEnvironment();</span>
+<span class="nc" id="L12">    var source = new org.springframework.jdbc.datasource.DriverManagerDataSource(</span>
+<span class="nc" id="L13">        env.getRequiredProperty(&quot;permission.db.url&quot;),</span>
+<span class="nc" id="L14">        env.getRequiredProperty(&quot;permission.db.username&quot;),</span>
+<span class="nc" id="L15">        env.getRequiredProperty(&quot;permission.db.password&quot;));</span>
+<span class="nc" id="L16">    var tx = new org.springframework.transaction.support.TransactionTemplate(</span>
+        new org.springframework.jdbc.datasource.DataSourceTransactionManager(source));
+<span class="nc" id="L18">    Protection crypto = new Protection(env);</span>
+<span class="nc" id="L19">    tx.executeWithoutResult(status -&gt; apply(new JdbcTemplate(source), crypto));</span>
+<span class="nc" id="L20">  }</span>
+
+  public static void apply(JdbcTemplate db, Protection crypto) {
+<span class="pc bpc" id="L23" title="1 of 2 branches missed.">    if (!org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive())</span>
+<span class="nc" id="L24">      throw new IllegalStateException(&quot;升级需要独立事务&quot;);</span>
+<span class="fc" id="L25">    Integer existing = db.queryForObject(&quot;&quot;&quot;</span>
+        select (select count(*) from sys_user u left join sys_account a on a.user_id=u.id
+                where u.signature is not null or u.display_name like 'v1:%'
+                   or u.phone like 'v1:%' or a.user_id is null)
+             + (select count(*) from sys_user_role where signature is not null)
+             + (select count(*) from sys_role_permission where signature is not null)
+        &quot;&quot;&quot;, Integer.class);
+<span class="fc bfc" id="L32" title="All 2 branches covered.">    if (existing != 0) throw new IllegalStateException(&quot;发现已处理的记录或人员缺少账号，终止升级&quot;);</span>
+
+<span class="fc" id="L34">    db.query(&quot;select u.*, a.username, a.password_hash from sys_user u join sys_account a on a.user_id=u.id for update&quot;,</span>
+        (org.springframework.jdbc.core.RowCallbackHandler) rs -&gt; {
+<span class="fc" id="L36">          long id = rs.getLong(&quot;id&quot;);</span>
+<span class="fc" id="L37">          String name = rs.getString(&quot;display_name&quot;);</span>
+<span class="fc" id="L38">          String phone = rs.getString(&quot;phone&quot;);</span>
+          // 对应 Hibernate UTC 时区下的 DATETIME(6)。
+<span class="fc" id="L40">          var expires = rs.getObject(&quot;expires_at&quot;, java.time.LocalDateTime.class);</span>
+<span class="fc" id="L41">          String signature = crypto.sign(&quot;sys_user&quot;, id, rs.getString(&quot;username&quot;),</span>
+<span class="fc" id="L42">              rs.getString(&quot;password_hash&quot;), name, phone, rs.getBoolean(&quot;enabled&quot;),</span>
+<span class="fc" id="L43">              rs.getBoolean(&quot;administrator&quot;), rs.getLong(&quot;credential_version&quot;), rs.getString(&quot;person_type&quot;),</span>
+<span class="pc bpc" id="L44" title="1 of 2 branches missed.">              expires == null ? null : expires.toInstant(java.time.ZoneOffset.UTC),</span>
+<span class="fc" id="L45">              rs.getObject(&quot;department_id&quot;, Long.class), rs.getString(&quot;company_name&quot;),</span>
+<span class="fc" id="L46">              rs.getString(&quot;job_title&quot;), rs.getString(&quot;source_department&quot;));</span>
+<span class="fc" id="L47">          check(db.update(&quot;update sys_user set display_name=?, phone=?, signature=? where id=? and signature is null&quot;,</span>
+<span class="fc" id="L48">              crypto.encrypt(name), crypto.encrypt(phone), signature, id));</span>
+<span class="fc" id="L49">        });</span>
+<span class="fc" id="L50">    signEdges(db, crypto, &quot;sys_user_role&quot;, &quot;user_id,role_id&quot;);</span>
+<span class="fc" id="L51">    signEdges(db, crypto, &quot;sys_role_permission&quot;, &quot;role_id,permission_id&quot;);</span>
+<span class="fc" id="L52">  }</span>
+
+  private static void signEdges(JdbcTemplate db, Protection crypto, String table, String columns) {
+<span class="fc" id="L55">    db.query(&quot;select id,&quot; + columns + &quot; from &quot; + table + &quot; for update&quot;,</span>
+        (org.springframework.jdbc.core.RowCallbackHandler) rs -&gt; {
+<span class="fc" id="L57">          long id = rs.getLong(1);</span>
+<span class="fc" id="L58">          String signature = crypto.sign(table, id, rs.getLong(2), rs.getLong(3));</span>
+<span class="fc" id="L59">          check(db.update(&quot;update &quot; + table + &quot; set signature=? where id=? and signature is null&quot;, signature, id));</span>
+<span class="fc" id="L60">        });</span>
+<span class="fc" id="L61">  }</span>
+
+  private static void check(int updated) {
+<span class="pc bpc" id="L64" title="1 of 2 branches missed.">    if (updated != 1) throw new IllegalStateException(&quot;旧记录发生变化，终止升级&quot;);</span>
+<span class="fc" id="L65">  }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

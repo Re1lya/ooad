@@ -1,5 +1,7 @@
 package com.cdwy.permission.service.ddd.domain.model;
 
+import java.util.List;
+import java.util.Optional;
 import lombok.Getter;
 import lombok.Setter;
 import com.cdwy.permission.service.port.error.InvalidDataException;
@@ -36,6 +38,15 @@ public class ProtectedResource {
   public void assertOperationId() {
     if (operationId != null && !operationId.matches("[A-Za-z_][A-Za-z0-9_.-]{0,127}"))
       throw new InvalidDataException("API_OPERATION_ID_INVALID", "operationId 须以字母或下划线开头，只含字母、数字和 _.-，最长 128 位");
+  }
+
+  /** 精确操作标识优先；操作与权限码相同或仅匹配权限码时，可判定共享授权。 */
+  public static List<ProtectedResource> authorityCandidates(
+      String identifier, List<ProtectedResource> candidates) {
+    Optional<ProtectedResource> exact = candidates.stream()
+        .filter(resource -> identifier.equals(resource.operationId)).findFirst();
+    if (exact.isPresent() && !identifier.equals(exact.get().code)) return List.of(exact.get());
+    return candidates;
   }
 
   /** 启用且登记了权限码的资源才向接入应用提供后端权限码（信息专家：资源自己知道是否有效）。 */

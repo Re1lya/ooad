@@ -15,6 +15,10 @@ import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
 public class NifiedPermissionSystemApplication {
   /** 启动应用；后端实现路线由配置项 {@code app.backend-strategy} 选择（{@code structured} 或 {@code ddd}，未配置时为前者）。 */
   public static void main(String[] args) {
+    if (args.length == 1 && "--upgrade-reviewed-legacy-data".equals(args[0])) {
+      com.cdwy.permission.infrastructure.integrity.LegacyUpgrade.run();
+      return;
+    }
     SpringApplication.run(NifiedPermissionSystemApplication.class, args);
   }
 }

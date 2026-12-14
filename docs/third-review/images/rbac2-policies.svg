@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="856" viewBox="0 0 1280 856">
+<rect width="1280" height="856" fill="white"/>
+<text x="640.0" y="55" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="33" font-weight="700" text-anchor="middle">RBAC2 职责约束策略</text>
+<text x="640.0" y="91" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="18" font-weight="400" text-anchor="middle">共用事务快照，三种策略各自实现规则</text>
+<polyline points="455,450 375,450" fill="none" stroke="#405d79" stroke-width="2" stroke-dasharray="8 8"/>
+<polyline points="385.7526299703063,444.67262271641374 375,450 385.7526299703063,455.32737728358626" fill="none" stroke="#405d79" stroke-width="2"/>
+<polyline points="825,440 914,440" fill="none" stroke="#405d79" stroke-width="2"/>
+<polyline points="903.2473700296937,445.32737728358626 914,440 903.2473700296937,434.67262271641374" fill="none" stroke="#405d79" stroke-width="2"/>
+<text x="869" y="427" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="400" text-anchor="middle">strategies</text>
+<text x="889" y="464" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="400" text-anchor="middle">1..*</text>
+<polyline points="1050,279 1050,345" fill="none" stroke="#405d79" stroke-width="2" stroke-dasharray="8 8"/>
+<polygon points="1050,345 1042.4528821815861,329.76710754206607 1057.5471178184139,329.76710754206607" fill="white" stroke="#405d79"/>
+<polyline points="1080,665 1080,549" fill="none" stroke="#405d79" stroke-width="2" stroke-dasharray="8 8"/>
+<polygon points="1080,549 1087.5471178184139,564.232892457934 1072.4528821815861,564.232892457934" fill="white" stroke="#405d79"/>
+<polyline points="755,665 755,596 953,596 953,549" fill="none" stroke="#405d79" stroke-width="2" stroke-dasharray="8 8"/>
+<polygon points="953,549 960.5471178184139,564.232892457934 945.4528821815861,564.232892457934" fill="white" stroke="#405d79"/>
+<rect x="455" y="364" width="370" height="188" fill="#e7f2ff" stroke="#405d79" stroke-width="2"/>
+<text x="640.0" y="402" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="22" font-weight="700" text-anchor="middle">DutyService</text>
+<polyline points="455,424 825,424" fill="none" stroke="#405d79" stroke-width="2"/>
+<polyline points="455,459 825,459" fill="none" stroke="#405d79" stroke-width="2"/>
+<text x="469" y="449" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="16" font-weight="400" text-anchor="start">—</text>
+<text x="469" y="486" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="17" font-weight="400" text-anchor="start">+ create(input): View</text>
+<text x="469" y="509" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="17" font-weight="400" text-anchor="start">+ validate(): void</text>
+<text x="469" y="532" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="17" font-weight="400" text-anchor="start">- strategy(view): AssignmentConstraint</text>
+<rect x="914" y="345" width="316" height="204" fill="#f5f8fc" stroke="#405d79" stroke-width="2"/>
+<text x="1072.0" y="368" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="400" text-anchor="middle">«interface»</text>
+<text x="1072.0" y="395" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="22" font-weight="700" text-anchor="middle">AssignmentConstraint</text>
+<polyline points="914,405 1230,405" fill="none" stroke="#405d79" stroke-width="2"/>
+<polyline points="914,440 1230,440" fill="none" stroke="#405d79" stroke-width="2"/>
+<text x="928" y="430" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="16" font-weight="400" text-anchor="start">—</text>
+<text x="928" y="467" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="17" font-weight="400" text-anchor="start">+ kind(): String</text>
+<text x="928" y="490" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="17" font-weight="400" text-anchor="start">+ accepts(rule): boolean</text>
+<text x="928" y="513" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="17" font-weight="400" text-anchor="start">+ validate(rule, snapshot): void</text>
+<rect x="45" y="371" width="330" height="180" fill="#f5f8fc" stroke="#405d79" stroke-width="2"/>
+<text x="210.0" y="394" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="400" text-anchor="middle">«Read Model»</text>
+<text x="210.0" y="421" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="22" font-weight="700" text-anchor="middle">ConstraintSet</text>
+<polyline points="45,431 375,431" fill="none" stroke="#405d79" stroke-width="2"/>
+<polyline points="45,466 375,466" fill="none" stroke="#405d79" stroke-width="2"/>
+<text x="59" y="456" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="16" font-weight="400" text-anchor="start">—</text>
+<text x="59" y="493" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="17" font-weight="400" text-anchor="start">+ maximum(scope, members): long</text>
+<text x="59" y="516" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="17" font-weight="400" text-anchor="start">+ inspect(scope, check): void</text>
+<rect x="900" y="125" width="320" height="154" fill="#f5f8fc" stroke="#405d79" stroke-width="2"/>
+<text x="1060.0" y="148" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="400" text-anchor="middle">«Domain Policy»</text>
+<text x="1060.0" y="175" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="22" font-weight="700" text-anchor="middle">Cardinality</text>
+<polyline points="900,185 1220,185" fill="none" stroke="#405d79" stroke-width="2"/>
+<polyline points="900,220 1220,220" fill="none" stroke="#405d79" stroke-width="2"/>
+<text x="914" y="210" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="16" font-weight="400" text-anchor="start">—</text>
+<text x="914" y="247" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="17" font-weight="400" text-anchor="start">+ validate(rule, snapshot): void</text>
+<rect x="930" y="665" width="300" height="155" fill="#f5f8fc" stroke="#405d79" stroke-width="2"/>
+<text x="1080.0" y="688" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="400" text-anchor="middle">«Domain Policy»</text>
+<text x="1080.0" y="715" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="22" font-weight="700" text-anchor="middle">SeparationOfDuty</text>
+<polyline points="930,725 1230,725" fill="none" stroke="#405d79" stroke-width="2"/>
+<polyline points="930,760 1230,760" fill="none" stroke="#405d79" stroke-width="2"/>
+<text x="944" y="750" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="16" font-weight="400" text-anchor="start">—</text>
+<text x="944" y="787" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="17" font-weight="400" text-anchor="start">+ validate(rule, snapshot): void</text>
+<rect x="545" y="665" width="300" height="155" fill="#f5f8fc" stroke="#405d79" stroke-width="2"/>
+<text x="695.0" y="688" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="400" text-anchor="middle">«Domain Policy»</text>
+<text x="695.0" y="715" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="22" font-weight="700" text-anchor="middle">Prerequisite</text>
+<polyline points="545,725 845,725" fill="none" stroke="#405d79" stroke-width="2"/>
+<polyline points="545,760 845,760" fill="none" stroke="#405d79" stroke-width="2"/>
+<text x="559" y="750" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="16" font-weight="400" text-anchor="start">—</text>
+<text x="559" y="787" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="17" font-weight="400" text-anchor="start">+ validate(rule, snapshot): void</text>
+</svg>

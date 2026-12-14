@@ -71,6 +71,7 @@ class DirectorySyncTests {
   @Autowired MockMvc mvc;
   @Autowired JsonMapper json;
   @Autowired JdbcTemplate db;
+  @Autowired com.cdwy.permission.repository.user.UserAccountRepository accounts;
   @Autowired AdminBootstrapService bootstrap;
   String admin;
 
@@ -196,12 +197,12 @@ class DirectorySyncTests {
     assertEquals(1, preview.get("roleGrants").asInt(), "林思远调到分公司，补授学生");
     commit(workbook(changed), rule("teacher", "student"));
 
-    assertEquals(
-        "周雨彤",
-        db.queryForObject(
-            "select u.display_name from sys_user u join sys_account a on a.user_id = u.id where"
-                + " a.username = 'SG000191'",
-            String.class));
+    assertEquals("周雨彤", accounts.findByUsername("SG000191").orElseThrow().getDisplayName());
+    assertEquals("13800000191", accounts.findByUsername("SG000191").orElseThrow().getPhone());
+    assertEquals(0, result(call(get("/api/integrity"), 200)).size(), "员工同步及角色授予均应通过验签");
+    String encryptedPhone = db.queryForObject("select phone from sys_user where id=?", String.class, userId("SG000191"));
+    assertTrue(encryptedPhone.startsWith("v1:"));
+    assertFalse(encryptedPhone.contains("13800000191"));
     assertEquals(
         "施工一部",
         db.queryForObject(

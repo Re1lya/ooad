@@ -13,16 +13,17 @@
         </button>
         <select v-if="mode === 'role'" v-model="roleId" class="select" style="width: 220px" @change="loadRole">
           <option :value="0" disabled>选角色查有效权限…</option>
-          <option v-for="r in roles" :key="r.id" :value="r.id">{{ r.name }}（{{ r.code }}）</option>
+          <option v-for="r in roles" :key="r.id" :value="r.id">{{ r.name }}</option>
         </select>
       </template>
     </PageHead>
 
     <!-- 按人员：左边挑人，右边看他的授权链 -->
+    <AppScope v-model="applicationId" :systems="scopeSystems" />
     <div v-if="mode === 'user'" class="effective-grid">
       <div class="panel">
         <div class="panel__head">
-          <input v-model.trim="keyword" class="input" placeholder="搜账号或姓名…" @keyup.enter="loadUsers(1)" />
+          <input v-model.trim="keyword" class="input" placeholder="搜登录账号…" @keyup.enter="loadUsers(1)" />
         </div>
         <div class="user-list">
           <button
@@ -53,20 +54,20 @@
         </div>
         <EmptyState v-if="!person" glyph="溯" text="左边挑一个人" hint="会列出他直接与经继承得到的全部权限，以及每条授权链" />
         <EmptyState
-          v-else-if="!origins.length"
+          v-else-if="!visibleOrigins.length"
           glyph="无"
           text="此人暂无任何有效权限"
           hint="先在「用户授权」给他盖角色，或检查角色、权限与应用是否停用"
         />
-        <OriginList v-else :origins="origins" :system-name="systemName" :names="names" />
+        <OriginList v-else :origins="visibleOrigins" :system-name="systemName" :names="names" />
       </div>
     </div>
 
     <!-- 按角色 -->
     <div v-else class="panel">
       <EmptyState v-if="!roleId" glyph="溯" text="右上角选一个角色" hint="会列出它直接与继承得到的全部权限，以及每条授权链" />
-      <EmptyState v-else-if="!origins.length" glyph="无" text="该角色暂无任何权限" hint="到「角色」页给它配直接权限，或到「继承图谱」立继承" />
-      <OriginList v-else :origins="origins" :system-name="systemName" :names="names" />
+      <EmptyState v-else-if="!visibleOrigins.length" glyph="无" text="该角色暂无任何权限" hint="到「角色」页给它配直接权限，或到「继承图谱」立继承" />
+      <OriginList v-else :origins="visibleOrigins" :system-name="systemName" :names="names" />
     </div>
   </div>
 </template>
@@ -76,11 +77,13 @@ import { computed, h, onMounted, ref, watch, type PropType } from 'vue';
 import { useRoute } from 'vue-router';
 import { rolesApi, systemsApi, usersApi } from '@/api';
 import type { PermissionOrigin, RoleView, SystemView, UserPage, UserView } from '@/api/types';
+import AppScope from '@/components/AppScope.vue';
 import PageHead from '@/components/PageHead.vue';
 import Pager from '@/components/Pager.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import { canVisit } from '@/stores/session';
 import { toast } from '@/stores/toast';
+import { showTechnical } from '@/stores/display';
 import { pathText, roleNames } from '@/utils/origins';
 
 const route = useRoute();
@@ -95,10 +98,19 @@ const roles = ref<RoleView[]>([]);
 const roleId = ref(0);
 const origins = ref<PermissionOrigin[]>([]);
 const systems = ref<SystemView[]>([]);
+const applicationId = ref(0);
+const scopeSystems = computed(() => {
+  const result = [...systems.value];
+  for (const { permission } of origins.value) {
+    if (!result.some(app => app.id === permission.systemId)) result.push({ id: permission.systemId, name: `接入应用 ${result.length + 1}`, code: '', baseUrl: null, enabled: true });
+  }
+  return result;
+});
+const visibleOrigins = computed(() => origins.value.filter(entry => !applicationId.value || entry.permission.systemId === applicationId.value));
 const names = computed(() => roleNames(origins.value, roles.value));
 
 function systemName(id: number): string {
-  return systems.value.find((s) => s.id === id)?.name ?? `应用 #${id}`;
+  return scopeSystems.value.find((s) => s.id === id)?.name ?? '应用';
 }
 
 /** 一项有效权限及其全部来源；按人员、按角色两种查法共用。 */
@@ -113,7 +125,7 @@ const OriginList = (props: {
     props.origins.map((o) =>
       h('div', { key: o.permission.id, class: 'trace' }, [
         h('div', { class: 'trace__head' }, [
-          h('span', { class: 'chip mono' }, o.permission.code),
+          showTechnical.value ? h('span', { class: 'chip mono' }, o.permission.code) : null,
           h('b', o.permission.name),
           h('span', { class: 'faint small' }, o.permission.type === 'MENU' ? '菜单' : '按钮'),
           h('span', { class: 'grow' }),
@@ -218,6 +230,13 @@ onMounted(async () => {
   }
 }
 
+@media (min-width: 901px) {
+  .effective-grid > .panel:first-child {
+    position: sticky;
+    top: 16px;
+  }
+}
+
 .user-list {
   max-height: 60vh;
   overflow-y: auto;
@@ -303,8 +322,8 @@ onMounted(async () => {
 
 .trace__path {
   font-size: 12px;
-  color: var(--cinnabar);
-  background: var(--cinnabar-wash);
+  color: #3730a3;
+  background: #e0e7ff;
   border-radius: 999px;
   padding: 1px 10px;
 }

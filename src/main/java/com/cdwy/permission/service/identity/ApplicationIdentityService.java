@@ -3,13 +3,16 @@ package com.cdwy.permission.service.identity;
 import com.cdwy.permission.entity.organization.Department;
 import com.cdwy.permission.entity.permission.Permission;
 import com.cdwy.permission.entity.rbac.PermissionApi;
+import com.cdwy.permission.entity.rbac.RolePermission;
 import com.cdwy.permission.entity.rbac.UserRole;
+import com.cdwy.permission.entity.role.Role;
 import com.cdwy.permission.entity.resource.ApiResource;
 import com.cdwy.permission.entity.system.BusinessSystem;
 import com.cdwy.permission.entity.user.UserAccount;
 import com.cdwy.permission.repository.LikePattern;
 import com.cdwy.permission.repository.organization.DepartmentRepository;
 import com.cdwy.permission.repository.rbac.PermissionApiRepository;
+import com.cdwy.permission.repository.rbac.RolePermissionRepository;
 import com.cdwy.permission.repository.rbac.UserRoleRepository;
 import com.cdwy.permission.repository.resource.ApiResourceRepository;
 import com.cdwy.permission.repository.system.BusinessSystemRepository;
@@ -19,7 +22,9 @@ import com.cdwy.permission.service.port.data.AuditData;
 import com.cdwy.permission.service.port.error.ResourceNotFoundException;
 import com.cdwy.permission.service.port.error.ForbiddenException;
 import com.cdwy.permission.service.port.identity.ApplicationIdentityUseCase;
-import com.cdwy.permission.service.rbac.AuthorizationService;
+import com.cdwy.permission.service.auth.ConsoleCatalog;
+import com.cdwy.permission.service.rbac.RoleHierarchyService.ResolvedRole;
+import com.cdwy.permission.service.permission.PermissionService;
 import com.cdwy.permission.service.rbac.RoleHierarchyService;
 import java.time.Instant;
 import java.util.*;
@@ -56,7 +61,7 @@ public class ApplicationIdentityService implements ApplicationIdentityUseCase {
   private final ApiResourceRepository resources;
   private final DepartmentRepository departments;
   private final RoleHierarchyService hierarchy;
-  private final AuthorizationService authorization;
+  private final RolePermissionRepository rolePermissions;
   private final com.cdwy.permission.service.port.audit.AuditTrailUseCase audit;
 
   /** 返回事务脚本实现标识。 */
@@ -71,26 +76,22 @@ public class ApplicationIdentityService implements ApplicationIdentityUseCase {
     BusinessSystem app = requireSystem(systemCode);
     UserAccount user = requireUser(userId);
 
-    // 步骤 3：直接分配角色 + 沿继承链可达的启用角色；停用角色阻断经过它的路径。
     Set<String> roles = new LinkedHashSet<>();
-    Map<Long, List<com.cdwy.permission.entity.role.Role>> graph = hierarchy.graph();
-    for (UserRole grant : userRoles.findAllByUser_Id(userId))
-      for (RoleHierarchyService.ResolvedRole resolved : hierarchy.resolve(grant.getRole(), graph))
-        roles.add(resolved.role().getCode());
-
-    // 步骤 4、5：只汇总本应用的有效前端权限，以及它们绑定的启用且登记了权限码的 API 资源。
     Set<String> codes = new LinkedHashSet<>();
     if (usable(app, user)) {
-      List<Permission> granted = granted(userId, app);
-      granted.forEach(p -> codes.add(p.getCode()));
-      for (Permission permission : granted)
-        for (PermissionApi binding : bindings.findAllByPermission_Id(permission.getId())) {
-          ApiResource resource = binding.getResource();
-          if (resource.getActive()
-              && resource.getCode() != null
-              && resource.getSystem().getId().equals(app.getId())) codes.add(resource.getCode());
+      List<Role> effective = effectiveRoles(userId);
+      effective.stream().map(Role::getCode)
+          .filter(code -> ConsoleCatalog.isSystem(systemCode) || !ConsoleCatalog.isAdminRole(code))
+          .forEach(roles::add);
+      List<Permission> granted = granted(effective, app);
+      granted.forEach(permission -> codes.add(permission.getCode()));
+      if (!granted.isEmpty()) {
+        List<Long> ids = granted.stream().map(Permission::getId).toList();
+        for (ApiResource resource : bindings.findBoundResources(app.getId(), ids)) {
+          if (resource.getActive() && resource.getCode() != null) codes.add(resource.getCode());
         }
-    } else roles.clear();
+      }
+    }
     log.info(
         "接入应用 {} 查询身份：用户 {} 角色 {} 个、权限码 {} 个",
         systemCode,
@@ -123,27 +124,29 @@ public class ApplicationIdentityService implements ApplicationIdentityUseCase {
     BusinessSystem app = requireSystem(systemCode);
     UserAccount user = requireUser(userId);
     return usable(app, user)
-        && granted(userId, app).stream().anyMatch(p -> p.getCode().equals(permission));
+        && granted(effectiveRoles(userId), app).stream().anyMatch(p -> p.getCode().equals(permission));
   }
 
-  /** 步骤：按 operationId 找资源 → 资源启用 → 资源绑定的前端权限是否在用户有效权限中。 */
+  /** 本应用操作标识精确匹配；同名后端权限码可覆盖其全部启用接口。 */
   @Override
   public IdentityData.ApiCheck apiPermission(Long userId, String systemCode, String operationId) {
     BusinessSystem app = requireSystem(systemCode);
-    ApiResource resource =
-        resources
-            .findBySystem_CodeAndOperationId(systemCode, operationId)
-            .orElseThrow(
-                () -> new ResourceNotFoundException("API_OPERATION_NOT_FOUND", "没有找到对应的 API 操作"));
+    List<ApiResource> matches = resources.findForAuthorityCheck(app.getId(), operationId);
+    if (matches.isEmpty())
+      throw new ResourceNotFoundException("API_OPERATION_NOT_FOUND", "没有找到对应的 API 操作");
     UserAccount user = requireUser(userId);
-    boolean allowed = false;
-    if (usable(app, user) && resource.getActive()) {
-      Set<Long> granted = new HashSet<>();
-      granted(userId, app).forEach(p -> granted.add(p.getId()));
-      allowed =
-          bindings.findAllByResource_Id(resource.getId()).stream()
-              .anyMatch(b -> granted.contains(b.getPermission().getId()));
-    }
+    if (!usable(app, user)) return new IdentityData.ApiCheck(operationId, false);
+
+    // 保留已登记操作的精确授权，避免同名但无关的权限码扩大访问范围。
+    Optional<ApiResource> exact = matches.stream()
+        .filter(resource -> operationId.equals(resource.getOperationId())).findFirst();
+    if (exact.isPresent() && !operationId.equals(exact.get().getCode())) matches = List.of(exact.get());
+    List<Long> activeIds = matches.stream().filter(ApiResource::getActive).map(ApiResource::getId).toList();
+    if (activeIds.isEmpty()) return new IdentityData.ApiCheck(operationId, false);
+    Set<Long> grantedIds = new HashSet<>();
+    granted(effectiveRoles(userId), app).forEach(permission -> grantedIds.add(permission.getId()));
+    boolean allowed = !grantedIds.isEmpty() && bindings.findAllByResource_IdIn(activeIds).stream()
+        .map(PermissionApi::getPermission).map(Permission::getId).anyMatch(grantedIds::contains);
     return new IdentityData.ApiCheck(operationId, allowed);
   }
 
@@ -207,18 +210,40 @@ public class ApplicationIdentityService implements ApplicationIdentityUseCase {
   }
 
   /** 用户在该应用内的有效前端权限（菜单与按钮）。 */
-  private List<Permission> granted(Long userId, BusinessSystem app) {
-    return authorization.effective(userId).stream()
-        .filter(p -> p.getSystem().getId().equals(app.getId()))
-        .toList();
+  private List<Permission> granted(List<Role> effective, BusinessSystem app) {
+    if (effective.isEmpty()) return List.of();
+    List<Long> roleIds = effective.stream().map(Role::getId).toList();
+    Map<Long, Permission> granted = new LinkedHashMap<>();
+    for (RolePermission assignment : rolePermissions.findAllByRole_IdInAndPermission_System_IdOrderById(
+        roleIds, app.getId())) {
+      if (!assignment.getTrusted()) continue;
+      Permission permission = assignment.getPermission();
+      if (PermissionService.usable(permission)) granted.putIfAbsent(permission.getId(), permission);
+    }
+    return List.copyOf(granted.values());
   }
 
-  /** 步骤：应用存在 → 管理员直接放行，否则须在本应用内至少拥有一项有效权限 → 查询。 */
+  /** 按继承图展开当前用户的启用角色，保留遍历顺序。 */
+  private List<Role> effectiveRoles(Long userId) {
+    Map<Long, List<Role>> graph = hierarchy.graph();
+    Map<Long, Role> resolved = new LinkedHashMap<>();
+    for (UserRole grant : userRoles.findAllByUser_Id(userId)) {
+      if (!grant.getTrusted()) continue;
+      for (ResolvedRole role : hierarchy.resolve(grant.getRole(), graph)) {
+        resolved.putIfAbsent(role.role().getId(), role.role());
+      }
+    }
+    return List.copyOf(resolved.values());
+  }
+
+  /** 以当前有效的控制台管理员角色或本应用授权判定审计查询资格。 */
   @Override
-  public AuditData.Page auditLogs(
-      Long userId, boolean administrator, String systemCode, AuditData.Query query) {
+  public AuditData.Page auditLogs(Long userId, String systemCode, AuditData.Query query) {
     BusinessSystem app = requireSystem(systemCode);
-    if (!administrator && granted(userId, app).isEmpty())
+    UserAccount user = requireUser(userId);
+    List<Role> effective = user.usable(Instant.now()) ? effectiveRoles(userId) : List.of();
+    boolean administrator = effective.stream().map(Role::getCode).anyMatch(ConsoleCatalog::isAdminRole);
+    if (!administrator && (!app.getEnabled() || granted(effective, app).isEmpty()))
       throw new ForbiddenException("当前用户在该应用内没有任何有效权限，不能查看审计日志");
     return audit.query(systemCode, query);
   }

@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>IntegrityService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">nified-permission-system</a> &gt; <a href="index.source.html" class="el_package">com.cdwy.permission.infrastructure.integrity</a> &gt; <span class="el_source">IntegrityService.java</span></div><h1>IntegrityService.java</h1><pre class="source lang-java linenums">package com.cdwy.permission.infrastructure.integrity;
+
+import com.cdwy.permission.entity.user.UserAccount;
+import com.cdwy.permission.entity.rbac.*;
+import com.cdwy.permission.service.port.rbac.*;
+import com.cdwy.permission.service.port.error.*;
+import jakarta.persistence.*;
+import java.util.*;
+
+/** 重签须由管理员在核对原始记录后单独发起，再校验授权约束。 */
+@org.springframework.stereotype.Service
+@org.springframework.transaction.annotation.Transactional
+@lombok.RequiredArgsConstructor
+public class IntegrityService implements IntegrityUseCase {
+  private final EntityManager em;
+  private final SignatureListener listener;
+  private final DutyUseCase duties;
+<span class="fc" id="L18">  private static final Map&lt;String, Class&lt;? extends SignedRow&gt;&gt; TYPES = Map.of(</span>
+      &quot;sys_user&quot;, UserAccount.class, &quot;sys_user_role&quot;, UserRole.class,
+      &quot;sys_role_permission&quot;, RolePermission.class);
+
+  public List&lt;Alert&gt; alerts() {
+<span class="fc" id="L23">    List&lt;Alert&gt; result = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L24">    TYPES.forEach((table, type) -&gt; em.createQuery(&quot;from &quot; + type.getSimpleName(), type)</span>
+<span class="fc bfc" id="L25" title="All 2 branches covered.">        .getResultList().stream().filter(row -&gt; !row.getTrusted())</span>
+<span class="fc" id="L26">        .forEach(row -&gt; result.add(new Alert(table, row.getId()))));</span>
+<span class="fc" id="L27">    return result;</span>
+  }
+
+  public void resign(String table, Long id) {
+<span class="fc" id="L31">    duties.lock();</span>
+<span class="fc" id="L32">    Class&lt;? extends SignedRow&gt; type = TYPES.get(table);</span>
+<span class="pc bpc" id="L33" title="1 of 2 branches missed.">    SignedRow row = type == null ? null : em.find(type, id, LockModeType.PESSIMISTIC_WRITE);</span>
+<span class="pc bpc" id="L34" title="1 of 2 branches missed.">    if (row == null) throw new ResourceNotFoundException(&quot;ROW_NOT_FOUND&quot;, &quot;记录不存在&quot;);</span>
+<span class="pc bpc" id="L35" title="1 of 2 branches missed.">    if (row.getTrusted()) return;</span>
+<span class="fc" id="L36">    row.setTrusted(true);</span>
+<span class="fc" id="L37">    listener.sign(row);</span>
+<span class="fc" id="L38">    duties.validate();</span>
+<span class="fc" id="L39">  }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

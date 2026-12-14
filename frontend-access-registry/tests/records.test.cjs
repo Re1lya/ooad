@@ -23,7 +23,7 @@ test('FR-03 FR-04 FR-22 登记外部人员须填有效期，部门显示完整�
     await dialog.getByPlaceholder('显示姓名').fill('外协' + tag);
     await dialog.getByPlaceholder('符合密码策略').fill('External-2026!Demo');
     await dialog.locator('select').first().selectOption('EXTERNAL');
-    const save = dialog.getByRole('button', { name: '落账' });
+    const save = dialog.getByRole('button', { name: '保存' });
     assert.ok(await save.isDisabled(), '外部人员未填有效期时不能落账');
     await dialog.locator('input[type=date]').fill(due);
     const departmentLabel = `外协分公司${tag} / 综合办公室`;
@@ -32,8 +32,8 @@ test('FR-03 FR-04 FR-22 登记外部人员须填有效期，部门显示完整�
     await dialog.waitFor({ state: 'detached' });
     await page.settle();
 
-    await page.getByPlaceholder('搜账号或姓名…').fill(username);
-    await page.getByRole('button', { name: '查', exact: true }).click();
+    await page.getByPlaceholder('搜登录账号…').fill(username);
+    await page.getByRole('button', { name: '搜索', exact: true }).click();
     await page.settle();
     const created = s.row(page, username);
     assert.match(await created.innerText(), /外部人员/);
@@ -43,10 +43,10 @@ test('FR-03 FR-04 FR-22 登记外部人员须填有效期，部门显示完整�
     assert.equal(stored.personType, 'EXTERNAL');
     assert.equal(stored.departmentId, office.id);
 
-    await created.getByRole('button', { name: '销' }).click();
+    await created.getByRole('button', { name: '删除' }).click();
     await s.answer(page, false);
     assert.equal((await s.api(admin, `/api/users?keyword=${username}&page=1&pageSize=20`)).total, 1, '取消不应注销');
-    await created.getByRole('button', { name: '销' }).click();
+    await created.getByRole('button', { name: '删除' }).click();
     await s.answer(page, true, '注销');
     assert.equal((await s.api(admin, `/api/users?keyword=${username}&page=1&pageSize=20`)).total, 0, '确认后注销');
     assert.deepEqual(errors, []);
@@ -68,17 +68,20 @@ test('FR-05 部门编码：新建留空按编号生成，修改时可改编码',
     await page.getByRole('button', { name: '建一级部门' }).click();
     const dialog = page.getByRole('dialog');
     await dialog.getByPlaceholder('同一上级下不能重名').fill(name);
-    await dialog.getByRole('button', { name: '落账' }).click();
+    await dialog.getByRole('button', { name: '保存' }).click();
     await dialog.waitFor({ state: 'detached' });
     await page.settle();
     const created = (await s.api(admin, '/api/departments')).find((d) => d.name === name);
     assert.match(created.code, /^D\d{4,}$/, '留空时按编号生成编码');
     const node = page.locator('.dept-row', { hasText: name });
+    assert.equal(await node.getByText(created.code).count(), 0);
+    await page.getByRole('switch', { name: '显示技术编码' }).click();
     await node.getByText(created.code).waitFor();
 
-    await node.getByRole('button', { name: '改' }).click();
+    await node.click();
+    await page.getByRole('region', { name: '部门详情' }).getByRole('button', { name: '编辑' }).click();
     await dialog.getByPlaceholder('留空则保留原编码').fill('BR-' + tag.toUpperCase());
-    await dialog.getByRole('button', { name: '落账' }).click();
+    await dialog.getByRole('button', { name: '保存' }).click();
     await dialog.waitFor({ state: 'detached' });
     await page.settle();
     await node.getByText('BR-' + tag.toUpperCase()).waitFor();
@@ -107,11 +110,12 @@ test('FR-09 登记 API 资源时权限码与 operationId 可选，列表按 oper
     await dialog.getByPlaceholder('如 /teachers/{teacherId}，不含查询参数').fill('/orders/{orderId}');
     await dialog.getByPlaceholder('如 createTeacher，可留空').fill(operationId);
     await dialog.getByPlaceholder('这个接口干什么用').fill('修改订单');
-    await dialog.getByRole('button', { name: '落账' }).click();
+    await dialog.getByRole('button', { name: '保存' }).click();
     await dialog.waitFor({ state: 'detached' });
     await page.settle();
 
-    await page.getByPlaceholder('搜路径、权限码或 operationId…').fill(operationId);
+    await page.getByRole('switch', { name: '显示技术编码' }).click();
+    await page.getByPlaceholder('搜索名称、路径或技术编码…').fill(operationId);
     const found = s.row(page, '/orders/{orderId}');
     await found.getByText(operationId).waitFor();
     assert.equal(await page.locator('.ledger tbody tr').count(), 1, '按 operationId 检索只剩这一条');

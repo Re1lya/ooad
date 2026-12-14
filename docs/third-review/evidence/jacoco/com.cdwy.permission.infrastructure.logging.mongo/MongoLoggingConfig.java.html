@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MongoLoggingConfig.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">nified-permission-system</a> &gt; <a href="index.source.html" class="el_package">com.cdwy.permission.infrastructure.logging.mongo</a> &gt; <span class="el_source">MongoLoggingConfig.java</span></div><h1>MongoLoggingConfig.java</h1><pre class="source lang-java linenums">package com.cdwy.permission.infrastructure.logging.mongo;
+
+import com.mongodb.client.*;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.annotation.*;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.repository.config.EnableMongoRepositories;
+
+/** 显式启用才连接 MongoDB，默认演示环境不创建客户端。 */
+@Configuration
+@ConditionalOnProperty(name = &quot;permission.mongo.enabled&quot;, havingValue = &quot;true&quot;)
+@EnableMongoRepositories(basePackageClasses = MongoEventRepository.class)
+<span class="fc" id="L14">public class MongoLoggingConfig {</span>
+  /** 限制连接等待，Mongo 故障不会长时间占用请求线程。 */
+  @Bean(destroyMethod = &quot;close&quot;)
+  MongoClient mongoClient(
+      @Value(&quot;${permission.mongo.uri:mongodb://127.0.0.1:27017/permission_logs}&quot;)
+      String uri) {
+<span class="fc" id="L20">    com.mongodb.ConnectionString connection = new com.mongodb.ConnectionString(uri);</span>
+<span class="fc" id="L21">    return MongoClients.create(</span>
+<span class="fc" id="L22">        com.mongodb.MongoClientSettings.builder()</span>
+<span class="fc" id="L23">            .applyConnectionString(connection)</span>
+<span class="fc" id="L24">            .applyToClusterSettings(</span>
+<span class="fc" id="L25">                b -&gt; b.serverSelectionTimeout(300, java.util.concurrent.TimeUnit.MILLISECONDS))</span>
+<span class="fc" id="L26">            .applyToSocketSettings(</span>
+                b -&gt;
+<span class="fc" id="L28">                    b.connectTimeout(300, java.util.concurrent.TimeUnit.MILLISECONDS)</span>
+<span class="fc" id="L29">                        .readTimeout(500, java.util.concurrent.TimeUnit.MILLISECONDS))</span>
+<span class="fc" id="L30">            .build());</span>
+  }
+
+  /** 数据库由 URI 指定，拒绝遗漏以免写错库。 */
+  @Bean
+  MongoTemplate mongoTemplate(
+      MongoClient client,
+      @Value(&quot;${permission.mongo.uri:mongodb://127.0.0.1:27017/permission_logs}&quot;)
+      String uri) {
+<span class="fc" id="L39">    return new MongoTemplate(</span>
+        client,
+<span class="fc" id="L41">        java.util.Objects.requireNonNull(new com.mongodb.ConnectionString(uri).getDatabase()));</span>
+  }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ReadSnapshot.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">nified-permission-system</a> &gt; <a href="index.source.html" class="el_package">com.cdwy.permission.infrastructure.cache</a> &gt; <span class="el_source">ReadSnapshot.java</span></div><h1>ReadSnapshot.java</h1><pre class="source lang-java linenums">package com.cdwy.permission.infrastructure.cache;
+
+import com.cdwy.permission.infrastructure.integrity.Protection;
+import java.util.*;
+import lombok.RequiredArgsConstructor;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Component;
+
+/** 从 SQL 真值生成授权版本，涵盖直接 SQL 篡改；只输出 HMAC 摘要，不输出行或密钥。 */
+@Component
+@RequiredArgsConstructor
+@ConditionalOnProperty(name = &quot;permission.cache.enabled&quot;, havingValue = &quot;true&quot;)
+public class ReadSnapshot {
+  private final JdbcTemplate jdbc;
+  private final Protection protection;
+<span class="fc" id="L17">  private static final List&lt;String&gt; TABLES =</span>
+<span class="fc" id="L18">      List.of(</span>
+          &quot;sys_user&quot;,
+          &quot;sys_account&quot;,
+          &quot;sys_role&quot;,
+          &quot;biz_system&quot;,
+          &quot;sys_permission&quot;,
+          &quot;api_resource&quot;,
+          &quot;sys_user_role&quot;,
+          &quot;sys_role_permission&quot;,
+          &quot;permission_api&quot;,
+          &quot;sys_role_hierarchy&quot;,
+          &quot;sys_department&quot;,
+          &quot;sys_rbac_constraint&quot;,
+          &quot;sys_rbac_member&quot;);
+
+  /** 固定表名、固定排序；字段变更、删除、重签与直接 SQL 都会产生新版本。 */
+  public String version() {
+<span class="fc" id="L35">    List&lt;String&gt; state = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L36" title="All 2 branches covered.">    for (String table : TABLES) {</span>
+<span class="fc" id="L37">      state.add(table);</span>
+<span class="fc" id="L38">      jdbc.query(</span>
+          &quot;select * from &quot;
+              + table
+              + &quot; order by &quot;
+<span class="fc bfc" id="L42" title="All 2 branches covered.">              + (table.equals(&quot;sys_account&quot;) ? &quot;user_id&quot; : &quot;id&quot;),</span>
+          (org.springframework.jdbc.core.RowCallbackHandler)
+              rs -&gt; {
+<span class="fc" id="L45">                int columns = rs.getMetaData().getColumnCount();</span>
+<span class="fc bfc" id="L46" title="All 2 branches covered.">                for (int i = 1; i &lt;= columns; i++) {</span>
+<span class="fc" id="L47">                  Object value = rs.getObject(i);</span>
+<span class="fc" id="L48">                  state.add(</span>
+<span class="fc" id="L49">                      protection.sign(</span>
+<span class="pc bpc" id="L50" title="1 of 2 branches missed.">                          value instanceof byte[] bytes</span>
+<span class="nc" id="L51">                              ? java.util.HexFormat.of().formatHex(bytes)</span>
+<span class="fc" id="L52">                              : value));</span>
+                }
+<span class="fc" id="L54">              });</span>
+<span class="fc" id="L55">    }</span>
+<span class="fc" id="L56">    return protection.sign(state.toArray());</span>
+  }
+
+  /** 时间流逝也会使账号失效，不能只依赖字段版本；HTTP 另逐次验证凭证与签名。 */
+  public boolean usable(Long user) {
+<span class="pc bpc" id="L61" title="1 of 2 branches missed.">    if (user == null) return false;</span>
+<span class="fc" id="L62">    return Boolean.TRUE.equals(</span>
+<span class="fc" id="L63">        jdbc.query(</span>
+            &quot;select enabled, expires_at from sys_user where id=?&quot;,
+            rs -&gt; {
+<span class="pc bpc" id="L66" title="1 of 2 branches missed.">              if (!rs.next()) return false;</span>
+<span class="fc" id="L67">              java.sql.Timestamp expiry = rs.getTimestamp(&quot;expires_at&quot;);</span>
+<span class="pc bpc" id="L68" title="2 of 4 branches missed.">              return rs.getBoolean(&quot;enabled&quot;)</span>
+<span class="pc bnc" id="L69" title="All 2 branches missed.">                  &amp;&amp; (expiry == null || expiry.toInstant().isAfter(java.time.Instant.now()));</span>
+            },
+            user));
+  }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

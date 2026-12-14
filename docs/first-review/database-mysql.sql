@@ -1,6 +1,6 @@
 -- 第一轮检查整改分支；MySQL 8.0.16+；请先选择一个全新的空 schema。
 -- 本脚本不删除、覆盖或迁移旧库。不要对原 38 表数据库运行。
--- 11 张持久化表，14 个外键；JWT 不建立登录会话表。
+-- 14 张持久化表，17 个外键；JWT 不建立登录会话表。
 -- 时间以 UTC 写入 datetime(6)，业务有效期由 PERMISSION_POLICY_ZONE 解释。
 
 CREATE TABLE sys_department (
@@ -15,13 +15,14 @@ CREATE TABLE sys_department (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_as_cs;
 
 CREATE TABLE sys_user (
+    signature VARCHAR(64) NULL,
     id BIGINT NOT NULL AUTO_INCREMENT,
-    display_name VARCHAR(128) NOT NULL,
+    display_name VARCHAR(768) NOT NULL,
     department_id BIGINT NULL,
     company_name VARCHAR(128) NULL,
     source_department VARCHAR(128) NULL,
     job_title VARCHAR(128) NULL,
-    phone VARCHAR(32) NULL,
+    phone VARCHAR(256) NULL,
     person_type ENUM('EMPLOYEE','EXTERNAL','TEMPORARY') NOT NULL,
     expires_at DATETIME(6) NULL,
     enabled BIT(1) NOT NULL DEFAULT 1,
@@ -91,6 +92,7 @@ CREATE TABLE api_resource (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_as_cs;
 
 CREATE TABLE sys_user_role (
+    signature VARCHAR(64) NULL,
     id BIGINT NOT NULL AUTO_INCREMENT,
     user_id BIGINT NOT NULL,
     role_id BIGINT NOT NULL,
@@ -101,6 +103,7 @@ CREATE TABLE sys_user_role (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_as_cs;
 
 CREATE TABLE sys_role_permission (
+    signature VARCHAR(64) NULL,
     id BIGINT NOT NULL AUTO_INCREMENT,
     role_id BIGINT NOT NULL,
     permission_id BIGINT NOT NULL,
@@ -154,3 +157,20 @@ CREATE TABLE sys_audit_log (
   PRIMARY KEY (id),
   CONSTRAINT uk_audit_request UNIQUE (system_code,request_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_as_cs;
+
+CREATE TABLE sys_rbac_constraint (
+  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  kind VARCHAR(32) NOT NULL,
+  scope VARCHAR(32) NOT NULL,
+  maximum INT NULL,
+  enabled BIT(1) NOT NULL
+) ENGINE=InnoDB;
+CREATE TABLE sys_rbac_member (
+  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  constraint_id BIGINT NOT NULL,
+  role_id BIGINT NULL,
+  permission_id BIGINT NULL,
+  CONSTRAINT fk_rule FOREIGN KEY (constraint_id) REFERENCES sys_rbac_constraint(id),
+  CONSTRAINT fk_rule_role FOREIGN KEY (role_id) REFERENCES sys_role(id),
+  CONSTRAINT fk_rule_permission FOREIGN KEY (permission_id) REFERENCES sys_permission(id)
+) ENGINE=InnoDB;

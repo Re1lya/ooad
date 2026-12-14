@@ -18,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 @ConditionalOnProperty(name = "app.backend-strategy", havingValue = "ddd")
 public class DddRoleService implements RoleUseCase {
+  private final com.cdwy.permission.service.port.rbac.DutyUseCase duties;
   /** 返回实际装载模式。 */
   @Override
   public String strategy() {
@@ -65,9 +66,12 @@ public class DddRoleService implements RoleUseCase {
   /** 停用保留显式关系，由领域图阻断继承。 */
   @Transactional
   public RoleData.View status(Long id, boolean enabled) {
+    duties.lock();
     AccessRole n = require(id);
     n.changeStatus(enabled, ConsoleCatalog.isAdminRole(n.getCode()));
-    return view(roles.save(n));
+    RoleData.View result = view(roles.save(n));
+    duties.validate();
+    return result;
   }
 
   /** 与继承修改共享图写锁。 */

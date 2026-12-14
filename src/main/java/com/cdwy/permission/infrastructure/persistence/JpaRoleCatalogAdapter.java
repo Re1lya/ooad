@@ -17,6 +17,12 @@ import org.springframework.stereotype.Repository;
 public class JpaRoleCatalogAdapter implements RoleCatalog {
   private final RoleRepository data;
 
+  /** 批量还原参与本次授权的角色。 */
+  @Override
+  public List<AccessRole> findAll(java.util.Collection<Long> ids) {
+    return data.findAllById(ids).stream().map(this::model).toList();
+  }
+
   /** 按主键读取并拷贝为领域对象，不加锁；不存在时返回空 Optional。 */
   public Optional<AccessRole> find(Long id) {
     return data.findById(id).map(this::model);

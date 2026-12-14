@@ -87,7 +87,7 @@ async function login(page, username, password) {
   await page.goto(ui + '#/login');
   await page.locator('#username').fill(username);
   await page.locator('#password').fill(password);
-  await page.getByRole('button', { name: '盖章进入' }).click();
+  await page.getByRole('button', { name: '登录系统' }).click();
   await page.locator('.rail').waitFor();
   await page.settle();
 }

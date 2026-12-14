@@ -33,6 +33,7 @@ public class JpaAccountRepositoryAdapter implements AccountRepository {
   /** 实体转领域对象：同名同类型字段由 CloneFactory 拷贝，人员身份枚举转为名称字符串，部门关联只保留标识。 */
   private Account model(UserAccount e) {
     Account v = CloneFactory.copy(new Account(), e);
+    v.setTrusted(e.getTrusted());
     v.setKind(e.getPersonType().name());
     v.setDepartmentId(e.getDepartmentId());
     return v;
@@ -52,6 +53,7 @@ public class JpaAccountRepositoryAdapter implements AccountRepository {
                     () ->
                         new com.cdwy.permission.service.port.error.ResourceNotFoundException(
                             "USER_NOT_FOUND", "用户不存在"));
+    if (!e.getTrusted()) throw new com.cdwy.permission.service.port.error.ConflictException("INTEGRITY_INVALID", "人员数据异常");
     CloneFactory.copy(e, v);
     e.setPersonType(com.cdwy.permission.service.port.data.PersonType.valueOf(v.getKind()));
     e.setDepartment(
@@ -72,7 +74,8 @@ public class JpaAccountRepositoryAdapter implements AccountRepository {
     List<UserAccount> entities = new java.util.ArrayList<>();
     for (Account v : values) {
       UserAccount e = v.getId() == null ? new UserAccount() : current.get(v.getId());
-      CloneFactory.copy(e, v);
+      if (!e.getTrusted()) throw new com.cdwy.permission.service.port.error.ConflictException("INTEGRITY_INVALID", "人员数据异常");
+    CloneFactory.copy(e, v);
       e.setPersonType(com.cdwy.permission.service.port.data.PersonType.valueOf(v.getKind()));
       e.setDepartment(
           v.getDepartmentId() == null ? null : departments.getReferenceById(v.getDepartmentId()));

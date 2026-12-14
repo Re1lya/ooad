@@ -81,7 +81,7 @@ class MySqlSchemaTests {
             row ->
                 row.get("TABLE_NAME") + "." + row.get("COLUMN_NAME") + "->" + row.get("REFERENCED_TABLE_NAME")));
     assertEquals(checks, rows(CHECKS, row -> row.get("TABLE_NAME") + ":" + clause(row.get("CHECK_CLAUSE"))));
-    assertEquals(14, foreign.size());
+    assertEquals(17, foreign.size());
   }
 
   /** 从实体注解收集声明的主键、唯一约束、外键与检查约束。 */

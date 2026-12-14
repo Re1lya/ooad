@@ -3,9 +3,11 @@ package com.cdwy.permission;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.cdwy.permission.service.ddd.domain.model.*;
+import com.cdwy.permission.service.ddd.domain.repository.AssignmentRepository.Link;
 import com.cdwy.permission.service.port.error.*;
 import java.nio.file.*;
 import java.time.*;
+import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -110,5 +112,43 @@ class DualDesignBoundaryTests {
                 LocalDate.of(2026, 11, 19),
                 new AccessWindow(7, 3, ZoneOffset.UTC, LocalDate.of(2026, 11, 18))));
     assertThrows(ForbiddenException.class, () -> account.assertDeletable(2L));
+  }
+
+  /** 既有边重复提交幂等，停用角色仅阻止新增边。 */
+  @Test
+  @Tag("边界值")
+  @DisplayName("FR-18 既有继承边幂等，停用角色不能建立新边")
+  void FR18_existingEdgeRemainsIdempotentAfterRoleIsDisabled() {
+    AccessRole parent = role(1L);
+    AccessRole child = role(2L);
+    child.changeStatus(false, false);
+    RoleGraph graph = RoleGraph.from(List.of(parent, child), List.of(new Link(1L, 2L)));
+    assertFalse(graph.shouldInherit(parent, child));
+    InvalidDataException rejected = assertThrows(InvalidDataException.class,
+        () -> graph.shouldInherit(child, parent));
+    assertEquals("ROLE_DISABLED", rejected.getCode());
+  }
+
+  /** 停用只阻断授权路径，防环仍检查经过停用节点的显式边。 */
+  @Test
+  @Tag("异常")
+  @DisplayName("FR-18 不允许经过停用中间角色形成继承环")
+  void FR18_cycleCheckIncludesDisabledIntermediateRole() {
+    AccessRole first = role(1L);
+    AccessRole middle = role(2L);
+    AccessRole last = role(3L);
+    middle.changeStatus(false, false);
+    RoleGraph graph = RoleGraph.from(List.of(first, middle, last),
+        List.of(new Link(1L, 2L), new Link(2L, 3L)));
+    InvalidDataException rejected = assertThrows(InvalidDataException.class,
+        () -> graph.shouldInherit(last, first));
+    assertEquals("ROLE_INHERITANCE_CYCLE", rejected.getCode());
+  }
+
+  /** 创建纯领域角色，无持久化依赖。 */
+  private AccessRole role(Long id) {
+    AccessRole role = new AccessRole();
+    role.setId(id);
+    return role;
   }
 }

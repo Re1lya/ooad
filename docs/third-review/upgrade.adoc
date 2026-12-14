@@ -1,0 +1,38 @@
+= 第三轮数据库升级与密钥配置
+
+== 启动条件
+
+两套后端共用同一数据库时，必须配置相同的两份密钥。AES 与 HMAC 分别设置，不能共用一个值。AES 密钥解码后必须为 32 字节，HMAC 至少为 32 字节，使用标准 Base64。持久库由运维保管并备份原密钥，在进程启动前注入；不得每次启动重新生成。密钥缺失时启动失败。密钥不匹配时应停止写入并恢复正确配置，不要批量重签。
+
+仅对一次性 H2 演示或空的隔离测试库，可在同一 PowerShell 终端先执行以下命令。脚本不显示密钥，关闭终端后失效：
+
+[source,powershell]
+----
+$rng = [Security.Cryptography.RandomNumberGenerator]::Create()
+try {
+    $bytes = New-Object byte[] 32
+    $rng.GetBytes($bytes)
+    $env:PERMISSION_AES_KEY = [Convert]::ToBase64String($bytes)
+    $rng.GetBytes($bytes)
+    $env:PERMISSION_HMAC_KEY = [Convert]::ToBase64String($bytes)
+} finally { $rng.Dispose() }
+----
+
+== 新建与升级二选一
+
+* 空库：执行 link:../first-review/database-mysql.sql[完整建表脚本]，共 14 张表。普通启动会登记内置目录，正常业务写入自动加密、签名。
+* 第二轮 12 表旧库：按下面的离线流程操作。先在备份副本演练。旧数据本身没有签名，必须先从可信来源核对账号、人员、两类授权和记录数，确认停服且无其他写入。
+
+. 备份数据库和原版本应用。在目标库执行一次 link:migrate-third-review.sql[增量 DDL]。MySQL 的 DDL 会隐式提交；发生错误时按备份还原，不能直接重复执行整份 SQL。
+. 设置与正式运行相同的两把密钥和 PERMISSION_DB_URL、PERMISSION_DB_USERNAME、PERMISSION_DB_PASSWORD。确认 JDBC URL 选中刚升级的库，执行以下唯一参数的命令：
++
+[source,powershell]
+----
+java -jar target/nified-permission-system-0.0.1-SNAPSHOT.jar --upgrade-reviewed-legacy-data
+----
+. 该命令只执行离线回填，随后退出。若已有签名、姓名或电话带有 v1: 前缀、人员缺失账号，则拒绝整批操作。回填在单一事务内执行；姓名和电话加密，保留原 BCrypt 散列和主键。失败时排查原因，必要时从备份还原数据库和旧版程序。
+. 核对原记录数、三张表 signature 非空、姓名及非空电话带 v1: 前缀。使用相同密钥正常启动，以管理员查看“职责约束”中的完整性异常，确认旧账号登录、授权和姓名回显均正确后再恢复访问。
+
+== 日常维护
+
+GET /api/integrity 只显示表名和记录编号。核实原始资料后，有重签权限的管理员可以逐条调用 POST /api/integrity/{table}/{id}/resign。密文损坏须先从可信备份恢复。按登录名或工号查询人员；随机 IV 使同名密文不同，不支持姓名模糊检索。

@@ -1,0 +1,59 @@
+= 第三轮 Docker Swarm 部署及验收
+Cdwy 小组
+:toc: left
+:sectnums:
+
+link:README.adoc[第三轮材料] · link:02-database-design.adoc[数据存储] · link:upgrade.adoc[增量升级]
+
+== 服务、网络与数据
+
+`deploy/stack.yml` 定义 `rbac-frontend`、`rbac-backend`、`rbac-reactive`、`rbac-mongo`、`rbac-redis`。Nginx 暴露 `RBAC_HTTP_PORT`（默认 8080）；MVC、WebFlux 与既有 MySQL 通过外部 overlay 网络 `javaee-proxy` 通信。Mongo 与 Redis 接入内部加密 overlay `rbac-data`，由同时接入两张网的 MVC 访问。Mongo 数据使用 `rbac_mongo` 卷，MVC 文件日志使用 `rbac_logs`；Redis 是可重建读缓存，关闭持久化。MySQL 由既有环境提供，切换前安排备份和升级。默认数据卷由所在节点管理，调度迁移前应检查节点标签与卷数据。
+
+== 构建与配置
+
+. 使用 JDK 21、Maven、Node 与 Docker 工具。`deploy/permission/package-images.sh <输出目录>` 构建两个 Vue 前端、两个 Spring Boot JAR，产出 `rbac-images-<标签>.tar.gz`。为包含待验收改动的快照设置 `IMAGE_TAG`；默认标签来自 Git 提交。打包脚本可用 `MVN_ARGS` 指定 Maven 缓存，本地验收后可以设置 `SKIP_TESTS=1` 仅打包。
+. 将构建包解压，在具备相应基础镜像访问权限的构建节点执行包内 `build-images.sh`。该脚本构建权限台账入口 Nginx、MVC 和 WebFlux 三个镜像。将脚本输出的三个镜像名写入部署 `.env`；多节点部署时应保证对应镜像在目标节点可用。
+. 根据 `deploy/.env.example` 填写 MySQL 服务名、库名、MVC 写账号及 WebFlux 读账号。WebFlux 账号只需要读取业务表的权限。`RBAC_BACKEND_STRATEGY` 选 `structured` 或 `ddd`；`RBAC_CORS_ALLOWED_ORIGINS` 填课程前端的真实 Origin。检查 `javaee-proxy` 网络及权限节点的 `cdwy.rbac=true` 标签。
+. 创建或复用下表中的外部 Docker Secret。JWT、AES、HMAC 由两个后端共享，密钥内容由 Secret 挂到 `/run/secrets/`，用 `configtree` 读取。旧数据库继续使用原密钥并先按升级手册回填。
+
+[cols="2,2,2",options="header"]
+|===
+|外部 Secret 名称配置 |文件名（Spring 属性） |使用方
+|`RBAC_DB_PASSWORD_SECRET` |`spring.datasource.password` |MVC
+|`RBAC_REACTIVE_DB_PASSWORD_SECRET` |`spring.r2dbc.password` |WebFlux
+|`RBAC_JWT_SECRET_SECRET` |`permission.jwt.secret` |MVC + WebFlux
+|`RBAC_AES_KEY_SECRET` |`permission.aes.key` |MVC + WebFlux
+|`RBAC_HMAC_KEY_SECRET` |`permission.hmac.key` |MVC + WebFlux
+|`RBAC_BOOTSTRAP_PASSWORD_SECRET` |`permission.bootstrap.password` |MVC
+|===
+
+[source,bash]
+----
+docker compose --env-file deploy/.env.example -f deploy/stack.yml config --quiet
+# 在获准使用的 Swarm 管理节点，以实际配置执行：
+set -a
+. ./deploy/.env
+set +a
+docker stack config -c deploy/stack.yml
+docker stack deploy --resolve-image never -c deploy/stack.yml cdwy
+----
+
+== 入口与路由
+
+首页跳转至 `/access-registry/index.html`，原管理控制台在 `/ui/index.html`。Nginx 将无 `Origin` 的下列 `GET` 路由交给 `rbac-reactive:8081`：
+
+* `/api/me/menu`
+* `/api/apps/{systemCode}/auth/me`
+* `/api/apps/{systemCode}/auth/departments`
+* `/api/apps/{systemCode}/auth/permissions/{permission}`
+* `/api/apps/{systemCode}/auth/api-permissions/{operationId}`
+
+有 `Origin` 的请求、预检、登录、退出、目录同步及其他写请求由 `rbac-backend:18081` 处理。现场使用同一个有效账号签发的 Token，对五条路由分别发送带允许来源和无来源请求，核对业务数据与响应状态，再检查预检响应和错误来源的拒绝行为。更改测试账号的凭据或撤回授权后，复查两条请求路径。Nginx `/healthz` 只反映前端代理健康；后端服务的健康需分别检查。
+
+== 本地校验和现场验收
+
+. 检查 `docker stack services cdwy` 与各服务任务，核对 Nginx `/healthz`、MVC `18082/actuator/health`、WebFlux `8081/actuator/health`、Mongo `ping` 和 Redis `PING`。
+. 打开两个前端入口，分别试登录、角色继承、职责约束、权限来源与运营日志。在隔离环境停用 Redis 后重复读取同一查询，检查业务结果和回退。在停用 Mongo 的隔离环境检查日志查询反馈与正常管理操作。
+. 记录镜像标签、数据库迁移版本、时间、通过的路线与失败项。需要回退时按旧程序与数据的兼容性决定恢复数据和旧镜像的顺序。
+
+本轮证据覆盖隔离数据库测试、两套前端构建、Compose 配置解析、Shell 语法及 JAR 与镜像构建上下文校验。远端 Swarm 的网络、Secret、调度、镜像可用性与流量切换留待现场验收。

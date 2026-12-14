@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DutyService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">nified-permission-system</a> &gt; <a href="index.source.html" class="el_package">com.cdwy.permission.service.rbac</a> &gt; <span class="el_source">DutyService.java</span></div><h1>DutyService.java</h1><pre class="source lang-java linenums">package com.cdwy.permission.service.rbac;
+
+import com.cdwy.permission.entity.rbac.*;
+import com.cdwy.permission.repository.rbac.*;
+import com.cdwy.permission.repository.role.RoleRepository;
+import com.cdwy.permission.repository.permission.PermissionRepository;
+import com.cdwy.permission.service.port.rbac.DutyUseCase;
+import com.cdwy.permission.service.port.error.*;
+import com.cdwy.permission.service.ddd.domain.model.*;
+import com.cdwy.permission.service.permission.PermissionService;
+import java.util.*;
+import org.springframework.transaction.annotation.Transactional;
+
+/** 两种实现共享同一事务快照；按固定顺序锁定角色，与新增继承边串行。 */
+@org.springframework.stereotype.Service
+@lombok.RequiredArgsConstructor
+@Transactional
+public class DutyService implements DutyUseCase {
+  private final DutyRepository data;
+  private final RoleRepository roles;
+  private final PermissionRepository permissions;
+  private final RoleHierarchyRepository graph;
+  private final UserRoleRepository assignments;
+  private final RolePermissionRepository grants;
+  private final List&lt;AssignmentConstraint&gt; strategies;
+
+  private View view(DutyRule r) {
+<span class="fc" id="L28">    return new View(r.getId(), r.getKind(), r.getScope(), r.getMaximum(),</span>
+<span class="fc" id="L29">        r.getMembers().stream().map(DutyMember::target).toList(), r.getEnabled());</span>
+  }
+
+  public List&lt;View&gt; list() {
+<span class="fc" id="L33">    return data.findAll().stream().map(this::view).toList();</span>
+  }
+
+  private InvalidDataException invalid() {
+<span class="fc" id="L37">    return new InvalidDataException(&quot;INVALID_RULE&quot;, &quot;请核对约束类型、数量和成员&quot;);</span>
+  }
+
+  private AssignmentConstraint strategy(View v) {
+<span class="pc bpc" id="L41" title="1 of 4 branches missed.">    return strategies.stream().filter(s -&gt; s.kind().equals(v.kind()) &amp;&amp; s.accepts(v))</span>
+<span class="fc" id="L42">        .findFirst().orElseThrow(this::invalid);</span>
+  }
+
+  public View create(Input input) {
+<span class="fc" id="L46">    lock();</span>
+<span class="fc" id="L47">    List&lt;Long&gt; ids = input.members();</span>
+<span class="pc bpc" id="L48" title="3 of 6 branches missed.">    if (ids == null || ids.size() &gt; 500 || ids.stream().anyMatch(Objects::isNull)</span>
+<span class="pc bpc" id="L49" title="1 of 4 branches missed.">        || new HashSet&lt;&gt;(ids).size() != ids.size() || input.scope() == null</span>
+<span class="pc bpc" id="L50" title="1 of 2 branches missed.">        || !Set.of(&quot;ROLE&quot;, &quot;PERMISSION&quot;, &quot;USERS&quot;).contains(input.scope())) throw invalid();</span>
+<span class="fc" id="L51">    strategy(new View(null, input.kind(), input.scope(), input.maximum(), ids, true));</span>
+<span class="fc" id="L52">    DutyRule rule = new DutyRule();</span>
+<span class="fc" id="L53">    rule.setKind(input.kind());</span>
+<span class="fc" id="L54">    rule.setScope(input.scope());</span>
+<span class="fc" id="L55">    rule.setMaximum(input.maximum());</span>
+<span class="fc bfc" id="L56" title="All 2 branches covered.">    for (Long id : ids) {</span>
+<span class="fc" id="L57">      DutyMember member = new DutyMember();</span>
+<span class="fc" id="L58">      member.setRule(rule);</span>
+<span class="fc bfc" id="L59" title="All 4 branches covered.">      if (input.scope().equals(&quot;PERMISSION&quot;) &amp;&amp; !input.kind().equals(&quot;LIMIT&quot;))</span>
+<span class="fc" id="L60">        member.setPermission(permissions.findById(id).orElseThrow(this::invalid));</span>
+<span class="fc" id="L61">      else member.setRole(roles.findById(id).orElseThrow(this::invalid));</span>
+<span class="fc" id="L62">      rule.getMembers().add(member);</span>
+<span class="fc" id="L63">    }</span>
+<span class="fc" id="L64">    data.saveAndFlush(rule);</span>
+<span class="fc" id="L65">    validate();</span>
+<span class="fc" id="L66">    return view(rule);</span>
+  }
+
+  private DutyRule require(Long id) {
+<span class="pc" id="L70">    return data.findById(id).orElseThrow(() -&gt; new ResourceNotFoundException(&quot;RULE_NOT_FOUND&quot;, &quot;规则不存在&quot;));</span>
+  }
+
+  public void status(Long id, boolean enabled) {
+<span class="fc" id="L74">    lock();</span>
+<span class="fc" id="L75">    require(id).setEnabled(enabled);</span>
+<span class="fc bfc" id="L76" title="All 2 branches covered.">    if (enabled) validate();</span>
+<span class="fc" id="L77">  }</span>
+
+  public void delete(Long id) {
+<span class="fc" id="L80">    lock();</span>
+<span class="fc" id="L81">    data.delete(require(id));</span>
+<span class="fc" id="L82">  }</span>
+
+  public void lock() {
+<span class="fc" id="L85">    roles.lockHierarchyRoles();</span>
+<span class="fc" id="L86">  }</span>
+
+  /** 在同一事务中对变更后的候选图做校验，任一策略失败则整次回滚。 */
+  public void validate() {
+<span class="fc" id="L90">    data.flush();</span>
+<span class="fc" id="L91">    List&lt;View&gt; rules = list().stream().filter(View::enabled).toList();</span>
+<span class="fc bfc" id="L92" title="All 2 branches covered.">    if (rules.isEmpty()) return;</span>
+<span class="fc" id="L93">    ConstraintSet state = new ConstraintSet();</span>
+<span class="fc" id="L94">    roles.findAll().forEach(r -&gt; state.role(r.getId(), r.getEnabled()));</span>
+<span class="fc" id="L95">    graph.findAll().forEach(e -&gt; state.inherit(e.getSeniorRole().getId(), e.getInheritedRole().getId()));</span>
+<span class="fc" id="L96">    assignments.findAll().stream().filter(UserRole::getTrusted)</span>
+<span class="fc" id="L97">        .forEach(e -&gt; state.assign(e.getUser().getId(), e.getRole().getId()));</span>
+<span class="fc" id="L98">    grants.findAll().stream().filter(RolePermission::getTrusted)</span>
+<span class="fc" id="L99">        .forEach(e -&gt; state.grant(e.getRole().getId(), e.getPermission().getId(), PermissionService.usable(e.getPermission())));</span>
+<span class="fc" id="L100">    rules.forEach(rule -&gt; strategy(rule).validate(rule, state));</span>
+<span class="fc" id="L101">  }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

@@ -28,21 +28,21 @@ test('FR-10 FR-17 FR-19 用户授权盖印后，按人员查看有效权限的�
     const { page, errors } = await s.open(browser);
     await s.login(page, s.admin.username, s.admin.password);
     await s.nav(page, '用户授权');
-    await page.getByPlaceholder('搜账号或姓名…').fill(member.username);
-    await page.getByPlaceholder('搜账号或姓名…').press('Enter');
+    await page.getByPlaceholder('搜登录账号…').fill(member.username);
+    await page.getByPlaceholder('搜登录账号…').press('Enter');
     await page.settle();
     await page.locator('.user-item', { hasText: member.username }).click();
     await page.settle();
-    const seal = page.locator('.role-seal', { hasText: '负责人' + tag });
+    const seal = page.locator('.role-card', { hasText: '负责人' + tag });
     await seal.click();
     await page.settle();
-    await page.locator('.role-seal--on', { hasText: '负责人' + tag }).waitFor();
+    await page.locator('.role-card--on', { hasText: '负责人' + tag }).waitFor();
     const roles = await s.api(admin, `/api/users/${member.id}/roles`);
     assert.deepEqual(roles.map((r) => r.id), [manager.id], '盖印即授予');
 
     await s.nav(page, '权限来源');
-    await page.getByPlaceholder('搜账号或姓名…').fill(member.username);
-    await page.getByPlaceholder('搜账号或姓名…').press('Enter');
+    await page.getByPlaceholder('搜登录账号…').fill(member.username);
+    await page.getByPlaceholder('搜登录账号…').press('Enter');
     await page.settle();
     await page.locator('.user-item', { hasText: member.username }).click();
     await page.settle();

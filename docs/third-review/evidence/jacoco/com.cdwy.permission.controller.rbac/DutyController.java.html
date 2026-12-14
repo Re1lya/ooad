@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DutyController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">nified-permission-system</a> &gt; <a href="index.source.html" class="el_package">com.cdwy.permission.controller.rbac</a> &gt; <span class="el_source">DutyController.java</span></div><h1>DutyController.java</h1><pre class="source lang-java linenums">package com.cdwy.permission.controller.rbac;
+
+import com.cdwy.permission.config.BusinessAccess;
+import com.cdwy.permission.config.CurrentUser;
+import com.cdwy.permission.service.port.rbac.*;
+import com.cdwy.permission.service.port.error.ForbiddenException;
+import jakarta.servlet.http.HttpServletRequest;
+import java.util.List;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.*;
+
+/** 控制台职责分离与完整性维护入口。 */
+@RestController
+@BusinessAccess(BusinessAccess.CONSOLE)
+@lombok.RequiredArgsConstructor
+@RequestMapping(&quot;/api&quot;)
+public class DutyController {
+  private final DutyUseCase duties;
+  private final IntegrityUseCase integrity;
+<span class="fc" id="L20">  public record Switch(@jakarta.validation.constraints.NotNull Boolean enabled) {}</span>
+
+  @GetMapping(&quot;/constraints&quot;)
+  public List&lt;DutyUseCase.View&gt; list() {
+<span class="fc" id="L24">    return duties.list();</span>
+  }
+
+  @PostMapping(&quot;/constraints&quot;)
+  @ResponseStatus(HttpStatus.CREATED)
+  public DutyUseCase.View create(@RequestBody DutyUseCase.Input input) {
+<span class="fc" id="L30">    return duties.create(input);</span>
+  }
+
+  @PutMapping(&quot;/constraints/{id}/status&quot;)
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void status(@PathVariable Long id, @jakarta.validation.Valid @RequestBody Switch input) {
+<span class="fc" id="L36">    duties.status(id, input.enabled());</span>
+<span class="fc" id="L37">  }</span>
+
+  @DeleteMapping(&quot;/constraints/{id}&quot;)
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void delete(@PathVariable Long id) {
+<span class="fc" id="L42">    duties.delete(id);</span>
+<span class="fc" id="L43">  }</span>
+
+  @GetMapping(&quot;/integrity&quot;)
+  public List&lt;IntegrityUseCase.Alert&gt; alerts() {
+<span class="fc" id="L47">    return integrity.alerts();</span>
+  }
+
+  @PostMapping(&quot;/integrity/{table}/{id}/resign&quot;)
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void resign(@PathVariable String table, @PathVariable Long id, HttpServletRequest request) {
+<span class="pc bpc" id="L53" title="1 of 2 branches missed.">    if (!CurrentUser.from(request).administrator()) throw new ForbiddenException(&quot;仅管理员可重签&quot;);</span>
+<span class="fc" id="L54">    integrity.resign(table, id);</span>
+<span class="fc" id="L55">  }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

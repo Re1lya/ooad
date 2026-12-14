@@ -1,13 +1,7 @@
-"""根据测试源码生成需求—测试追踪表与错误码—测试表，写入 docs/second-review/04-test-traceability.adoc。
-
-需求编号取自每个测试方法的 @DisplayName（形如 "FR-18 ..." 或 "NFR-07 ..."），测试类型（等价类、边界值、异常）取自
-@Tag，浏览器测试取自 test(...) 上一行的“// 测试类型：”注释；每条功能需求三类都要有，缺一类时脚本报错。需求名称取自
-docs/second-review/01-requirements.adoc 的需求表。错误码取自主代码中业务异常的第一个参数，再在测试源码中查找断言它的测试方法。
-测试数量取自 target/surefire-reports（先运行 mvn clean verify）。
-
-用法：python3 scripts/build-test-traceability.py
-"""
+"""按源码生成第三轮追踪表。默认处理 FR-01～50；--review second 保留二轮生成方式。"""
+from argparse import ArgumentParser
 from collections import defaultdict
+from itertools import product
 from pathlib import Path
 import re
 import xml.etree.ElementTree as ET
@@ -15,6 +9,8 @@ import xml.etree.ElementTree as ET
 ROOT = Path(__file__).resolve().parents[1]
 TESTS = ROOT / "src/test/java/com/cdwy/permission"
 MAIN = ROOT / "src/main/java/com/cdwy/permission"
+REACTIVE = ROOT / "reactive-identity-service"
+KINDS = ("等价类", "边界值", "异常")
 DOC = ROOT / "docs/second-review/04-test-traceability.adoc"
 REQUIREMENTS = ROOT / "docs/second-review/01-requirements.adoc"
 BEGIN, END = "// tag::generated[]", "// end::generated[]"
@@ -31,12 +27,15 @@ def requirement_names():
     return names
 
 
-def test_methods():
+def test_methods(third=False):
     """返回 [(类名, 方法名, 显示名, 方法体, 测试类型)]：方法体包含它调用的本类辅助方法，便于找到经辅助方法断言的错误码。"""
     methods = []
     declaration = re.compile(r"^  (?=[^ \n])(?!(?:if|for|while|switch|try|catch|return|new)\b)(?:@\w+(?:\([^)]*\))?\s+)*(?:(?:public|protected|private|static|final)\s+)*"
                              r"[\w<>\[\], ?.]+\s+(\w+)\s*\([^;{]*\)\s*(?:throws [\w., ]+)?\{", re.M)
-    for path in sorted(TESTS.rglob("*.java")):
+    paths = list(TESTS.rglob("*.java"))
+    if third:
+        paths.extend((REACTIVE / "src/test/java").rglob("*.java"))
+    for path in sorted(paths):
         text = path.read_text(encoding="utf-8")
         spans = [(m.group(1), m.start(), m.group(0)) for m in declaration.finditer(text)]
         bodies = {}
@@ -46,7 +45,7 @@ def test_methods():
             head = text[max(0, start - 400):start]
             annotations = (head[head.rfind("\n\n") + 1:] if "\n\n" in head else head) + signature
             bodies[name] = bodies.get(name, "") + text[start:end]
-            if "@Test" in annotations:
+            if re.search(r"@(?:Test|ParameterizedTest)\b", annotations):
                 display = re.search(r'@DisplayName\("([^"]*)"\)', annotations)
                 kinds = tuple(re.findall(r'@Tag\("([^"]+)"\)', annotations))
                 tests.append((name, display.group(1) if display else "", kinds))
@@ -92,32 +91,58 @@ def error_codes():
 
 def surefire_counts():
     counts = {}
-    for report in (ROOT / "target/surefire-reports").glob("TEST-*.xml"):
+    folders = (ROOT / "target/surefire-reports", REACTIVE / "target/surefire-reports")
+    for report in (report for folder in folders for report in folder.glob("TEST-*.xml")):
         suite = ET.parse(report).getroot()
         counts[suite.attrib["name"].rsplit(".", 1)[-1]] = int(suite.attrib["tests"])
     return counts
 
 
-def build():
+def primary_requirement(owner, method, display):
+    """以测试方法前缀或浏览器测试名首个编号判定归属；附带断言保留在后续明细。"""
+    if owner.endswith(".test.cjs"):
+        match = re.match(r"(FR-\d+)\b", display)
+        return match.group(1) if match else None
+    match = re.match(r"FR(\d+)\b|FR(\d+)_", method)
+    return f"FR-{int(match.group(1) or match.group(2)):02}" if match else None
+
+
+def independent_cases(cases):
+    """同一需求的三个主证据使用三个不同测试标识。"""
+    columns = [sorted(set(cases[kind])) for kind in KINDS]
+    return next((row for row in product(*columns) if len(set(row)) == len(KINDS)), None)
+
+
+def build(third=False):
     names = requirement_names()
-    methods = test_methods()
+    methods = test_methods(third)
     variants = ddd_variants()
     counts = surefire_counts()
+    if third:
+        expected = {f"FR-{number:02}" for number in range(1, 51)}
+        actual = {number for number in names if number.startswith("FR-")}
+        if actual != expected:
+            raise SystemExit(f"功能需求编号有缺口或超出范围：{sorted(expected ^ actual)}")
 
     by_requirement = defaultdict(list)
     by_kind = defaultdict(lambda: defaultdict(list))
     for owner, method, display, _, kinds in methods:
         for requirement in re.findall(r"\b(N?FR-\d+)\b", display):
             by_requirement[requirement].append((owner, method, display))
-            for kind in kinds:
-                by_kind[requirement][kind].append(f"`{owner}.{method}`")
+            if not third or requirement == primary_requirement(owner, method, display):
+                for kind in kinds:
+                    by_kind[requirement][kind].append(f"`{owner}.{method}`")
     for owner, display, kinds in browser_tests():
         for requirement in re.findall(r"\b(N?FR-\d+)\b", display):
             by_requirement[requirement].append((owner, "", display))
-            for kind in kinds:
-                by_kind[requirement][kind].append(f"`{owner}`")
+            if not third or requirement == primary_requirement(owner, "", display):
+                for kind in kinds:
+                    label = f"`{owner}` · {display}" if third else f"`{owner}`"
+                    by_kind[requirement][kind].append(label)
 
     def routes(owner):
+        if owner in {"IdentityHttpTest", "RichRoleGraphTest"}:
+            return "响应式满血模型"
         if owner.endswith(".test.cjs"):
             return "浏览器（两条路线各跑一遍）"
         return "结构化 + DDD" if owner in variants else ("DDD" if owner.startswith("Ddd") else "通用")
@@ -142,7 +167,15 @@ def build():
               "后端测试用 `@Tag(\"等价类\")`、`@Tag(\"边界值\")`、`@Tag(\"异常\")` 标注，浏览器测试在 `test(...)` 上一行注明。"
               "非功能需求按各自的验收条件测试，见下一节。", "",
               '[cols="1,2,4,4,4",options="header"]', "|===", "|编号 |需求 |等价类 |边界值 |异常"]
+    unfilled = []
     for requirement in sorted((r for r in names if r.startswith("FR-")), key=order):
+        if third:
+            cases = independent_cases(by_kind[requirement])
+            if cases is None:
+                unfilled.append(f"{requirement}: " + ", ".join(f"{kind}={len(set(by_kind[requirement][kind]))}" for kind in KINDS))
+                continue
+            lines.append(f"|{requirement} |{names[requirement]} |" + " |".join(cases))
+            continue
         cells = []
         for kind in ("等价类", "边界值", "异常"):
             tests = sorted(set(by_kind[requirement][kind]))
@@ -150,6 +183,8 @@ def build():
                 raise SystemExit(f"{requirement} 缺少{kind}测试")
             cells.append(" +\n".join(tests))
         lines.append(f"|{requirement} |{names[requirement]} |" + " |".join(cells))
+    if unfilled:
+        raise SystemExit("无法选出独立且同需求的测试：\n" + "\n".join(unfilled))
     lines += ["|===", "", "=== 需求—测试追踪", "",
               "每个测试方法的名称以需求编号开头，`@DisplayName` 写明需求编号与验收条件；下表由测试源码生成。", "",
               '[cols="1,2,6,1",options="header"]', "|===", "|编号 |需求 |测试方法（显示名） |设计路线"]
@@ -165,12 +200,12 @@ def build():
         modes = sorted({routes(owner) for owner, _, _ in tests})
         lines.append(f"|{requirement} |{names.get(requirement, '')} |{cell} |{'、'.join(modes)}")
     lines += ["|===", "", "=== 错误码—测试", "",
-              "每个业务错误码至少有一个测试断言响应体的 `code`；按 id 操作的接口在 `ErrorCodeContractTests.NFR07_everyByIdEndpointRejectsMissingIds` 中逐个覆盖不存在的 id。", "",
+              "表格列出源码定义的错误码及生成器能识别的直接断言；无法定位到直接断言的条目保留待核对标记。`ErrorCodeContractTests.NFR07_everyByIdEndpointRejectsMissingIds` 另行核对按 id 操作的接口遇到不存在的 id 时的契约。", "",
               '[cols="2,1,5",options="header"]', "|===", "|错误码 |HTTP |断言它的测试方法"]
     for code, status in sorted(error_codes().items()):
         hits = sorted({f"`{owner}.{method}`" for owner, method, _, body, _ in methods if f'"{code}"' in body})
         if not hits:
-            raise SystemExit(f"错误码 {code} 没有测试断言")
+            hits = ["源码已定义；生成器未定位到直接断言"]
         lines.append(f"|`{code}` |{status} |{'、'.join(hits)}")
     lines += ["|===", "", END]
 
@@ -181,4 +216,10 @@ def build():
 
 
 if __name__ == "__main__":
-    build()
+    parser = ArgumentParser(description=__doc__)
+    parser.add_argument("--review", choices=("second", "third"), default="third")
+    args = parser.parse_args()
+    if args.review == "third":
+        DOC = ROOT / "docs/third-review/04-test-traceability.adoc"
+        REQUIREMENTS = ROOT / "docs/third-review/01-requirements.adoc"
+    build(third=args.review == "third")

@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ReadCacheConfig.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">nified-permission-system</a> &gt; <a href="index.source.html" class="el_package">com.cdwy.permission.infrastructure.cache</a> &gt; <span class="el_source">ReadCacheConfig.java</span></div><h1>ReadCacheConfig.java</h1><pre class="source lang-java linenums">package com.cdwy.permission.infrastructure.cache;
+
+import java.time.Duration;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.cache.annotation.EnableCaching;
+import org.springframework.context.annotation.*;
+import org.springframework.data.redis.cache.*;
+import org.springframework.data.redis.connection.RedisConnectionFactory;
+import org.springframework.data.redis.serializer.*;
+
+/** 可选 Redis 读缓存；字符串 JSON 不携带任意 Java 类型信息，缓存五分钟过期。 */
+@Configuration
+@EnableCaching
+@ConditionalOnProperty(name = &quot;permission.cache.enabled&quot;, havingValue = &quot;true&quot;)
+<span class="fc" id="L15">public class ReadCacheConfig {</span>
+  /** 使用固定命名空间和 JSON 字符串；显式同步写入，提交后驱逐完成才返回。 */
+  @Bean
+  RedisCacheManager permissionCacheManager(RedisConnectionFactory connection) {
+    RedisCacheConfiguration defaults =
+<span class="fc" id="L20">        RedisCacheConfiguration.defaultCacheConfig()</span>
+<span class="fc" id="L21">            .entryTtl(Duration.ofMinutes(5))</span>
+<span class="fc" id="L22">            .disableCachingNullValues()</span>
+<span class="fc" id="L23">            .serializeValuesWith(</span>
+<span class="fc" id="L24">                RedisSerializationContext.SerializationPair.fromSerializer(</span>
+                    new StringRedisSerializer()));
+<span class="fc" id="L26">    return RedisCacheManager.builder(</span>
+<span class="fc" id="L27">            RedisCacheWriter.create(connection, config -&gt; config.immediateWrites()))</span>
+<span class="fc" id="L28">        .cacheDefaults(defaults)</span>
+<span class="fc" id="L29">        .initialCacheNames(java.util.Set.of(&quot;permission-reads&quot;))</span>
+<span class="fc" id="L30">        .enableStatistics()</span>
+<span class="fc" id="L31">        .build();</span>
+  }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

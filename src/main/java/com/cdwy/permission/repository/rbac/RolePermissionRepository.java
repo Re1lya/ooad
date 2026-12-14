@@ -5,6 +5,10 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 /** 角色与前端权限的直接授权关系仓储：供授权管理和有效权限计算使用；继承所得的权限在鉴权时展开，不写入此表。 */
 public interface RolePermissionRepository extends JpaRepository<RolePermission, Long> {
+  /** 批量读取有效候选角色在指定应用内的直接授权，按登记顺序返回。 */
+  java.util.List<RolePermission> findAllByRole_IdInAndPermission_System_IdOrderById(
+      java.util.Collection<Long> roleIds, Long systemId);
+
   /** 角色直接授予的全部权限，不含继承所得，顺序不保证，也不过滤已停用的权限；无授权时为空列表。 */
   java.util.List<RolePermission> findAllByRole_Id(Long id);
 

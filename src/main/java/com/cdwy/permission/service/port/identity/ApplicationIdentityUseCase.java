@@ -19,7 +19,7 @@ public interface ApplicationIdentityUseCase extends BackendUseCase {
   /** 当前用户在该应用内是否拥有指定的前端菜单或按钮权限码（不含后端 API 权限码）。 */
   boolean permitted(Long userId, String systemCode, String permission);
 
-  /** 当前用户能否调用该应用中 operationId 对应的接口；operationId 未登记返回 404 API_OPERATION_NOT_FOUND。 */
+  /** 当前用户能否调用匹配操作标识或后端权限码的接口；两种标识均未登记返回 404 API_OPERATION_NOT_FOUND。 */
   IdentityData.ApiCheck apiPermission(Long userId, String systemCode, String operationId);
 
   /** 逐层查询部门：parentId 为空时为根部门，否则为其直接子部门；关键字匹配名称或编码；数据库分页。 */
@@ -34,13 +34,12 @@ public interface ApplicationIdentityUseCase extends BackendUseCase {
    * 查询本应用的审计记录。管理员，或在本应用内至少拥有一项有效权限的用户可以查询，否则返回 403；应用不存在返回 404。
    *
    * @param userId 当前用户
-   * @param administrator 当前用户是否为首次管理员
    * @param systemCode 应用编码
    * @param query 查询条件
    * @return 按时间倒序的一页记录
    */
   AuditData.Page auditLogs(
-      Long userId, boolean administrator, String systemCode, AuditData.Query query);
+      Long userId, String systemCode, AuditData.Query query);
 
   /**
    * 以当前用户为操作人写入本应用的审计记录；应用不存在返回 404，同一 requestId 只记录一次。

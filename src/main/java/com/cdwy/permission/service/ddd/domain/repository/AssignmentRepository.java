@@ -9,6 +9,15 @@ import java.util.*;
  * 不展开继承、不防环，也不预先检查两端是否存在或启用，这些由领域对象和应用服务负责。
  */
 public interface AssignmentRepository {
+  /** 指定角色对指定应用的显式授权。 */
+  List<Link> rolePermissionsFor(Collection<Long> roleIds, Long systemId);
+
+  /** 指定 API 资源的显式绑定。 */
+  List<Link> bindingsFor(Collection<Long> resourceIds);
+
+  /** 本批上级角色的显式继承边，含指向停用节点的边。 */
+  List<Link> hierarchyFrom(Collection<Long> seniorRoleIds);
+
   /** 两端业务标识；不向领域层暴露关联实体。 */
   record Link(Long left, Long right) {}
 

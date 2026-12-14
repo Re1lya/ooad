@@ -233,9 +233,8 @@ class PhaseTwoRbac1Tests {
 
   /** FR-20：普通用户仅能读取自身来源，不能修改继承或查看他人。 */
   @Test
-  @Tag("等价类")
   @Tag("异常")
-  @DisplayName("FR-20 继承管理权限边界与角色有效权限预览")
+  @DisplayName("FR-20 普通用户不能维护或预览管理员角色")
   void FR20_authorizationBoundaryAndPreview() throws Exception {
     long manager = role("manager");
     edge(manager, role, "PUT", 204);
@@ -349,4 +348,292 @@ class PhaseTwoRbac1Tests {
   void edge(long senior, long inherited, String method, int status) throws Exception {
     call(method, url(ROLE_INHERIT_URL, senior, inherited), admin, null, status);
   }
+
+  private static final String RULES = "/api/constraints";
+  private static final String ALERTS = "/api/integrity";
+
+  long rule(String kind, String scope, long... ids) throws Exception {
+    return create(RULES, Map.of("kind", kind, "scope", scope, "members", ids, "maximum", 1));
+  }
+
+  void grant(String path, String failure) throws Exception {
+    MvcResult response = call("PUT", path, admin, null, failure == null ? 204 : 409);
+    if (failure != null) assertTrue(result(response).toString().contains(failure));
+  }
+
+  @Test
+  @Tag("等价类")
+  @DisplayName("FR-40 管理员创建、查询并删除职责约束")
+  void FR40_manageAndValidateRules() throws Exception {
+    call("GET", RULES, employee, null, 403);
+    call("POST", RULES, admin, Map.of("kind", "SSD", "scope", "ROLE", "members", List.of(role, role)), 400);
+    long id = rule("LIMIT", "USERS", role);
+    assertEquals(1, result(call("GET", RULES, admin, null, 200)).size());
+    for (boolean enabled : List.of(false, true)) {
+      call("PUT", RULES + "/" + id + "/status", admin, Map.of("enabled", enabled), 204);
+      assertEquals(enabled, result(call("GET", RULES, admin, null, 200)).get(0).get("enabled").asBoolean());
+    }
+    call("DELETE", RULES + "/" + id, admin, null, 204);
+    assertEquals(0, result(call("GET", RULES, admin, null, 200)).size());
+  }
+
+  @Test
+  @Tag("异常")
+  @DisplayName("FR-41 三类直接基数超过上限均被拒绝")
+  void FR41_directLimitsAndIdempotence() throws Exception {
+    String code = "RBAC_CARDINALITY_EXCEEDED";
+    long other = create(USERS_URL, Map.of("username", "other", "displayName", "员工", "password", PASSWORD));
+    rule("LIMIT", "USERS", role);
+    rule("LIMIT", "ROLE");
+    rule("LIMIT", "PERMISSION", role);
+    grant(url(USER_ROLE_URL, user, role), null);
+    grant(url(USER_ROLE_URL, user, role), null);
+    grant(url(USER_ROLE_URL, other, role), code);
+    grant(url(USER_ROLE_URL, user, role("other")), code);
+    grant(url(ROLE_PERMISSION_URL, role, menu), null);
+    grant(url(ROLE_PERMISSION_URL, role, button), code);
+  }
+
+  @Test
+  @Tag("边界值")
+  @DisplayName("FR-42 只命中集合一个成员可以授权，继承引入第二个即拒绝")
+  void FR42_inheritedSeparationAndNewEdges() throws Exception {
+    long a = role("a"), b = role("b");
+    rule("SSD", "ROLE", a, b);
+    rule("SSD", "PERMISSION", menu, button);
+    edge(role, a, "PUT", 204);
+    grant(url(USER_ROLE_URL, user, role), null);
+    grant(url(USER_ROLE_URL, user, b), "RBAC_MUTUAL_EXCLUSION");
+    grant(url(ROLE_INHERIT_URL, role, b), "RBAC_MUTUAL_EXCLUSION");
+    grant(url(ROLE_PERMISSION_URL, a, menu), null);
+    grant(url(ROLE_PERMISSION_URL, role, button), "RBAC_MUTUAL_EXCLUSION");
+  }
+
+  @Test
+  @Tag("边界值")
+  @DisplayName("FR-43 间接获得一个先决角色或权限即可授予目标")
+  void FR43_inheritedPrerequisites() throws Exception {
+    long a = role("a"), b = role("b");
+    rule("REQUIRES", "ROLE", a, b);
+    rule("REQUIRES", "PERMISSION", menu, button);
+    grant(url(USER_ROLE_URL, user, b), "RBAC_PREREQUISITE_MISSING");
+    grant(url(ROLE_PERMISSION_URL, role, button), "RBAC_PREREQUISITE_MISSING");
+    edge(role, a, "PUT", 204);
+    grant(url(USER_ROLE_URL, user, role), null);
+    grant(url(USER_ROLE_URL, user, b), null);
+    grant(url(ROLE_PERMISSION_URL, a, menu), null);
+    grant(url(ROLE_PERMISSION_URL, role, button), null);
+  }
+
+
+  @Test
+  @Tag("异常")
+  @DisplayName("FR-42 重新启用权限造成职责冲突时拒绝并保留原状态")
+  void FR42_reactivatingPermissionMustRespectSeparation() throws Exception {
+    grant(url(ROLE_PERMISSION_URL, role, menu), null);
+    grant(url(ROLE_PERMISSION_URL, role, button), null);
+    String status = PERMISSIONS_URL + "/" + button + "/status";
+    call("PUT", status, admin, Map.of("active", false), 200);
+    rule("SSD", "PERMISSION", menu, button);
+    MvcResult denied = call("PUT", status, admin, Map.of("active", true), 409);
+    assertTrue(result(denied).toString().contains("RBAC_MUTUAL_EXCLUSION"));
+    assertFalse(db.queryForObject("select active from sys_permission where id=?", Boolean.class, button));
+  }
+
+  @Test
+  @Tag("异常")
+  @DisplayName("FR-43 系统停用会移除跨系统先决条件时必须拒绝")
+  void FR43_disablingSystemMustPreserveCrossSystemPrerequisite() throws Exception {
+    long other = create(SYSTEMS_URL, Map.of("code", "office", "name", "办公系统"));
+    long target = create(PERMISSIONS_URL, Map.of("systemId", other, "code", "office:menu",
+        "name", "办公", "type", "MENU", "menuPath", "/office"));
+    rule("REQUIRES", "PERMISSION", menu, target);
+    grant(url(ROLE_PERMISSION_URL, role, menu), null);
+    grant(url(ROLE_PERMISSION_URL, role, target), null);
+    MvcResult denied = call("PUT", SYSTEMS_URL + "/" + system + "/status", admin,
+        Map.of("enabled", false), 409);
+    assertTrue(result(denied).toString().contains("RBAC_PREREQUISITE_MISSING"));
+    assertTrue(db.queryForObject("select enabled from biz_system where id=?", Boolean.class, system));
+  }
+
+  @Test
+  @Tag("边界值")
+  @DisplayName("FR-44 相同姓名密文不同，同时可以返回明文")
+  void FR44_encryptedStorageAndPlainResponse() throws Exception {
+    long twin = create(USERS_URL, Map.of("username", "twin", "displayName", "员工", "password", PASSWORD));
+    String query = "select display_name from sys_user where id=?";
+    String stored = db.queryForObject(query, String.class, user);
+    assertNotEquals("员工", stored);
+    assertNotEquals(stored, db.queryForObject(query, String.class, twin));
+    assertTrue(result(call("GET", USERS_URL + "?keyword=worker", admin, null, 200)).toString().contains("员工"));
+    assertTrue(db.queryForObject("select password_hash from sys_account where user_id=?", String.class, user).startsWith("$2"));
+    call("POST", LOGIN_URL, null, Map.of("username", "worker", "password", "bad-password"), 401);
+    db.update("update sys_user set display_name='invalid' where id=?", user);
+    call("GET", MY_PERMISSIONS_URL, employee, null, 401);
+  }
+
+  @Test
+  @Tag("边界值")
+  @DisplayName("FR-45 只允许离线迁移无签名的历史明文数据")
+  void FR45_explicitLegacyUpgradeRequiresUnsignedPlaintext() throws Exception {
+    grant(url(USER_ROLE_URL, user, role), null);
+    grant(url(ROLE_PERMISSION_URL, role, button), null);
+    var crypto = context.getBean(com.cdwy.permission.infrastructure.integrity.Protection.class);
+    Runnable upgrade = () -> com.cdwy.permission.infrastructure.integrity.LegacyUpgrade.apply(db, crypto);
+    assertThrows(IllegalStateException.class, upgrade::run);
+    db.update("update sys_user set signature=null, display_name='旧员工', phone='13800000011'");
+    db.update("update sys_user_role set signature=null");
+    db.update("update sys_role_permission set signature=null");
+    upgrade.run();
+    assertTrue(db.queryForObject("select display_name from sys_user where id=?", String.class, user).startsWith("v1:"));
+    assertEquals("13800000011", crypto.decrypt(db.queryForObject("select phone from sys_user where id=?", String.class, user)));
+    assertEquals(1, result(call("GET", MY_PERMISSIONS_URL, employee, null, 200)).size());
+    assertEquals(0, result(call("GET", ALERTS, admin, null, 200)).size());
+    assertThrows(IllegalStateException.class, upgrade::run);
+  }
+
+  @Test
+  @Transactional(propagation = Propagation.NOT_SUPPORTED)
+  @Tag("等价类")
+  @DisplayName("FR-45 提交后的签名绑定可正常授权")
+  void FR45_committedAssignmentsRemainTrusted() throws Exception {
+    try {
+      grant(url(USER_ROLE_URL, user, role), null);
+      grant(url(ROLE_PERMISSION_URL, role, button), null);
+      assertEquals(0, result(call("GET", ALERTS, admin, null, 200)).size());
+      assertEquals(1, result(call("GET", MY_PERMISSIONS_URL, employee, null, 200)).size());
+    } finally {
+      TestDatabase.clear(db);
+    }
+  }
+
+  @Test
+  @Tag("异常")
+  @DisplayName("FR-45 篡改失效并列出异常，只有管理员能逐项重签")
+  void FR45_liveIntegrityAndControlledRepair() throws Exception {
+    grant(url(USER_ROLE_URL, user, role), null);
+    grant(url(ROLE_PERMISSION_URL, role, button), null);
+    assertEquals(1, result(call("GET", MY_PERMISSIONS_URL, employee, null, 200)).size());
+    for (String table : List.of("sys_user_role", "sys_role_permission", "sys_user")) {
+      long id = table.equals("sys_user") ? user : db.queryForObject("select id from " + table + " where role_id=?", Long.class, role);
+      if (id == user && table.equals("sys_user")) db.update("update sys_user set job_title='changed' where id=?", id);
+      else db.update("update " + table + " set signature='invalid' where id=?", id);
+      if (table.equals("sys_user")) call("GET", MY_PERMISSIONS_URL, employee, null, 401);
+      else assertEquals(0, result(call("GET", MY_PERMISSIONS_URL, employee, null, 200)).size());
+      assertTrue(result(call("GET", ALERTS, admin, null, 200)).toString().contains(table));
+      String repair = ALERTS + "/" + table + "/" + id + "/resign";
+      if (!table.equals("sys_user")) call("POST", repair, employee, null, 403);
+      call("POST", repair, admin, null, 204);
+      assertEquals(1, result(call("GET", MY_PERMISSIONS_URL, employee, null, 200)).size());
+    }
+  }
+
+  /** 本人允许读取自己的直接授权来源。 */
+  @Test
+  @Tag("等价类")
+  @DisplayName("FR-20 本人允许读取自己的直接授权来源")
+  void FR20_memberReadsOwnOrigins() throws Exception {
+    grant(url(USER_ROLE_URL, user, role), null);
+    grant(url(ROLE_PERMISSION_URL, role, button), null);
+    assertEquals(1, result(call("GET", MY_PERMISSION_ORIGINS_URL, employee, null, 200)).size());
+  }
+
+  /** 职责规则停用后解除限制，重新启用时恢复约束。 */
+  @Test
+  @Tag("边界值")
+  @DisplayName("FR-40 职责规则停用后解除限制，重新启用时恢复约束")
+  void FR40_disabledRuleDoesNotCount() throws Exception {
+    long id = rule("LIMIT", "ROLE");
+    long extra = role("extra");
+    grant(url(USER_ROLE_URL, user, role), null);
+    call("PUT", RULES + "/" + id + "/status", admin, Map.of("enabled", false), 204);
+    grant(url(USER_ROLE_URL, user, extra), null);
+    call("DELETE", url(USER_ROLE_URL, user, extra), admin, null, 204);
+    call("PUT", RULES + "/" + id + "/status", admin, Map.of("enabled", true), 204);
+    grant(url(USER_ROLE_URL, user, extra), "RBAC_CARDINALITY_EXCEEDED");
+  }
+
+  /** 无管理权限的用户不能创建规则。 */
+  @Test
+  @Tag("异常")
+  @DisplayName("FR-40 无管理权限的用户不能创建规则")
+  void FR40_ordinaryUserCannotCreateConstraint() throws Exception {
+    call("POST", RULES, employee, Map.of("kind", "LIMIT", "scope", "ROLE", "members", List.of(), "maximum", 1), 403);
+    assertTrue(result(call("GET", RULES, admin, null, 200)).isEmpty());
+  }
+
+  /** 用户上限按配置角色分别计算。 */
+  @Test
+  @Tag("等价类")
+  @DisplayName("FR-41 用户上限按配置角色分别计算")
+  void FR41_countsSeparateMemberAssignments() throws Exception {
+    long extra = role("extra");
+    rule("LIMIT", "USERS", role);
+    rule("LIMIT", "USERS", extra);
+    grant(url(USER_ROLE_URL, user, role), null);
+    grant(url(USER_ROLE_URL, user, extra), null);
+    assertEquals(2, result(call("GET", USERS_URL + "/" + user + "/roles", admin, null, 200)).size());
+  }
+
+  /** 恰好达到上限时重复赋角色仍仅有一条直接关系。 */
+  @Test
+  @Tag("边界值")
+  @DisplayName("FR-41 恰好达到上限时重复赋角色仍仅有一条直接关系")
+  void FR41_duplicateAtLimitRemainsOneAssignment() throws Exception {
+    rule("LIMIT", "ROLE");
+    grant(url(USER_ROLE_URL, user, role), null);
+    grant(url(USER_ROLE_URL, user, role), null);
+    assertEquals(1, db.queryForObject("select count(*) from sys_user_role where user_id=?", Integer.class, user));
+  }
+
+  /** 互斥规则不限制集合之外的角色。 */
+  @Test
+  @Tag("等价类")
+  @DisplayName("FR-42 互斥规则不限制集合之外的角色")
+  void FR42_unrelatedRolesMayCoexist() throws Exception {
+    long alternative = role("alternative");
+    long unrelated = role("unrelated");
+    rule("SSD", "ROLE", role, alternative);
+    grant(url(USER_ROLE_URL, user, unrelated), null);
+    grant(url(USER_ROLE_URL, user, role), null);
+    assertEquals(2, result(call("GET", USERS_URL + "/" + user + "/roles", admin, null, 200)).size());
+  }
+
+  /** 先授予先决角色后直接授予目标角色。 */
+  @Test
+  @Tag("等价类")
+  @DisplayName("FR-43 先授予先决角色后直接授予目标角色")
+  void FR43_directPrerequisiteAllowsRole() throws Exception {
+    long next = role("next");
+    rule("REQUIRES", "ROLE", role, next);
+    grant(url(USER_ROLE_URL, user, role), null);
+    grant(url(USER_ROLE_URL, user, next), null);
+    assertEquals(2, result(call("GET", USERS_URL + "/" + user + "/roles", admin, null, 200)).size());
+  }
+
+  /** 姓名在库内加密并对授权管理员正确回显。 */
+  @Test
+  @Tag("等价类")
+  @DisplayName("FR-44 姓名在库内加密并对授权管理员正确回显")
+  void FR44_protectsNameAndReadsItBack() throws Exception {
+    String clearName = "普通测试员工";
+    long id = create(USERS_URL, Map.of("username", "new-worker", "displayName", clearName, "password", PASSWORD));
+    assertTrue(db.queryForObject("select display_name from sys_user where id=?", String.class, id).startsWith("v1:"));
+    assertEquals(clearName, result(call("GET", USERS_URL + "/" + id, admin, null, 200)).get("displayName").asString());
+  }
+
+  /** 即使签名匹配，无法解密的人员密文也不能登录。 */
+  @Test
+  @Tag("异常")
+  @DisplayName("FR-44 即使签名匹配，无法解密的人员密文也不能登录")
+  void FR44_corruptCiphertextRejectedWithValidSignature() throws Exception {
+    com.cdwy.permission.entity.user.UserAccount row = users.findById(user).orElseThrow();
+    Object[] fields = row.signedFields();
+    fields[4] = com.cdwy.permission.infrastructure.integrity.EncryptedText.BROKEN;
+    com.cdwy.permission.infrastructure.integrity.Protection protection = context.getBean(com.cdwy.permission.infrastructure.integrity.Protection.class);
+    db.update("update sys_user set display_name=?, signature=? where id=?", "v1:broken", protection.sign(fields), user);
+    context.getBean(jakarta.persistence.EntityManager.class).clear();
+    call("POST", LOGIN_URL, null, Map.of("username", "worker", "password", PASSWORD), 401);
+  }
+
 }

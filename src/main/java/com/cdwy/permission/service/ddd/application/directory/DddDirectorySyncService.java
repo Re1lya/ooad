@@ -31,6 +31,7 @@ import com.cdwy.permission.service.port.error.InvalidDataException;
 @RequiredArgsConstructor
 @ConditionalOnProperty(name = "app.backend-strategy", havingValue = "ddd")
 public class DddDirectorySyncService implements DirectorySyncUseCase {
+  private final com.cdwy.permission.service.port.rbac.DutyUseCase duties;
   private static final Logger log = LoggerFactory.getLogger(DddDirectorySyncService.class);
 
   private final EmployeeSheetReader reader;
@@ -60,6 +61,7 @@ public class DddDirectorySyncService implements DirectorySyncUseCase {
   @Override
   @Transactional
   public DirectoryData.Summary commit(byte[] workbook, DirectoryData.Rule rule, String digest) {
+    duties.lock();
     DirectoryData.Sheet sheet = reader.read(workbook);
     String expected = DirectoryData.digest(sheet, rule);
     DirectoryData.requireConfirmed(expected, digest);
@@ -101,6 +103,7 @@ public class DddDirectorySyncService implements DirectorySyncUseCase {
           grants.stream()
               .map(g -> new Link(byUsername.get(g.username()).getId(), g.roleId()))
               .toList());
+      duties.validate();
       log.info("员工信息同步完成：{}", directory.summary(digest, true));
     }
     return directory.summary(digest, write);

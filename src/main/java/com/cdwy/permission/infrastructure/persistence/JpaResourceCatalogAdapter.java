@@ -3,6 +3,7 @@ package com.cdwy.permission.infrastructure.persistence;
 import cn.edu.xmu.clonefactory.util.CloneFactory;
 import com.cdwy.permission.entity.resource.ApiResource;
 import com.cdwy.permission.repository.resource.ApiResourceRepository;
+import com.cdwy.permission.repository.rbac.PermissionApiRepository;
 import com.cdwy.permission.service.ddd.domain.model.ProtectedResource;
 import com.cdwy.permission.service.ddd.domain.repository.ResourceCatalog;
 import com.cdwy.permission.service.port.error.ConflictException;
@@ -16,7 +17,21 @@ import org.springframework.stereotype.Repository;
 @RequiredArgsConstructor
 public class JpaResourceCatalogAdapter implements ResourceCatalog {
   private final ApiResourceRepository data;
+  private final PermissionApiRepository bindings;
   private final com.cdwy.permission.repository.system.BusinessSystemRepository systems;
+
+  /** 在数据库按应用和标识取得接口候选。 */
+  @Override
+  public List<ProtectedResource> forAuthorityCheck(Long systemId, String identifier) {
+    return data.findForAuthorityCheck(systemId, identifier).stream().map(this::model).toList();
+  }
+
+  /** 从绑定直接读取指定应用的资源，避免按权限逐个查询。 */
+  @Override
+  public List<ProtectedResource> boundTo(Long systemId, java.util.Collection<Long> permissionIds) {
+    if (permissionIds.isEmpty()) return List.of();
+    return bindings.findBoundResources(systemId, permissionIds).stream().map(this::model).toList();
+  }
 
   /** 按主键读取并拷贝为领域对象，不加锁；不存在时返回空 Optional。 */
   public Optional<ProtectedResource> find(Long id) {

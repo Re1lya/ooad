@@ -1,7 +1,6 @@
 <template>
   <header class="page-head">
     <div class="page-head__lead">
-      <span class="seal">{{ sealText }}</span>
       <div>
         <h1 class="page-head__title t-title">{{ title }}</h1>
         <p v-if="subtitle" class="page-head__sub">{{ subtitle }}</p>
@@ -14,10 +13,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
-
-const props = defineProps<{ title: string; subtitle?: string; seal?: string }>();
-const sealText = computed(() => props.seal || props.title.slice(0, 1));
+defineProps<{ title: string; subtitle?: string; seal?: string }>();
 </script>
 
 <style scoped>
@@ -39,13 +35,13 @@ const sealText = computed(() => props.seal || props.title.slice(0, 1));
 
 .page-head__title {
   margin: 0;
-  font-size: 24px;
+  font-size: 32px;
   line-height: 1.3;
 }
 
 .page-head__sub {
   margin: 2px 0 0;
-  font-size: 12.5px;
+  font-size: 14px;
   color: var(--ink-soft);
 }
 </style>

@@ -18,6 +18,7 @@ import lombok.Setter;
 @CopyTo({Account.class, UserResult.class})
 @CopyFrom({Account.class, CreateUserCommand.class})
 @Entity
+@EntityListeners(com.cdwy.permission.infrastructure.integrity.SignatureListener.class)
 @Table(name = "sys_user")
 @SecondaryTable(
     name = "sys_account",
@@ -25,7 +26,20 @@ import lombok.Setter;
     uniqueConstraints = @UniqueConstraint(name = "uk_account_username", columnNames = "username"))
 @Getter
 @Setter
-public class UserAccount {
+public class UserAccount implements com.cdwy.permission.infrastructure.integrity.SignedRow {
+  @Column(length = 64)
+  @lombok.Setter
+  private String signature;
+  @Transient
+  @lombok.Setter
+  private boolean trusted = true;
+
+  public Object[] signedFields() {
+    return new Object[] {"sys_user", id, username, passwordHash, displayName, phone,
+        enabled, administrator, credentialVersion, personType, expiresAt, getDepartmentId(),
+        companyName, jobTitle, sourceDepartment};
+  }
+
   /** 主键由数据库生成：不提供 setter，从领域对象拷回实体时也不覆盖。 */
   @Id
   @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -41,7 +55,8 @@ public class UserAccount {
   @Column(table = "sys_account", nullable = false, length = 255)
   private String passwordHash;
 
-  @Column(nullable = false, length = 128)
+  @Convert(converter = com.cdwy.permission.infrastructure.integrity.EncryptedText.class)
+  @Column(nullable = false, length = 768)
   private String displayName;
 
   /** 启用状态：停用后不能登录，已签发的令牌失效，也不计入有效权限。 */
@@ -76,30 +91,23 @@ public class UserAccount {
 
   /** 账号在 {@code now} 时是否可用：已启用且未过有效期；登录、令牌校验和有效权限计算都以此为准。 */
   public boolean usable(java.time.Instant now) {
-    return enabled && (expiresAt == null || expiresAt.isAfter(now));
+    return trusted && enabled && (expiresAt == null || expiresAt.isAfter(now));
   }
 
   /** 导入表中的原始来源字段，普通编辑不隐式覆盖。 */
-  @lombok.Getter
-  @lombok.Setter
   @Column(length = 128)
   private String companyName;
 
   /** 导入表中的原始来源字段，普通编辑不隐式覆盖。 */
-  @lombok.Getter
-  @lombok.Setter
   @Column(length = 128)
   private String jobTitle;
 
   /** 导入表中的原始来源字段，普通编辑不隐式覆盖。 */
-  @lombok.Getter
-  @lombok.Setter
-  @Column(length = 32)
+  @Convert(converter = com.cdwy.permission.infrastructure.integrity.EncryptedText.class)
+  @Column(length = 256)
   private String phone;
 
   /** 导入表中的原始来源字段，普通编辑不隐式覆盖。 */
-  @lombok.Getter
-  @lombok.Setter
   @Column(length = 128)
   private String sourceDepartment;
 }

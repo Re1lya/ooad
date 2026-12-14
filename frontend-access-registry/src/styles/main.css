@@ -1,36 +1,31 @@
-/* ============================================================
-   印鉴台账 · 设计系统
-   宣纸底、墨字、朱砂授权、细横线台账表格、宋体题字、等宽编号
-   ============================================================ */
-
 :root {
   /* 色 */
-  --paper: #f6f2e9;
-  --paper-raised: #fcfaf4;
-  --paper-sunken: #efe9db;
-  --ink: #211d16;
-  --ink-soft: #6e6759;
-  --ink-faint: #a39a87;
-  --line: #dcd4c3;
-  --line-strong: #c4baa4;
-  --cinnabar: #be3a26;
-  --cinnabar-deep: #9c2d1c;
-  --cinnabar-wash: #f3ddd5;
-  --pine: #3f5a4c;
-  --pine-wash: #dfe7e0;
-  --amber: #a06a1c;
-  --amber-wash: #f0e4c9;
+  --paper: #f6f8fa;
+  --paper-raised: #ffffff;
+  --paper-sunken: #edf2f6;
+  --ink: #152132;
+  --ink-soft: #475569;
+  --ink-faint: #64748b;
+  --line: #e2e8f0;
+  --line-strong: #cbd5e1;
+  --cinnabar: #0f766e;
+  --cinnabar-deep: #115e59;
+  --cinnabar-wash: #ccfbf1;
+  --pine: #0f766e;
+  --pine-wash: #ccfbf1;
+  --amber: #b45309;
+  --amber-wash: #fef3c7;
 
   /* 字 */
-  --font-title: 'Noto Serif SC', 'Songti SC', 'SimSun', serif;
+  --font-title: 'Bahnschrift', 'Microsoft YaHei UI', 'PingFang SC', sans-serif;
   --font-body:
     -apple-system, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
   --font-mono: 'JetBrains Mono', 'SFMono-Regular', Consolas, 'Courier New', monospace;
 
   /* 版 */
-  --rail-w: 232px;
+  --rail-w: 226px;
   --head-h: 60px;
-  --radius: 3px;
+  --radius: 8px;
   --shadow-pop: 0 10px 30px rgba(33, 29, 22, 0.16), 0 2px 6px rgba(33, 29, 22, 0.1);
 }
 
@@ -50,10 +45,8 @@ body {
   color: var(--ink);
   font-family: var(--font-body);
   font-size: 14px;
+  font-variant-numeric: tabular-nums;
   line-height: 1.6;
-  /* 宣纸上的细纹 */
-  background-image: radial-gradient(rgba(33, 29, 22, 0.024) 1px, transparent 1px);
-  background-size: 22px 22px;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -89,32 +82,6 @@ body {
 
 /* ---------- 印章 ---------- */
 /* 朱砂方印：页题旁的名章 */
-.seal {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  flex: none;
-  background: var(--cinnabar);
-  color: #fdf7ef;
-  font-family: var(--font-title);
-  font-size: 19px;
-  font-weight: 700;
-  border-radius: 6px;
-  box-shadow: inset 0 0 0 2px rgba(253, 247, 239, 0.35);
-  transform: rotate(-2deg);
-  user-select: none;
-}
-
-.seal--sm {
-  width: 26px;
-  height: 26px;
-  font-size: 13px;
-  border-radius: 4px;
-}
-
-/* 状态印：小圆点 + 文字 */
 .stamp {
   display: inline-flex;
   align-items: center;
@@ -618,3 +585,27 @@ body {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+
+/* 控制台共用工作区、筛选条和状态。 */
+:root { --indigo: #3730a3; --indigo-wash: #e0e7ff; --danger: #be123c; --danger-wash: #ffe4e6; }
+.panel { min-width: 0; overflow-x: auto; }
+.ledger th { background: #f8fafc; white-space: nowrap; }
+.ledger td { padding-top: 13px; padding-bottom: 13px; }
+.stamp, .chip { border-radius: 6px; }
+.stamp--on, .chip--pine, .status-ok { color: #0f766e; background: #ccfbf1; }
+.stamp--hot, .status-inherited { color: #3730a3; background: #e0e7ff; }
+.status-warn { color: #b45309; background: #fef3c7; }
+.status-off, .btn--danger-ghost, .notice--err { color: #be123c; }
+.status-off, .btn--danger-ghost:hover, .notice--err { background: #ffe4e6; }
+.app-scope { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+.scope-option { font: inherit; padding: 6px 12px; background: white; border: 1px solid var(--line); border-radius: 6px; color: var(--ink-soft); cursor: pointer; }
+.scope-option:hover { border-color: #0f766e; }
+.scope-option[aria-pressed='true'] { background: #ccfbf1; border-color: #99f6e4; color: #115e59; font-weight: 650; }
+.split-workspace { display: grid; grid-template-columns: minmax(255px, 0.95fr) minmax(0, 1.5fr); gap: 16px; align-items: start; }
+.detail-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.detail-item { border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; min-width: 0; }
+.detail-item .mono { overflow-wrap: anywhere; }
+.tech-codes { margin-top: 4px; }
+button:focus-visible, a:focus-visible, [tabindex]:focus-visible { outline: 2px solid #14b8a6; outline-offset: 2px; }
+@media (max-width: 900px) { .split-workspace { grid-template-columns: minmax(0, 1fr); } }

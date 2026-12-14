@@ -29,7 +29,7 @@ test('FR-13 FR-38 NFR-11 侧栏菜单与写操作按钮随本人在 rbac 应用�
     assert.match(page.url(), /#\/users/, '登录后进入第一个有权限的页面');
     await page.locator('.ledger tbody tr').first().waitFor();
     assert.equal(await page.getByRole('button', { name: '登记用户' }).count(), 0, '没有“维护用户”时不显示登记');
-    assert.equal(await page.getByRole('button', { name: '改', exact: true }).count(), 0, '没有“维护用户”时不显示修改');
+    assert.equal(await page.getByRole('button', { name: '编辑', exact: true }).count(), 0, '没有“维护用户”时不显示修改');
 
     // 直接输入没有权限的地址：回到第一个有权限的页面
     await page.goto(s.ui + '#/roles');
@@ -46,14 +46,14 @@ test('FR-13 FR-38 NFR-11 侧栏菜单与写操作按钮随本人在 rbac 应用�
     await page.getByRole('button', { name: '退出登录' }).click();
     await s.login(page, user.username, password);
     await page.getByRole('button', { name: '登记用户' }).waitFor();
-    assert.ok((await page.getByRole('button', { name: '改', exact: true }).count()) > 0, '有“维护用户”后可以修改');
+    assert.ok((await page.getByRole('button', { name: '编辑', exact: true }).count()) > 0, '有“维护用户”后可以修改');
     // 自己那一行没有停用与注销
     const self = s.row(page, user.username);
-    await page.getByPlaceholder('搜账号或姓名…').fill(user.username);
-    await page.getByRole('button', { name: '查', exact: true }).click();
+    await page.getByPlaceholder('搜登录账号…').fill(user.username);
+    await page.getByRole('button', { name: '搜索', exact: true }).click();
     await page.settle();
     assert.equal(await self.getByRole('switch').count(), 0, '不能停用自己');
-    assert.equal(await self.getByRole('button', { name: '销' }).count(), 0, '不能注销自己');
+    assert.equal(await self.getByRole('button', { name: '删除' }).count(), 0, '不能注销自己');
     await s.shot(page, 'registry-console-limited');
     assert.deepEqual(errors, []);
   } finally {
@@ -72,25 +72,63 @@ test('FR-38 内置应用、内置管理员角色、内置菜单按钮与管理�
     const app = s.row(page, '权限管理系统');
     await app.getByText('内置', { exact: true }).waitFor();
     assert.equal(await app.getByRole('switch').count(), 0, '内置应用不能停用');
-    assert.equal(await app.getByRole('button', { name: '销' }).count(), 0, '内置应用不能注销');
+    assert.equal(await app.getByRole('button', { name: '删除' }).count(), 0, '内置应用不能注销');
 
     await s.nav(page, '角色');
-    const adminRole = s.row(page, 'rbac-admin');
+    const adminRole = s.row(page, '权限管理员');
     await adminRole.getByText('内置', { exact: true }).waitFor();
     assert.equal(await adminRole.getByRole('switch').count(), 0, '内置管理员角色不能停用');
 
     await s.nav(page, '前端权限');
-    const menu = page.locator('.perm-row', { hasText: 'rbac.overview' });
-    await menu.getByText('内置', { exact: true }).waitFor();
-    assert.equal(await menu.getByRole('switch').count(), 0, '内置菜单不能停用');
-    const button = page.locator('.perm-row', { hasText: 'rbac.users.write' });
-    assert.equal(await button.getByRole('button', { name: '下设' }).count(), 0, '按钮下不能再挂权限');
+    const menu = page.getByRole('button', { name: /^工作台/ });
+    await menu.click();
+    const detail = page.getByRole('region', { name: 'API 权限映射' });
+    await detail.getByText('内置', { exact: true }).waitFor();
+    assert.equal(await detail.getByRole('button', { name: '停用', exact: true }).count(), 0, '内置菜单不能停用');
+    await page.getByRole('button', { name: /^维护用户/ }).click();
+    assert.equal(await detail.getByRole('button', { name: '新建下级权限' }).count(), 0, '按钮下不能再挂权限');
 
     await s.nav(page, 'API 资源');
     const resource = s.row(page, '/api/system-info');
     await resource.getByText('内置', { exact: true }).waitFor();
-    assert.equal(await resource.getByRole('button', { name: '销' }).count(), 0, '内置管理接口不能注销');
+    assert.equal(await resource.getByRole('button', { name: '删除' }).count(), 0, '内置管理接口不能注销');
     await s.shot(page, 'registry-built-in');
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+  }
+});
+
+// 测试类型：权限边界
+test('FR-38 仅读授权工作台的账号可以核对角色与应用覆盖', { skip: s.skip }, async () => {
+  const admin = await s.token();
+  const permissions = await s.consolePermissions(admin);
+  const tag = s.suffix();
+  const app = await s.api(admin, '/api/systems', 'POST', { code: 'hint-' + tag, name: '只读身份应用' + tag });
+  const admission = await s.api(admin, '/api/roles', 'POST', { code: 'admission-' + tag, name: '只读准入身份' + tag, description: app.name + '准入' });
+  const role = await s.api(admin, '/api/roles', 'POST', { code: 'grant-reader-' + tag, name: '授权查看员' + tag });
+  const user = await s.api(admin, '/api/users', 'POST', {
+    username: 'gr-' + tag, displayName: '授权查看员' + tag, password: 'ReadOnly-2026!Demo', personType: 'EMPLOYEE',
+  });
+  await s.api(admin, `/api/roles/${role.id}/permissions/${permissions['rbac.grants'].id}`, 'PUT');
+  await s.api(admin, `/api/users/${user.id}/roles/${role.id}`, 'PUT');
+  const browser = await s.launch();
+  try {
+    const { page, traffic, errors } = await s.open(browser);
+    const failures = [];
+    page.on('response', response => { if (response.status() >= 400) failures.push(response.status()); });
+    await s.login(page, user.username, 'ReadOnly-2026!Demo');
+    assert.deepEqual(await s.navItems(page), ['用户授权']);
+    await page.locator('.user-item', { hasText: user.username }).click();
+    await page.getByText('1 项有效权限', { exact: false }).waitFor();
+    const assigned = page.locator('.role-card--on', { hasText: role.name });
+    assert.ok(await assigned.isDisabled(), '查看授权的账号不能修改分配');
+    assert.ok(traffic.requests.some(request => request.menu === 'grants' && request.url.endsWith('/permission-origins')));
+    await page.getByRole('group', { name: '应用视角' }).getByRole('button', { name: app.name, exact: true }).click();
+    await page.settle();
+    assert.equal(await page.locator('.role-card', { hasText: admission.name }).count(), 1, '无继承目录权限时仍按说明显示基础身份');
+    assert.equal(traffic.requests.filter(request => request.url.endsWith('/api/role-hierarchy')).length, 0);
+    assert.deepEqual(failures, []);
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SignatureListener.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">nified-permission-system</a> &gt; <a href="index.source.html" class="el_package">com.cdwy.permission.infrastructure.integrity</a> &gt; <span class="el_source">SignatureListener.java</span></div><h1>SignatureListener.java</h1><pre class="source lang-java linenums">package com.cdwy.permission.infrastructure.integrity;
+
+import jakarta.persistence.*;
+import com.cdwy.permission.service.port.error.ConflictException;
+import java.security.MessageDigest;
+import static java.nio.charset.StandardCharsets.UTF_8;
+
+/** IDENTITY 返回后签名；禁止普通编辑自动覆盖异常。 */
+@org.springframework.stereotype.Component
+@lombok.RequiredArgsConstructor
+<span class="fc" id="L11">@lombok.extern.slf4j.Slf4j</span>
+public class SignatureListener {
+  private final Protection crypto;
+
+  /** 读取时拒绝无法解密的字段，再对有效的业务值进行常量时间验签。 */
+  @PostLoad
+  public void verify(SignedRow row) {
+<span class="fc" id="L18">    Object[] fields = row.signedFields();</span>
+<span class="fc bfc" id="L19" title="All 2 branches covered.">    boolean readable = !java.util.Arrays.asList(fields).contains(EncryptedText.BROKEN);</span>
+<span class="pc bpc" id="L20" title="1 of 6 branches missed.">    row.setTrusted(readable &amp;&amp; row.getSignature() != null &amp;&amp; MessageDigest.isEqual(</span>
+<span class="fc" id="L21">        crypto.sign(fields).getBytes(UTF_8), row.getSignature().getBytes(UTF_8)));</span>
+<span class="fc bfc" id="L22" title="All 2 branches covered.">    if (!row.getTrusted()) log.warn(&quot;完整性异常：{} #{}&quot;, row.getClass().getSimpleName(), row.getId());</span>
+<span class="fc" id="L23">  }</span>
+
+  @PostPersist
+  @PreUpdate
+  public void sign(SignedRow row) {
+<span class="pc bpc" id="L28" title="2 of 4 branches missed.">    if (!row.getTrusted() || java.util.Arrays.asList(row.signedFields()).contains(EncryptedText.BROKEN))</span>
+<span class="nc" id="L29">      throw new ConflictException(&quot;INTEGRITY_INVALID&quot;, &quot;请先核实并恢复异常记录&quot;);</span>
+<span class="fc" id="L30">    row.setSignature(crypto.sign(row.signedFields()));</span>
+<span class="fc" id="L31">  }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

@@ -8,6 +8,9 @@ import java.util.*;
  * 读出的角色是副本，修改后须调用 {@link #save} 才会写回。
  */
 public interface RoleCatalog {
+  /** 批量读取指定角色（含停用角色），供领域计算继承可达性。 */
+  List<AccessRole> findAll(Collection<Long> ids);
+
   /** 按标识读取角色（含已停用），不加锁；不存在时返回空 Optional，由应用服务抛 {@code ROLE_NOT_FOUND}。 */
   Optional<AccessRole> find(Long id);
 

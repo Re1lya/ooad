@@ -35,6 +35,7 @@ import com.cdwy.permission.service.port.error.InvalidDataException;
     matchIfMissing = true)
 @RequiredArgsConstructor
 public class DirectorySyncService implements DirectorySyncUseCase {
+  private final com.cdwy.permission.service.port.rbac.DutyUseCase duties;
   private static final Logger log = LoggerFactory.getLogger(DirectorySyncService.class);
 
   /** 新人员的密码散列占位值：不是 BCrypt 格式，任何密码都无法匹配。 */
@@ -67,6 +68,7 @@ public class DirectorySyncService implements DirectorySyncUseCase {
   @Override
   @Transactional
   public DirectoryData.Summary commit(byte[] workbook, DirectoryData.Rule rule, String digest) {
+    duties.lock();
     DirectoryData.Sheet sheet = reader.read(workbook);
     String expected = DirectoryData.digest(sheet, rule);
     DirectoryData.requireConfirmed(expected, digest);
@@ -157,7 +159,10 @@ public class DirectorySyncService implements DirectorySyncUseCase {
       if (user.getId() == null || !holders.get(role.getId()).contains(user.getId()))
         grants.add(new UserRole(user, role));
     }
-    if (write) userRoles.saveAll(grants);
+    if (write) {
+      userRoles.saveAll(grants);
+      duties.validate();
+    }
 
     long companies = rows.stream().map(DirectoryData.Row::company).distinct().count();
     if (write)

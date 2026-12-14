@@ -24,21 +24,45 @@ public class JpaAssignmentAdapter implements AssignmentRepository {
   private final PermissionRepository permissions;
   private final ApiResourceRepository resources;
 
+  /** 根据角色集合与应用标识查询授权关系。 */
+  @Override
+  public List<Link> rolePermissionsFor(Collection<Long> roleIds, Long systemId) {
+    if (roleIds.isEmpty()) return List.of();
+    return roles.findAllByRole_IdInAndPermission_System_IdOrderById(roleIds, systemId).stream().filter(e -> e.getTrusted())
+        .map(e -> new Link(e.getRole().getId(), e.getPermission().getId())).toList();
+  }
+
+  /** 批量查询候选 API 资源的权限绑定。 */
+  @Override
+  public List<Link> bindingsFor(Collection<Long> resourceIds) {
+    if (resourceIds.isEmpty()) return List.of();
+    return apis.findAllByResource_IdIn(resourceIds).stream()
+        .map(e -> new Link(e.getPermission().getId(), e.getResource().getId())).toList();
+  }
+
+  /** 按上级角色集合查询一层继承关系。 */
+  @Override
+  public List<Link> hierarchyFrom(Collection<Long> seniorRoleIds) {
+    if (seniorRoleIds.isEmpty()) return List.of();
+    return graph.findAllBySeniorRole_IdInOrderById(seniorRoleIds).stream()
+        .map(e -> new Link(e.getSeniorRole().getId(), e.getInheritedRole().getId())).toList();
+  }
+
   /** 全部用户到角色关系快照。 */
   public List<Link> userRoles() {
-    return users.findAll(org.springframework.data.domain.Sort.by("id")).stream()
+    return users.findAll(org.springframework.data.domain.Sort.by("id")).stream().filter(e -> e.getTrusted())
         .map(e -> new Link(e.getUser().getId(), e.getRole().getId()))
         .toList();
   }
 
   /** 单个用户的直接角色，按用户索引查询。 */
   public List<Long> rolesOf(Long userId) {
-    return users.findAllByUser_Id(userId).stream().map(e -> e.getRole().getId()).toList();
+    return users.findAllByUser_Id(userId).stream().filter(e -> e.getTrusted()).map(e -> e.getRole().getId()).toList();
   }
 
   /** 全部角色到权限关系快照。 */
   public List<Link> rolePermissions() {
-    return roles.findAll(org.springframework.data.domain.Sort.by("id")).stream()
+    return roles.findAll(org.springframework.data.domain.Sort.by("id")).stream().filter(e -> e.getTrusted())
         .map(e -> new Link(e.getRole().getId(), e.getPermission().getId()))
         .toList();
   }

@@ -12,6 +12,7 @@ public class Account {
   private String username;
   private String passwordHash;
   private String displayName;
+  private boolean trusted = true;
   private boolean enabled = true;
   private boolean administrator;
   private long credentialVersion;
@@ -27,7 +28,7 @@ public class Account {
 
   /** 凭证与业务授权每次根据账号当前状态判断。 */
   public boolean usable(java.time.Instant now) {
-    return enabled && (expiresAt == null || expiresAt.isAfter(now));
+    return trusted && enabled && (expiresAt == null || expiresAt.isAfter(now));
   }
 
   /** 人员身份与有效期由对象维护，管理员不能被改为限期账号。 */

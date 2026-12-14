@@ -1,5 +1,6 @@
 package com.cdwy.permission.service.ddd.application.identity;
 
+import com.cdwy.permission.service.auth.ConsoleCatalog;
 import com.cdwy.permission.service.ddd.domain.model.*;
 import com.cdwy.permission.service.ddd.domain.repository.*;
 import com.cdwy.permission.service.ddd.domain.repository.AssignmentRepository.Link;
@@ -65,23 +66,19 @@ public class DddApplicationIdentityService implements ApplicationIdentityUseCase
           account.getDisplayName(),
           account.getUsername());
 
-    AuthorizationSnapshot snapshot = snapshot();
-    List<Long> assigned = assignments.rolesOf(userId);
-    List<String> roleCodes =
-        snapshot.effectiveRoles(assigned).stream().map(AccessRole::getCode).toList();
-    List<PermissionData.View> granted = snapshot.grantedIn(app.getId(), assigned);
-    Set<Long> grantedIds = new HashSet<>();
+    RoleContext context = roleContext(userId);
+    AuthorizationSnapshot snapshot = snapshot(app, context);
+    List<String> roleCodes = snapshot.effectiveRoles(context.assigned()).stream()
+        .map(AccessRole::getCode)
+        .filter(code -> ConsoleCatalog.isSystem(systemCode) || !ConsoleCatalog.isAdminRole(code))
+        .toList();
+    List<PermissionData.View> granted = snapshot.grantedIn(app.getId(), context.assigned());
     Set<String> codes = new LinkedHashSet<>();
-    for (PermissionData.View view : granted) {
-      grantedIds.add(view.id());
-      codes.add(view.code());
+    granted.forEach(view -> codes.add(view.code()));
+    List<Long> grantedIds = granted.stream().map(PermissionData.View::id).toList();
+    for (ProtectedResource resource : resources.boundTo(app.getId(), grantedIds)) {
+      resource.authorityCode().ifPresent(codes::add);
     }
-    List<Link> bindings = assignments.bindings();
-    for (ProtectedResource resource : resources.all())
-      if (resource.getSystemId().equals(app.getId())
-          && bindings.stream()
-              .anyMatch(b -> b.right().equals(resource.getId()) && grantedIds.contains(b.left())))
-        resource.authorityCode().ifPresent(codes::add);
     log.info(
         "接入应用 {} 查询身份：用户 {} 角色 {} 个、权限码 {} 个",
         systemCode,
@@ -114,34 +111,31 @@ public class DddApplicationIdentityService implements ApplicationIdentityUseCase
   public boolean permitted(Long userId, String systemCode, String permission) {
     ManagedSystem app = system(systemCode);
     Account account = account(userId);
-    return usable(app, account)
-        && snapshot().grantedIn(app.getId(), assignments.rolesOf(userId)).stream()
-            .anyMatch(view -> view.code().equals(permission));
+    return usable(app, account) && granted(app, roleContext(userId)).stream()
+        .anyMatch(view -> view.code().equals(permission));
   }
 
-  /** 资源由 operationId 定位，是否可调用交给 {@link ProtectedResource#callableBy}。 */
+  /** 加载应用内候选接口，交由领域规则判断共享标识和有效授权。 */
   @Override
   public IdentityData.ApiCheck apiPermission(Long userId, String systemCode, String operationId) {
     ManagedSystem app = system(systemCode);
-    ProtectedResource resource =
-        resources.all().stream()
-            .filter(r -> r.getSystemId().equals(app.getId()))
-            .filter(r -> operationId.equals(r.getOperationId()))
-            .findFirst()
-            .orElseThrow(
-                () -> new ResourceNotFoundException("API_OPERATION_NOT_FOUND", "没有找到对应的 API 操作"));
+    List<ProtectedResource> candidates = ProtectedResource.authorityCandidates(
+        operationId, resources.forAuthorityCheck(app.getId(), operationId));
+    if (candidates.isEmpty())
+      throw new ResourceNotFoundException("API_OPERATION_NOT_FOUND", "没有找到对应的 API 操作");
     Account account = account(userId);
     if (!usable(app, account)) return new IdentityData.ApiCheck(operationId, false);
-    Set<Long> granted = new HashSet<>();
-    snapshot()
-        .grantedIn(app.getId(), assignments.rolesOf(userId))
-        .forEach(view -> granted.add(view.id()));
-    List<Long> bound =
-        assignments.bindings().stream()
-            .filter(b -> b.right().equals(resource.getId()))
-            .map(Link::left)
-            .toList();
-    return new IdentityData.ApiCheck(operationId, resource.callableBy(granted, bound));
+    Set<Long> grantedIds = new HashSet<>();
+    granted(app, roleContext(userId)).forEach(view -> grantedIds.add(view.id()));
+    if (grantedIds.isEmpty()) return new IdentityData.ApiCheck(operationId, false);
+    List<Long> resourceIds = candidates.stream().map(ProtectedResource::getId).toList();
+    Map<Long, List<Long>> boundByResource = new HashMap<>();
+    for (Link link : assignments.bindingsFor(resourceIds)) {
+      boundByResource.computeIfAbsent(link.right(), key -> new ArrayList<>()).add(link.left());
+    }
+    boolean allowed = candidates.stream().anyMatch(resource -> resource.callableBy(
+        grantedIds, boundByResource.getOrDefault(resource.getId(), List.of())));
+    return new IdentityData.ApiCheck(operationId, allowed);
   }
 
   /** 一层部门经端口分页读取，再批量判断是否有子部门。 */
@@ -194,27 +188,62 @@ public class DddApplicationIdentityService implements ApplicationIdentityUseCase
             .toList());
   }
 
-  /** 角色、权限、应用与关联的当前快照；角色权限不写进 JWT。 */
-  private AuthorizationSnapshot snapshot() {
+  /** 按当前用户的角色和应用读取权限，保留权限树祖先以校验启用状态。 */
+  private AuthorizationSnapshot snapshot(ManagedSystem app, RoleContext context) {
+    List<Long> roleIds = context.roles().stream().map(AccessRole::getId).toList();
     return new AuthorizationSnapshot(
-        roles.all(),
-        permissions.all(),
-        systems.all(),
-        assignments.hierarchy(),
-        assignments.rolePermissions());
+        context.roles(),
+        roleIds.isEmpty() ? List.of() : permissions.forSystem(app.getId()),
+        List.of(app),
+        context.edges(),
+        assignments.rolePermissionsFor(roleIds, app.getId()));
   }
+
+  /** 从本次请求的领域快照计算当前应用的有效权限。 */
+  private List<PermissionData.View> granted(ManagedSystem app, RoleContext context) {
+    return snapshot(app, context).grantedIn(app.getId(), context.assigned());
+  }
+
+  /** 从直接角色出发按层批量加载继承边；停用角色不会扩大下一层加载范围。 */
+  private RoleContext roleContext(Long userId) {
+    List<Long> assigned = assignments.rolesOf(userId);
+    List<AccessRole> loaded = new ArrayList<>();
+    List<Link> edges = new ArrayList<>();
+    Set<Long> visited = new HashSet<>();
+    List<Long> frontier = assigned;
+    while (!frontier.isEmpty()) {
+      List<Long> pending = frontier.stream().filter(visited::add).toList();
+      if (pending.isEmpty()) break;
+      List<AccessRole> batch = roles.findAll(pending);
+      loaded.addAll(batch);
+      List<Long> enabled = batch.stream().filter(AccessRole::getEnabled).map(AccessRole::getId).toList();
+      List<Link> outgoing = assignments.hierarchyFrom(enabled);
+      edges.addAll(outgoing);
+      frontier = outgoing.stream().map(Link::right).toList();
+    }
+    return new RoleContext(assigned, loaded, edges);
+  }
+
+  /** 持久化端口为本次请求加载的角色子图。 */
+  private record RoleContext(List<Long> assigned, List<AccessRole> roles, List<Link> edges) {}
 
   /** 应用启用且账号可用（启用、未过期）时，用户在该应用内才有任何角色与权限。 */
   private boolean usable(ManagedSystem app, Account account) {
     return app.getEnabled() && account.usable(credentials.now());
   }
 
-  /** 应用存在 → 管理员直接放行，否则须在本应用内至少拥有一项有效权限 → 查询。 */
+  /** 以当前有效的控制台管理员角色或本应用授权判定审计查询资格。 */
   @Override
-  public AuditData.Page auditLogs(
-      Long userId, boolean administrator, String systemCode, AuditData.Query query) {
-    system(systemCode);
-    if (!administrator && current(userId, systemCode).permissions().isEmpty())
+  public AuditData.Page auditLogs(Long userId, String systemCode, AuditData.Query query) {
+    ManagedSystem app = system(systemCode);
+    Account account = account(userId);
+    if (!account.usable(credentials.now()))
+      throw new ForbiddenException("当前用户在该应用内没有任何有效权限，不能查看审计日志");
+    RoleContext context = roleContext(userId);
+    AuthorizationSnapshot snapshot = snapshot(app, context);
+    boolean administrator = snapshot.effectiveRoles(context.assigned()).stream()
+        .map(AccessRole::getCode).anyMatch(ConsoleCatalog::isAdminRole);
+    if (!administrator && (!app.getEnabled() || snapshot.grantedIn(app.getId(), context.assigned()).isEmpty()))
       throw new ForbiddenException("当前用户在该应用内没有任何有效权限，不能查看审计日志");
     return audit.query(systemCode, query);
   }
@@ -233,9 +262,7 @@ public class DddApplicationIdentityService implements ApplicationIdentityUseCase
   }
 
   private ManagedSystem system(String code) {
-    return systems.all().stream()
-        .filter(app -> app.getCode().equals(code))
-        .findFirst()
+    return systems.findByCode(code)
         .orElseThrow(() -> new ResourceNotFoundException("SYSTEM_NOT_FOUND", "接入应用不存在"));
   }
 

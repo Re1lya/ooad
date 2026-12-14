@@ -25,6 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
     matchIfMissing = true)
 @Transactional(readOnly = true)
 public class PermissionService implements PermissionUseCase {
+  private final com.cdwy.permission.service.port.rbac.DutyUseCase duties;
   /** 返回事务脚本实现标识。 */
   @Override
   public String strategy() {
@@ -125,10 +126,13 @@ public class PermissionService implements PermissionUseCase {
    */
   @Transactional
   public PermissionData.View status(Long id, boolean active) {
+    duties.lock();
     Permission p = require(id);
     if (!active) protectBuiltIn(p);
     p.setActive(active);
-    return view(p);
+    var result = view(p);
+    duties.validate();
+    return result;
   }
 
   /**

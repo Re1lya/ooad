@@ -18,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 @ConditionalOnProperty(name = "app.backend-strategy", havingValue = "ddd")
 public class DddPermissionService implements PermissionUseCase {
+  private final com.cdwy.permission.service.port.rbac.DutyUseCase duties;
   /** 返回实际装载模式。 */
   @Override
   public String strategy() {
@@ -102,9 +103,12 @@ public class DddPermissionService implements PermissionUseCase {
   /** 停用权限保留来源信息。 */
   @Transactional
   public PermissionData.View status(Long id, boolean active) {
+    duties.lock();
     FrontendPermission n = require(id);
     n.changeStatus(active, ConsoleCatalog.isEntry(n.getCode()));
-    return view(permissions.save(n));
+    var result = view(permissions.save(n));
+    duties.validate();
+    return result;
   }
 
   /** 先解除子节点、角色授权与 API 绑定。 */
