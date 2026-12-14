@@ -10,7 +10,7 @@ link:01-requirements.adoc[需求规格] · link:03-detailed-design.adoc[详细�
 
 == 本轮实测（2026-12-14）
 
-主工程在隔离 MySQL 8.4.8、MongoDB 7 和 Redis 7 上执行 `verify`，515 项通过。响应式模块使用隔离 MySQL 通过 23 项。浏览器通过真实 HTTP 请求访问各自的隔离 H2 实例，结构化和 DDD 每条路线均通过原控制台 12 项、权限台账 15 项。两套 Vue 的生产构建均已通过。
+主工程在隔离 MySQL 8.4.8、MongoDB 7 和 Redis 7 上执行 `verify`，517 项通过。响应式模块使用隔离 MySQL 通过 23 项。浏览器通过真实 HTTP 请求访问各自的隔离 H2 实例，结构化和 DDD 每条路线均通过原控制台 12 项、权限台账 15 项。两套 Vue 的生产构建均已通过。
 
 主工程 line 为 3,580 / 3,787（94.53%），branch 为 1,244 / 1,424（87.36%）。为记录 `-DforkCount=0` 的执行数据，将 JaCoCo agent 挂载到 Maven JVM，退出后再生成并归档 link:evidence/jacoco/index.html[覆盖率报告]。
 
@@ -31,7 +31,7 @@ link:01-requirements.adoc[需求规格] · link:03-detailed-design.adoc[详细�
 |`ConsoleRequirementTests` / `DddConsoleRequirementTests` |结构化 + DDD |82
 |`DirectorySyncTests` / `DddDirectorySyncTests` |结构化 + DDD |24
 |`DualDesignBoundaryTests` |通用 |7
-|`ErrorCodeContractTests` / `DddErrorCodeContractTests` |结构化 + DDD |42
+|`ErrorCodeContractTests` / `DddErrorCodeContractTests` |结构化 + DDD |44
 |`FirstReviewWorkflowTests` / `DddFullWorkflowTests` |结构化 + DDD |49
 |`IdentityHttpTest` |响应式满血模型 |21
 |`LayerLoggingTests` |通用 |5
@@ -313,6 +313,7 @@ link:01-requirements.adoc[需求规格] · link:03-detailed-design.adoc[详细�
 `ConsoleRbacTests.FR38_personalEndpointsAndFailClosed`：FR-38 个人接口只要求登录；没有登记访问规则的接口一律拒绝；控制台管理员也不能绕过 +
 `DirectorySyncTests.FR38_syncRequiresDirectorySyncGrant`：FR-38 员工信息同步须拥有“同步员工信息”按钮的授权 +
 `ErrorCodeContractTests.FR38_builtInConsoleObjectsCannotBeDisabledOrDeleted`：FR-38 停用或删除内置应用、内置管理员角色、内置菜单按钮与管理接口都返回 CONSOLE_BUILT_IN，重新启用仍然允许 +
+`ErrorCodeContractTests.FR38_builtInPermissionStructureCannotChange`：FR-38 内置菜单改路径、改类型、改父级都返回 CONSOLE_BUILT_IN，只改名与非内置权限改路径仍然允许 +
 `frontend-access-registry/tests/console.test.cjs`：FR-13 FR-38 NFR-11 侧栏菜单与写操作按钮随本人在 rbac 应用中的授权显示，请求带当前菜单 +
 `frontend-access-registry/tests/console.test.cjs`：FR-38 内置应用、内置管理员角色、内置菜单按钮与管理接口只显示“内置”，不提供停用和注销 +
 `frontend-access-registry/tests/console.test.cjs`：FR-38 仅读授权工作台的账号可以核对角色与应用覆盖 +
@@ -411,7 +412,7 @@ link:01-requirements.adoc[需求规格] · link:03-detailed-design.adoc[详细�
 |`BINDING_SYSTEM_MISMATCH` |400 |`ErrorCodeContractTests.FR12_bindingAcrossSystems`
 |`BUTTON_PARENT_REQUIRED` |400 |`ErrorCodeContractTests.FR08_permissionTreeCodes`
 |`BUTTON_PATH_NOT_ALLOWED` |400 |`ErrorCodeContractTests.FR08_permissionTreeCodes`
-|`CONSOLE_BUILT_IN` |409 |`ConsoleRequirementTests.FR09_renameOrDeleteMissingAndBuiltInResource`、`ErrorCodeContractTests.FR38_builtInConsoleObjectsCannotBeDisabledOrDeleted`
+|`CONSOLE_BUILT_IN` |409 |`ConsoleRequirementTests.FR09_renameOrDeleteMissingAndBuiltInResource`、`ErrorCodeContractTests.FR38_builtInConsoleObjectsCannotBeDisabledOrDeleted`、`ErrorCodeContractTests.FR38_builtInPermissionStructureCannotChange`
 |`DATA_CONFLICT` |409 |`DddErrorCodeContractTests.NFR03_adapterTranslatesUniqueViolation`、`ErrorCodeContractTests.NFR03_uniqueViolationFallsBackToDataConflict`
 |`DEPARTMENT_CODE_EXISTS` |409 |`ErrorCodeContractTests.FR05_departmentCodes`
 |`DEPARTMENT_CODE_INVALID` |400 |`DddErrorCodeContractTests.FR26_domainObjectsGuardFormats`
