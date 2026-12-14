@@ -26,13 +26,13 @@
             <td class="num muted">{{ fmtTime(a.at) }}</td>
             <td><span class="chip">{{ applicationName(a.systemCode) }}</span><TechnicalCodes :values="[a.systemCode]" /></td>
             <td>
-              <b>{{ a.actor.name }}</b>
-              <span v-if="a.actor.deleted" class="faint small">（已注销）</span>
-              <div class="faint small">{{ a.actor.roles.join('、') || '—' }}</div>
+              <b>{{ a.actor?.name ?? '系统' }}</b>
+              <span v-if="a.actor?.deleted" class="faint small">（已注销）</span>
+              <div class="faint small">{{ a.actor?.roles.join('、') || '—' }}</div>
             </td>
             <td><span class="chip" :title="a.type">{{ auditTypeText(a.type) }}</span></td>
             <td class="muted small">{{ objectTypeText(a.objectType) }}</td>
-            <td class="small">{{ a.target }}</td>
+            <td class="small">{{ a.target ?? '—' }}</td>
             <td style="text-align: right">
               <button class="btn btn--ghost btn--sm" @click="detail = a">查看详情</button>
             </td>
@@ -47,7 +47,7 @@
       <template v-if="detail">
         <div class="detail-meta small muted mb16">
           <span class="chip">{{ applicationName(detail.systemCode) }}</span>
-          {{ fmtTime(detail.at) }} · {{ detail.actor.name }} · {{ auditTypeText(detail.type) }} · {{ detail.target }}
+          {{ fmtTime(detail.at) }} · {{ detail.actor?.name ?? '系统' }} · {{ auditTypeText(detail.type) }} · {{ detail.target ?? '—' }}
         </div>
         <div class="diff-grid">
           <div>

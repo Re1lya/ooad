@@ -70,6 +70,25 @@ public class FrontendPermission {
       throw new com.cdwy.permission.service.port.error.ConflictException("PERMISSION_IN_USE", "仍有子节点、角色授权或 API 绑定");
   }
 
+  /**
+   * 内置菜单与按钮的结构（类型、菜单地址、上级）不可改，只许改名；与原值相同的提交照常放行。
+   * 改掉路径或类型会让前端路由与菜单对不上，全体（含管理员）会被锁在控制台外，抛 {@code CONSOLE_BUILT_IN}（409）。
+   *
+   * @param builtIn 是否为控制台的内置菜单或按钮，由应用服务按内置目录判断
+   * @param type 提交的类型
+   * @param path 提交的菜单地址，空白视为未填
+   * @param parent 提交的上级标识
+   */
+  public void assertBuiltInStructureUnchanged(boolean builtIn, String type, String path, Long parent) {
+    if (!builtIn) return;
+    String normalized = path == null || path.isBlank() ? null : path;
+    if (!java.util.Objects.equals(kind, type)
+        || !java.util.Objects.equals(menuPath, normalized)
+        || !java.util.Objects.equals(parentId, parent))
+      throw new com.cdwy.permission.service.port.error.ConflictException(
+          "CONSOLE_BUILT_IN", "权限管理系统的内置菜单与按钮只能改名，类型、父级与菜单路径不能修改");
+  }
+
   private static void assertNotBuiltIn(boolean builtIn) {
     if (builtIn)
       throw new com.cdwy.permission.service.port.error.ConflictException("CONSOLE_BUILT_IN", "权限管理系统的内置菜单与按钮不能停用或删除");

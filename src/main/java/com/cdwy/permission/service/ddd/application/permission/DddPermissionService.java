@@ -86,10 +86,12 @@ public class DddPermissionService implements PermissionUseCase {
     return view(permissions.save(n));
   }
 
-  /** 修改父级时重新检查整条路径。 */
+  /** 修改父级时重新检查整条路径；内置菜单与按钮只许改名，改类型、父级或菜单路径抛 {@code CONSOLE_BUILT_IN}。 */
   @Transactional
   public PermissionData.View update(Long id, PermissionData.Update input) {
     FrontendPermission n = require(id);
+    n.assertBuiltInStructureUnchanged(
+        ConsoleCatalog.isEntry(n.getCode()), input.type(), input.menuPath(), input.parentId());
     n.edit(
         input.name(),
         input.type(),

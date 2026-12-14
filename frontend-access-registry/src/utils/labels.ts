@@ -22,8 +22,8 @@ const AUDIT_TYPES: Record<string, string> = {
   score_changed: '成绩变更',
 };
 
-export function auditTypeText(type: string): string {
-  return AUDIT_TYPES[type.toLowerCase()] ?? type;
+export function auditTypeText(type: string | null): string {
+  return type ? AUDIT_TYPES[type.toLowerCase()] ?? type : '—';
 }
 
 /** 审计对象类型。 */
@@ -40,8 +40,8 @@ const OBJECT_TYPES: Record<string, string> = {
   oral_record: '答辩记录',
 };
 
-export function objectTypeText(type: string): string {
-  return OBJECT_TYPES[type.toLowerCase()] ?? type;
+export function objectTypeText(type: string | null): string {
+  return type ? OBJECT_TYPES[type.toLowerCase()] ?? type : '—';
 }
 
 /** 后端十一组业务模块，对应 /api/system-info 的 modules。 */

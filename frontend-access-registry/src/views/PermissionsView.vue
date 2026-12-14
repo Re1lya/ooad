@@ -68,14 +68,14 @@
         </div>
         <div class="field">
           <label>类型</label>
-          <select v-model="editor.type" class="select">
+          <select v-model="editor.type" class="select" :disabled="editor.builtIn">
             <option value="MENU">菜单</option>
             <option value="BUTTON">按钮</option>
           </select>
         </div>
         <div class="field">
           <label>父级权限</label>
-          <select v-model="editor.parentId" class="select">
+          <select v-model="editor.parentId" class="select" :disabled="editor.builtIn">
             <option :value="null">无（顶层）</option>
             <option v-for="p in flatPerms.filter((x) => x.id !== editor.id && x.type === 'MENU' && x.systemId === editor.systemId)" :key="p.id" :value="p.id">
               {{ '　'.repeat(p.depth) }}{{ p.name }}
@@ -85,7 +85,8 @@
       </div>
       <div class="field">
         <label>菜单路径</label>
-        <input v-model.trim="editor.menuPath" class="input mono" placeholder="如 /courses（按钮可留空）" />
+        <input v-model.trim="editor.menuPath" class="input mono" :disabled="editor.builtIn" placeholder="如 /courses（按钮可留空）" />
+        <p v-if="editor.builtIn" class="faint small">内置菜单与按钮只能改名：类型、父级与菜单路径不可修改，否则所有人都会进不了控制台。</p>
       </div>
       <template #foot>
         <button class="btn" @click="editor.open = false">取消</button>
@@ -123,7 +124,7 @@ const keyword = ref('');
 const loading = ref(false);
 const busy = ref(false);
 let loadVersion = 0;
-const editor = reactive({ open: false, id: 0, systemId: 0, code: '', name: '', type: 'MENU', menuPath: '', parentId: null as number | null });
+const editor = reactive({ open: false, id: 0, systemId: 0, code: '', name: '', type: 'MENU', menuPath: '', parentId: null as number | null, builtIn: false });
 const flatPerms = computed(() => flatten(tree.value));
 const selected = computed(() => flatPerms.value.find(p => p.id === selectedId.value));
 const bound = computed(() => mapped.value[selectedId.value] ?? []);
@@ -161,11 +162,11 @@ async function reload(): Promise<void> {
 }
 
 function openCreate(parent: PermissionView | null): void {
-  Object.assign(editor, { open: true, id: 0, systemId: parent?.systemId ?? (systemId.value || systems.value[0]?.id || 0), code: '', name: '', type: parent ? 'BUTTON' : 'MENU', menuPath: '', parentId: parent?.id ?? null });
+  Object.assign(editor, { open: true, id: 0, systemId: parent?.systemId ?? (systemId.value || systems.value[0]?.id || 0), code: '', name: '', type: parent ? 'BUTTON' : 'MENU', menuPath: '', parentId: parent?.id ?? null, builtIn: false });
 }
 
 function openEdit(p: PermissionView): void {
-  Object.assign(editor, { open: true, id: p.id, systemId: p.systemId, code: p.code, name: p.name, type: p.type, menuPath: p.menuPath ?? '', parentId: p.parentId });
+  Object.assign(editor, { open: true, id: p.id, systemId: p.systemId, code: p.code, name: p.name, type: p.type, menuPath: p.menuPath ?? '', parentId: p.parentId, builtIn: isBuiltInPermission(systemCodeFor(p.systemId), p.code) });
 }
 
 async function save(): Promise<void> {

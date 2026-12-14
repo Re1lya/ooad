@@ -177,11 +177,13 @@ export interface AuditEntry {
   id: number;
   systemCode: string;
   at: string;
-  actor: AuditActor;
+  // 系统操作或接入应用未报操作人时为 null，界面显示“系统”。
+  actor: AuditActor | null;
   type: string;
-  objectType: string;
-  objectId: string;
-  target: string;
+  // 接入应用写入审计时可选，未报时为 null。
+  objectType: string | null;
+  objectId: string | null;
+  target: string | null;
   before: Record<string, unknown> | null;
   after: Record<string, unknown> | null;
   termId: string | null;

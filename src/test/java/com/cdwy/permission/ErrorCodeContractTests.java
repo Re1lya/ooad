@@ -446,6 +446,57 @@ class ErrorCodeContractTests {
     call(HttpMethod.PUT, RESOURCE_STATUS_URL, admin, Map.of("active", false), 200, sameRoute);
   }
 
+  /** FR-38：内置菜单与按钮只许改名，改类型、菜单路径或父级会让全体用户进不了控制台，必须拒绝。 */
+  @Test
+  @Tag("异常")
+  @DisplayName("FR-38 内置菜单改路径、改类型、改父级都返回 CONSOLE_BUILT_IN，只改名与非内置权限改路径仍然允许")
+  void FR38_builtInPermissionStructureCannotChange() throws Exception {
+    long usersMenu = id("select id from sys_permission where code = 'rbac.users'");
+    // 改菜单路径
+    expectError(
+        HttpMethod.PUT,
+        PERMISSION_URL,
+        admin,
+        Map.of("name", "用户管理", "type", "MENU", "menuPath", "/people"),
+        409,
+        "CONSOLE_BUILT_IN",
+        usersMenu);
+    // 改类型（菜单改按钮）
+    expectError(
+        HttpMethod.PUT,
+        PERMISSION_URL,
+        admin,
+        Map.of("name", "用户管理", "type", "BUTTON", "parentId", usersMenu),
+        409,
+        "CONSOLE_BUILT_IN",
+        usersMenu);
+    // 改父级
+    expectError(
+        HttpMethod.PUT,
+        PERMISSION_URL,
+        admin,
+        Map.of("name", "用户管理", "type", "MENU", "menuPath", "/users", "parentId", menu),
+        409,
+        "CONSOLE_BUILT_IN",
+        usersMenu);
+    // 只改名（结构与原值相同）照常放行
+    call(
+        HttpMethod.PUT,
+        PERMISSION_URL,
+        admin,
+        Map.of("name", "用户管理（改名）", "type", "MENU", "menuPath", "/users"),
+        200,
+        usersMenu);
+    // 非内置权限改路径不受影响
+    call(
+        HttpMethod.PUT,
+        PERMISSION_URL,
+        admin,
+        Map.of("name", "课程", "type", "MENU", "menuPath", "/courses-new"),
+        200,
+        menu);
+  }
+
   /** FR-31：接入应用登录时，令牌目标 systems 必须包含当前应用，且每个目标都已登记。 */
   @Test
   @Tag("异常")

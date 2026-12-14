@@ -109,11 +109,13 @@ public class PermissionService implements PermissionUseCase {
 
   /**
    * 修改名称、类型、菜单地址与上级，编码、所属应用和生效状态不变；不存在抛 {@code PERMISSION_NOT_FOUND}，
-   * 结构规则见 {@code apply}。已有角色授权和 API 绑定保留；改动在事务提交时由脏检查写回，不写审计日志。
+   * 结构规则见 {@code apply}。内置菜单与按钮只许改名：改类型、菜单地址或上级抛 {@code CONSOLE_BUILT_IN}（409），
+   * 否则前端路由与菜单路径对不上，全体（含管理员）会被锁在控制台外。已有角色授权和 API 绑定保留；改动在事务提交时由脏检查写回，不写审计日志。
    */
   @Transactional
   public PermissionData.View update(Long id, PermissionData.Update input) {
     Permission p = require(id);
+    protectBuiltInStructure(p, input);
     apply(
         p, input.name(), PermissionType.valueOf(input.type()), input.menuPath(), input.parentId());
     return view(p);
@@ -229,6 +231,18 @@ public class PermissionService implements PermissionUseCase {
         (systemId == null
             ? permissions.findAll(org.springframework.data.domain.Sort.by("id"))
             : permissions.findAllBySystem_IdOrderById(systemId)));
+  }
+
+  /** 内置菜单与按钮的结构（类型、菜单地址、上级）不可改，只许改名；与原值相同的提交照常放行。 */
+  private static void protectBuiltInStructure(Permission p, PermissionData.Update input) {
+    if (!ConsoleCatalog.isEntry(p.getCode())) return;
+    String path = input.menuPath() == null || input.menuPath().isBlank() ? null : input.menuPath();
+    Long parentId = p.getParent() == null ? null : p.getParent().getId();
+    if (!p.getType().name().equals(input.type())
+        || !Objects.equals(p.getMenuPath(), path)
+        || !Objects.equals(parentId, input.parentId()))
+      throw new ConflictException(
+          "CONSOLE_BUILT_IN", "权限管理系统的内置菜单与按钮只能改名，类型、父级与菜单路径不能修改");
   }
 
   /** 控制台的内置菜单与按钮：停用或删除后所有人（包括管理员）都用不了对应页面，可能连恢复它的页面也打不开，抛 {@code CONSOLE_BUILT_IN}（409）。 */
