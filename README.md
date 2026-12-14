@@ -7,17 +7,56 @@
 
 > GitHub 页面展示的是项目说明和静态截图，不会启动 Spring Boot，也不能直接操作系统。要使用真正的前端，请先按“启动系统”运行后端，再打开下面的访问地址。
 
-## 第三次检查（2026-12-14）
+## 第三次检查（2026-12-14）与近期改造重点
 
-[第三轮交付索引](docs/third-review/README.adoc)包含需求、数据库、详细设计、测试追踪和部署说明。第三轮在结构化与 DDD 两条 MVC 路线上共享 RBAC2 职责约束，并增加 WebFlux + R2DBC 只读服务、AES-GCM 字段加密、HMAC-SHA256 完整性校验、MongoDB 请求日志和 Redis 读缓存。
+[第三轮交付索引](docs/third-review/README.adoc)包含需求、数据库、详细设计、测试追踪、升级迁移和部署说明。本轮重点完成了以下后端技术升级与前端控制台整合改造：
+
+### 1. 第三轮核心技术特性（结构化 & DDD 双实现同步落地）
+
+| 检查要求 | 本轮实现 |
+|---|---|
+| **RBAC2 职责约束（开闭原则）** | 抽取统一约束策略接口，在结构化与 DDD 两条 MVC 路线上共享实现 **基数（Cardinality）**、**互斥（Mutex）** 与 **共现/先决（Prerequisite）** 三种约束；新增约束类型只需扩展策略实现，无需修改调用方主流程。 |
+| **密码加密、敏感字段加解密与防篡改签名** | 用户密码采用 **BCrypt**；用户姓名、电话号码采用 **AES-GCM** 加解密；用户信息、用户-角色关系、角色-权限关系使用 **HMAC-SHA256** 签名防篡改，并在校验异常时提供可控检测与修复入口。 |
+| **MongoDB 审计日志** | 接入 **Spring Data MongoDB** 实现操作与请求日志落库及分页检索，记录菜单维度（`X-Client-Menu`）与接入应用审计事件。 |
+| **Redis 读缓存** | 通过 `ReadCacheAspect` + `ReadSnapshot` 接入 **Spring Cache / Redis**，对高频身份与权限查询（`/auth/me`、`/auth/permissions/*`、`/auth/api-permissions/*`、`/auth/departments`、`menu`）提供读缓存，基于 SQL 版本摘要保证变更即失效。 |
+| **WebFlux + R2DBC 响应式高频接口** | 在独立模块 `reactive-identity-service` 中基于 **Spring WebFlux + Spring Data R2DBC**（满血模型 `RichApplication` / `RichRoleGraph` / `RichAccount`）实现高频只读鉴权与身份查询接口。 |
+| **完整测试与文档体系** | 补充正常空间/异常空间等价类与边界值用例、结构化/DDD/满血/函数式设计对比文档、Docker Swarm 第三轮部署编排（[deploy/stack.yml](deploy/stack.yml)）。 |
+
+### 2. 前端控制台重构与用户工作台整合
+
+- **全新企业级界面风格**：基于 `frontend-access-registry`（Vue 3 + TypeScript + Vite）重构视觉体系，采用深岩灰侧栏 + 翠青主色、清晰表格排版与响应式布局。
+- **「用户」中心三合一整合**：移除左侧栏中冗余的「用户授权」和「权限来源」独立菜单，将其与人员档案统一整合到「用户」页：
+  - 点击任意人员的 **账号** 或 **姓名**，弹出宽版详情弹窗，默认展示 **详细信息**（工号、姓名、状态、身份类型、所属部门、分公司/单位、来源部门、岗位、电话号码、有效期至、已分配角色及编辑/重置密码快捷入口）。
+  - 弹窗内可直接切换至 **用户授权** 页签，支持按应用视角筛选角色、勾选暂存变更（标注 `已分配` / `待授予` / `待收回` / `未分配`），并通过 **确认授权 / 重置** 按钮批量提交生效。
+  - 弹窗内可直接切换至 **权限来源** 页签，按应用筛选并展开该用户的有效权限列表及每条直接/继承授权链。
+- **全库批量启停**：在「用户」页顶部新增 **全部启用 / 全部停用** 按钮，对接后端新增的全局批量接口 `PUT /api/users/status`（`UserService` 与 `DddUserService` 双实现同步支持，已在 `ConsoleCatalog` 登记接口权限），在单事务内批量更新全库所有非管理员、非本人账号状态并递增凭证版本。
 
 | 本轮本地验收 | 结果 |
 | --- | --- |
 | 主工程（Java 21 / Spring Boot 4.0.8） | 509 项通过，0 失败、0 跳过 |
-| 响应式服务 | 23 项通过，0 失败、0 跳过 |
+| 响应式服务（WebFlux + R2DBC） | 23 项通过，0 失败、0 跳过 |
 | 两套 Vue 前端 E2E | 结构化与 DDD 各 26 项通过，共 52 项 |
 | 主工程 JaCoCo | 行覆盖率 94.53%（3,580 / 3,787），分支覆盖率 87.36%（1,244 / 1,424），见[本轮报告](docs/third-review/evidence/jacoco/index.html) |
 | Swarm | Compose 配置和本地打包输入已校验，第三轮远端切换见[部署说明](docs/third-review/05-deployment.adoc) |
+
+## 前端界面展示
+
+以下截图均来自最新版 Vue 前端控制台（`frontend-access-registry`）：
+
+### 总览工作台
+![总览工作台](docs/screenshots/overview.png)
+
+### 用户管理列表（含全库「全部启用 / 全部停用」与可点击人员详情）
+![用户管理列表](docs/screenshots/users-list.png)
+
+### 人员详细信息弹窗（整合档案、岗位、部门与角色）
+![人员详细信息弹窗](docs/screenshots/users-detail-modal.png)
+
+### 用户授权弹窗（暂存勾选与「确认授权」按钮）
+![用户授权弹窗](docs/screenshots/users-grants-modal.png)
+
+### 权限来源弹窗（直接与继承授权链溯源）
+![权限来源弹窗](docs/screenshots/users-effective-modal.png)
 
 ## 第二次检查（2026-11-24 至 11-26）
 
@@ -71,9 +110,9 @@
 
 服务器上的部署：http://120.46.213.158:8080/ 进入权限台账，http://120.46.213.158:8080/ui/index.html 是原管理控制台（见[部署说明](docs/second-review/05-deployment.adoc)）。
 
-下面的图片只用于说明视觉布局，不能替代运行中的页面：
+下面的图片只用于说明视觉布局，不能替代运行中的页面（更多最新页面见上方「前端界面展示」）：
 
-![部署环境中权限台账的总览页（结构化路线）](docs/design/phase-two/access-registry-overview.png)
+![部署环境中权限台账的总览页（结构化路线）](docs/screenshots/overview.png)
 
 如果你在 GitHub 上只看到这张图，说明你当前停留在 README 页面；这不是前端没有更新。启动服务后访问上面的 `127.0.0.1` 地址，才会进入可登录、可点击、会调用 API 的页面。
 
