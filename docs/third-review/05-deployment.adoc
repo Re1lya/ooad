@@ -5,6 +5,33 @@ Cdwy 小组
 
 link:README.adoc[第三轮材料] · link:02-database-design.adoc[数据存储] · link:upgrade.adoc[增量升级]
 
+== 部署结果（2026-12-15）
+
+权限系统与课程系统都已部署到小组的 5 节点 Swarm，公网联调检查 50/50 通过，见 link:evidence/deployment/README.md[部署证据]。
+
+[cols="1,2,5",options="header"]
+|===
+|系统 |地址 |版本与位置
+|权限系统 |http://120.46.213.158:8080/ |`cdwy/rbac-backend`、`cdwy/rbac-frontend`、`cdwy/rbac-reactive`，标签 `94985a0`（与之后的提交只差部署配置）；Mongo 8.0、Redis 7.4 用老师 SWR 仓库的公开镜像；五个服务都在 CDWY3；设计路线 structured
+|课程系统 |http://124.70.102.248/ |后端为老师 12-14 重新发布的 `course-mgt-backend:0.0.1`（摘要 `sha256:982dfd6a…`），前端按老师仓库 `71b0f07` 编译；新增 Redis；都在 CDWY4
+|===
+
+升级过程按 link:upgrade.adoc[升级说明] 执行：
+
+. 停止权限系统后端写入，备份两个库。
+. 执行 link:migrate-third-review.sql[增量 DDL]，再用一次性容器执行离线回填 `--upgrade-reviewed-legacy-data`（用时 9 秒）。
+. 核对结果：人员 10001、账号 10001、用户角色 10004、角色权限 39，与升级前相同；三张表没有缺签名的记录；姓名和 10000 个电话都已加密。
+. 启动新版后，完整性检查 0 条异常。课程库由课程后端的 Flyway 自动迁移到 V14。
+
+与仓库最初配置不同的地方，已改进 `deploy/`：
+
+* 数据库主机用服务名 `lab_mysql`：`lab5_mysql` 在 `javaee-proxy` 上也注册了别名 `mysql`，别名已解析到它。
+* 两个 Redis 都加 `--protected-mode no`：SWR 的 `redis-stack-server` 镜像默认开启保护模式，会拒绝其他容器连接。
+* WebFlux 的数据库地址只写主机名 `lab_mysql`（`RBAC_REACTIVE_DB_ADDRESS`）：R2DBC 会把 `lab_mysql:3306` 整个当成主机名。
+* Mongo 缓存限制为 0.25 GB、容器 384M；权限系统后端上限 768M、堆取 60%。部署后 CDWY3 约剩 500 MB 内存。
+
+回退：旧镜像仍在节点上（权限系统 `39ba5ec`，课程后端 `sha256:88a476df…`、前端 `24a4d7d-rbac8080`），两个栈的配置备份为 `.env.bak-20261215`、`stack.yml.bak-20261215`，升级前的数据库备份在 CDWY2 的 `/root/ooad-backup/20261215/`。回退权限系统要同时恢复数据库，因为旧版不能读取加密后的姓名和电话。
+
 == 服务、网络与数据
 
 `deploy/stack.yml` 定义 `rbac-frontend`、`rbac-backend`、`rbac-reactive`、`rbac-mongo`、`rbac-redis`。Nginx 暴露 `RBAC_HTTP_PORT`（默认 8080）；MVC、WebFlux 与既有 MySQL 通过外部 overlay 网络 `javaee-proxy` 通信。Mongo 与 Redis 接入内部加密 overlay `rbac-data`，由同时接入两张网的 MVC 访问。Mongo 数据使用 `rbac_mongo` 卷，MVC 文件日志使用 `rbac_logs`；Redis 是可重建读缓存，关闭持久化。MySQL 由既有环境提供，切换前安排备份和升级。默认数据卷由所在节点管理，调度迁移前应检查节点标签与卷数据。
@@ -56,4 +83,4 @@ docker stack deploy --resolve-image never -c deploy/stack.yml cdwy
 . 打开两个前端入口，分别试登录、角色继承、职责约束、权限来源与运营日志。在隔离环境停用 Redis 后重复读取同一查询，检查业务结果和回退。在停用 Mongo 的隔离环境检查日志查询反馈与正常管理操作。
 . 记录镜像标签、数据库迁移版本、时间、通过的路线与失败项。需要回退时按旧程序与数据的兼容性决定恢复数据和旧镜像的顺序。
 
-本轮证据覆盖隔离数据库测试、两套前端构建、Compose 配置解析、Shell 语法及 JAR 与镜像构建上下文校验。远端 Swarm 的网络、Secret、调度、镜像可用性与流量切换留待现场验收。
+本地证据覆盖隔离数据库测试、两套前端构建、Compose 配置解析、Shell 语法及 JAR 与镜像构建上下文校验；远端部署的结果见第 1 节。

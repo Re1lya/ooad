@@ -1,0 +1,30 @@
+$ docker stack services cdwy
+ID             NAME                 MODE         REPLICAS   IMAGE                                                                            PORTS
+24a6bbknguag   cdwy_rbac-backend    replicated   1/1        cdwy/rbac-backend:94985a0                                                        
+jfrem1e6fpvv   cdwy_rbac-frontend   replicated   1/1        cdwy/rbac-frontend:94985a0                                                       
+o3ss31igkazo   cdwy_rbac-mongo      replicated   1/1        swr.cn-north-4.myhuaweicloud.com/oomall-javaee/mongo:latest                      
+wgo4uysqhgbt   cdwy_rbac-reactive   replicated   1/1        cdwy/rbac-reactive:94985a0                                                       
+vebolb73ac53   cdwy_rbac-redis      replicated   1/1        swr.cn-north-4.myhuaweicloud.com/oomall-javaee/redis/redis-stack-server:latest   
+
+$ docker stack services course-project
+ID             NAME                                 MODE         REPLICAS   IMAGE                                                                            PORTS
+kc0iol1smjvq   course-project_course-mgt-backend    replicated   1/1        swr.cn-north-4.myhuaweicloud.com/oomall-javaee/course-mgt-backend:0.0.1          
+1lzd1mbktz2k   course-project_course-mgt-frontend   replicated   1/1        course-mgt-frontend:71b0f07                                                      *:80->80/tcp
+y118ikfqz8c0   course-project_course-mgt-redis      replicated   1/1        swr.cn-north-4.myhuaweicloud.com/oomall-javaee/redis/redis-stack-server:latest   
+u94s43dt1s4u   course-project_prometheus            replicated   1/1        swr.cn-north-4.myhuaweicloud.com/oomall-javaee/prom/prometheus:latest            *:9090->9090/tcp
+
+$ docker stack ps cdwy --filter desired-state=running --format "table {{.Name}}\t{{.Image}}\t{{.Node}}\t{{.CurrentState}}"
+NAME                   IMAGE                                                                            NODE            CURRENT STATE
+cdwy_rbac-backend.1    cdwy/rbac-backend:94985a0                                                        hcss-ecs-a955   Running about a minute ago
+cdwy_rbac-frontend.1   cdwy/rbac-frontend:94985a0                                                       hcss-ecs-a955   Running 9 minutes ago
+cdwy_rbac-mongo.1      swr.cn-north-4.myhuaweicloud.com/oomall-javaee/mongo:latest                      hcss-ecs-a955   Running 10 minutes ago
+cdwy_rbac-reactive.1   cdwy/rbac-reactive:94985a0                                                       hcss-ecs-a955   Running 7 minutes ago
+cdwy_rbac-redis.1      swr.cn-north-4.myhuaweicloud.com/oomall-javaee/redis/redis-stack-server:latest   hcss-ecs-a955   Running 7 minutes ago
+
+$ docker stack ps course-project --filter desired-state=running --format "table {{.Name}}\t{{.Image}}\t{{.Node}}\t{{.CurrentState}}"
+NAME                                   IMAGE                                                                            NODE            CURRENT STATE
+course-project_course-mgt-backend.1    swr.cn-north-4.myhuaweicloud.com/oomall-javaee/course-mgt-backend:0.0.1          hcss-ecs-1488   Running 5 minutes ago
+course-project_course-mgt-frontend.1   course-mgt-frontend:71b0f07                                                      hcss-ecs-1488   Running 5 minutes ago
+course-project_course-mgt-redis.1      swr.cn-north-4.myhuaweicloud.com/oomall-javaee/redis/redis-stack-server:latest   hcss-ecs-1488   Running 5 minutes ago
+course-project_prometheus.1            swr.cn-north-4.myhuaweicloud.com/oomall-javaee/prom/prometheus:latest            hcss-ecs-1488   Running 2 weeks ago
+

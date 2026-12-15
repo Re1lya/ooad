@@ -1,0 +1,30 @@
+$ cdwy3: docker ps（健康状态）与 docker stats（内存）
+cdwy_rbac-backend Up 2 minutes (healthy)
+cdwy_rbac-reactive Up 7 minutes (healthy)
+cdwy_rbac-redis Up 7 minutes (healthy)
+cdwy_rbac-frontend Up 10 minutes (healthy)
+cdwy_rbac-mongo Up 10 minutes (healthy)
+cdwy_rbac-backend 517.7MiB / 768MiB
+cdwy_rbac-reactive 190.5MiB / 384MiB
+cdwy_rbac-redis 7.957MiB / 1.758GiB
+cdwy_rbac-frontend 5.012MiB / 64MiB
+cdwy_rbac-mongo 219.2MiB / 384MiB
+              total        used        free      shared  buff/cache   available
+Mem:           1800        1119         176           8         504         517
+
+$ cdwy4: docker ps（健康状态）与 docker stats（内存）
+course-project_course-mgt-frontend Up 6 minutes (healthy)
+course-project_course-mgt-redis Up 6 minutes (healthy)
+course-project_course-mgt-backend Up 6 minutes (healthy)
+course-project_prometheus Up 2 weeks
+course-project_course-mgt-frontend 5.391MiB / 256MiB
+course-project_course-mgt-redis 7.898MiB / 256MiB
+course-project_course-mgt-backend 477.9MiB / 768MiB
+course-project_prometheus 44.27MiB / 512MiB
+              total        used        free      shared  buff/cache   available
+Mem:           1800         871         104           9         823         757
+
+$ curl http://120.46.213.158:8080/healthz
+ok
+$ curl http://124.70.102.248/healthz
+ok
