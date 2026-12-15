@@ -44,6 +44,11 @@ services:
       LOGGING_LEVEL_CN_EDU_XMU_PROJECTMGT_INFRASTRUCTURE: ${BACKEND_LOG_LEVEL_INFRASTRUCTURE:-DEBUG}
       LOGGING_LEVEL_CN_EDU_XMU_PROJECTMGT_SERVICE_DDD_APPLICATION_AUTH: ${BACKEND_LOG_LEVEL_LOGIN:-INFO}
       LOGGING_LEVEL_CN_EDU_XMU_PROJECTMGT_SERVICE_STRUCTURED_AUTH: ${BACKEND_LOG_LEVEL_LOGIN:-INFO}
+      # 老师 12-12 起的课程后端用 Redis 做缓存和口试预约锁
+      REDIS_HOST: ${REDIS_HOST:-course-mgt-redis}
+      REDIS_PORT: ${REDIS_PORT:-6379}
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+      REDIS_TIMEOUT: ${REDIS_TIMEOUT:-2s}
     secrets:
       - source: course_db_password
         target: spring.datasource.password
@@ -161,6 +166,41 @@ services:
           memory: ${PROMETHEUS_MEMORY_RESERVATION:-128M}
     logging: *default-logging
 
+  # 与老师 stack 的 redis 服务相同（镜像、AOF、健康检查、内存上限）。服务名取老师后端 REDIS_HOST 的默认值
+  # course-mgt-redis，不用 redis，免得在共享网络 javaee-proxy 上和其他栈的同名别名冲突
+  course-mgt-redis:
+    image: ${REDIS_IMAGE:-swr.cn-north-4.myhuaweicloud.com/oomall-javaee/redis/redis-stack-server:latest}
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+    networks:
+      - javaee-proxy
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    deploy:
+      replicas: 1
+      placement:
+        constraints: ["node.labels.cdwy.course == true"]
+      update_config:
+        order: start-first
+        parallelism: 1
+        delay: 5s
+        failure_action: rollback
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 5
+      resources:
+        limits:
+          memory: ${REDIS_MEMORY_LIMIT:-256M}
+        reservations:
+          memory: ${REDIS_MEMORY_RESERVATION:-64M}
+    logging: *default-logging
+
 networks:
   javaee-proxy:
     external: true
@@ -171,6 +211,7 @@ configs:
 
 volumes:
   prometheus_data:
+  redis_data:
 
 secrets:
   course_db_password:

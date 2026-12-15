@@ -114,6 +114,8 @@ services:
 
   rbac-mongo:
     image: ${RBAC_MONGO_IMAGE:-mongo:7.0}
+    # 节点只有约 1.8 GB 内存：限制 WiredTiger 缓存，默认会按整机内存取约 0.4 GB
+    command: ["mongod", "--wiredTigerCacheSizeGB", "${RBAC_MONGO_CACHE_GB:-0.25}"]
     volumes:
       - rbac_mongo:/data/db
     networks:
@@ -129,6 +131,9 @@ services:
         constraints: ["node.labels.cdwy.rbac == true"]
       restart_policy:
         condition: on-failure
+      resources:
+        limits:
+          memory: ${RBAC_MONGO_MEMORY_LIMIT:-384M}
     logging: *default-logging
 
   rbac-redis:
