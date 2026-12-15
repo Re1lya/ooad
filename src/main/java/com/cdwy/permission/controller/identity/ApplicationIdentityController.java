@@ -10,6 +10,7 @@ import com.cdwy.permission.service.port.data.IdentityData;
 import com.cdwy.permission.service.port.identity.ApplicationIdentityUseCase;
 import com.cdwy.permission.vo.common.PageVO;
 import com.cdwy.permission.vo.identity.ApiAuthorityCheckVO;
+import com.cdwy.permission.vo.identity.ApiAuthorityListVO;
 import com.cdwy.permission.vo.identity.IdentityAuditLogVO;
 import com.cdwy.permission.vo.identity.IdentityCurrentUserVO;
 import com.cdwy.permission.vo.identity.IdentityDepartmentUserVO;
@@ -81,6 +82,13 @@ public class ApplicationIdentityController {
       HttpServletRequest request) {
     return mapper.toPermissionCheckVO(
         identity.permitted(CurrentUser.from(request).id(), systemCode, permission));
+  }
+
+  /** 本人在该应用内可调用的全部后端 API 权限码；课程系统教师登录后用新令牌载入一次。 */
+  @GetMapping("/auth/api-permissions")
+  public ApiAuthorityListVO apis(@PathVariable String systemCode, HttpServletRequest request) {
+    return mapper.toApiAuthorityListVO(
+        identity.apiPermissions(CurrentUser.from(request).id(), systemCode));
   }
 
   /** 能否调用 operationId 对应的接口。 */

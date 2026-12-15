@@ -138,6 +138,22 @@ public class DddApplicationIdentityService implements ApplicationIdentityUseCase
     return new IdentityData.ApiCheck(operationId, allowed);
   }
 
+  /** 领域快照算出本应用的有效菜单与按钮，再由所绑定的资源自己给出可用的后端权限码。 */
+  @Override
+  public List<String> apiPermissions(Long userId, String systemCode) {
+    ManagedSystem app = system(systemCode);
+    Account account = account(userId);
+    if (!usable(app, account)) return List.of();
+    List<Long> grantedIds =
+        granted(app, roleContext(userId)).stream().map(PermissionData.View::id).toList();
+    if (grantedIds.isEmpty()) return List.of();
+    Set<String> codes = new LinkedHashSet<>();
+    for (ProtectedResource resource : resources.boundTo(app.getId(), grantedIds)) {
+      resource.authorityCode().ifPresent(codes::add);
+    }
+    return List.copyOf(codes);
+  }
+
   /** 一层部门经端口分页读取，再批量判断是否有子部门。 */
   @Override
   public IdentityData.Page<IdentityData.Department> departments(

@@ -150,6 +150,21 @@ public class ApplicationIdentityService implements ApplicationIdentityUseCase {
     return new IdentityData.ApiCheck(operationId, allowed);
   }
 
+  /** 步骤：应用 → 用户 → 有效角色 → 应用内有效菜单与按钮 → 绑定的启用接口上登记的后端权限码。 */
+  @Override
+  public List<String> apiPermissions(Long userId, String systemCode) {
+    BusinessSystem app = requireSystem(systemCode);
+    UserAccount user = requireUser(userId);
+    if (!usable(app, user)) return List.of();
+    List<Long> granted = granted(effectiveRoles(userId), app).stream().map(Permission::getId).toList();
+    if (granted.isEmpty()) return List.of();
+    Set<String> codes = new LinkedHashSet<>();
+    for (ApiResource resource : bindings.findBoundResources(app.getId(), granted)) {
+      if (resource.getActive() && resource.getCode() != null) codes.add(resource.getCode());
+    }
+    return List.copyOf(codes);
+  }
+
   /** 步骤：上级存在 → 数据库分页取一层 → 批量判断是否有子部门。 */
   @Override
   public IdentityData.Page<IdentityData.Department> departments(

@@ -29,8 +29,9 @@ COURSE = os.environ.get("COURSE_URL", "http://127.0.0.1:8080").rstrip("/")
 ORIGIN = os.environ.get("COURSE_ORIGIN", "http://127.0.0.1:4173").rstrip("/")
 HEAD_OFFICE = os.environ.get("HEAD_OFFICE", "总公司")
 MENUS = {"MCO", "MTR", "MTE", "MLG"}
-# 课程后端 @ApiPermission 用到的权限码（老师 AuthorityCodes），它以权限码作为 operationId 调 /auth/api-permissions
-AUTHORITY_CODES = ["CV", "CR", "CE", "CD", "CTM", "TC", "TE", "TD", "TCM", "TV", "TEC", "TEE", "TED", "AV"]
+# 课程后端用到的权限码（老师 AuthorityCodes）：接口前以权限码作为 operationId 调 /auth/api-permissions/{operationId}，
+# 教师登录后还调 /auth/api-permissions 一次取回全部权限码
+AUTHORITY_CODES = ["CV", "CR", "CRS", "CE", "CD", "CTM", "TC", "TE", "TD", "TCM", "TV", "TEC", "TEE", "TED", "AV"]
 results = []
 
 
@@ -151,6 +152,12 @@ def main():
     check("课程后端拦截器用到的权限码都已登记为 operationId，课程管理员全部放行", not missing, f"未通过：{missing}")
     status, body, _ = call(IDENTITY, "GET", "/auth/api-permissions/noSuchOperation", admin)
     check("未登记的 operationId 返回 404", status == 404 and body.get("code") == "API_OPERATION_NOT_FOUND")
+    status, body, _ = call(IDENTITY, "GET", "/auth/api-permissions", admin)
+    codes = set((body or {}).get("operationIds", [])) if status == 200 else set()
+    check("全部后端权限码：课程管理员覆盖课程后端用到的全部权限码", set(AUTHORITY_CODES) <= codes,
+          f"HTTP {status}，缺少：{sorted(set(AUTHORITY_CODES) - codes)}")
+    status, body, _ = call(IDENTITY, "GET", "/auth/api-permissions", teacher)
+    check("全部后端权限码：普通教师一项都没有", status == 200 and body == {"operationIds": []}, f"HTTP {status}")
 
     print("== 两级部门选择器")
     status, page, _ = call(IDENTITY, "GET", "/auth/departments?page=1&pageSize=100", admin, headers={"Origin": ORIGIN})

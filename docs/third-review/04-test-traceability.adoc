@@ -12,6 +12,8 @@ link:01-requirements.adoc[需求规格] · link:03-detailed-design.adoc[详细�
 
 主工程在隔离 MySQL 8.4.8、MongoDB 7 和 Redis 7 上执行 `verify`，517 项通过。响应式模块使用隔离 MySQL 通过 23 项。浏览器通过真实 HTTP 请求访问各自的隔离 H2 实例，结构化和 DDD 每条路线均通过原控制台 12 项、权限台账 15 项。两套 Vue 的生产构建均已通过。
 
+2026-12-15 增加 FR-51（全部后端权限码）后，在隔离 MySQL 8.4 上重跑主工程：MongoDB、Redis 两个测试类与响应式模块未重跑，其余 399 项通过；表中这三处沿用 12-14 的计数，主工程合计 523 项。覆盖率报告仍为 12-14 的结果。
+
 主工程 line 为 3,580 / 3,787（94.53%），branch 为 1,244 / 1,424（87.36%）。为记录 `-DforkCount=0` 的执行数据，将 JaCoCo agent 挂载到 Maven JVM，退出后再生成并归档 link:evidence/jacoco/index.html[覆盖率报告]。
 
 == 验收矩阵
@@ -25,7 +27,7 @@ link:01-requirements.adoc[需求规格] · link:03-detailed-design.adoc[详细�
 [cols="3,1,1",options="header"]
 |===
 |测试类 |设计路线 |测试数
-|`ApplicationIdentityTests` / `DddApplicationIdentityTests` |结构化 + DDD |103
+|`ApplicationIdentityTests` / `DddApplicationIdentityTests` |结构化 + DDD |109
 |`ConsoleCatalogMappingTests` |通用 |3
 |`ConsoleRbacTests` / `DddConsoleRbacTests` |结构化 + DDD |14
 |`ConsoleRequirementTests` / `DddConsoleRequirementTests` |结构化 + DDD |82
@@ -100,6 +102,7 @@ link:01-requirements.adoc[需求规格] · link:03-detailed-design.adoc[详细�
 |FR-48 |授权、继承、绑定、账号状态、改密、退出、人员同步及重签后，下一请求不得复用旧权限。 |`MongoRedisTests.FR48_bindingAndUserRoleChanges` |`MongoRedisTests.FR48_credentialChangesRejectWarmReadOnNextRequest` |`MongoRedisTests.FR48_cacheNeverPreservesRevokedAccess`
 |FR-49 |独立 WebFlux 服务通过 Spring Data R2DBC 只读同一 MySQL 14 表。账号、应用和角色图聚合持有响应式仓储端口，加载关联和计算 RBAC1。 |`IdentityHttpTest.FR49_allFiveEndpointsReadActualMysqlAndDecryptMvcData` |`IdentityHttpTest.FR49_departmentPaginationDefaultsChildrenAndLiteralLikeBoundaries` |`IdentityHttpTest.FR49_unknownIdentifiersAndDeniedPermissionKeepErrorContract`
 |FR-50 |响应式 Spring Security 对每次业务请求验证 JWT 签名、目标应用和当前账号；使用与 MVC 相同的 AES-GCM 和 HMAC-SHA256 格式。 |`IdentityHttpTest.FR50_acceptsMvcTokenBeforeVersionChange` |`IdentityHttpTest.FR50_revokesTokenAtNextRequest` |`IdentityHttpTest.FR50_invalidAudienceOrMalformedTokenIsRejected`
+|FR-51 |`GET /api/apps/{应用编码}/auth/api-permissions` 以用户本人 JWT 返回 `{operationIds}`：本应用有效菜单、按钮（含继承得到的）所绑定启用接口上登记的后端权限码，去重；不含菜单按钮码和未登记权限码的接口 |`ApplicationIdentityTests.FR51_listsEveryCallableAuthorityCode` |`ApplicationIdentityTests.FR51_emptySharedAndLastActiveResource` |`ApplicationIdentityTests.FR51_requiresTokenOfThisApplication`
 |===
 
 === 需求—测试追踪
@@ -360,6 +363,9 @@ link:01-requirements.adoc[需求规格] · link:03-detailed-design.adoc[详细�
 |FR-50 |响应式 Spring Security 对每次业务请求验证 JWT 签名、目标应用和当前账号；使用与 MVC 相同的 AES-GCM 和 HMAC-SHA256 格式。 |`IdentityHttpTest.FR50_acceptsMvcTokenBeforeVersionChange`：FR-50 正常验证原 MVC 所签发令牌 +
 `IdentityHttpTest.FR50_invalidAudienceOrMalformedTokenIsRejected`：FR-50 验证目标应用、非法或过期令牌 +
 `IdentityHttpTest.FR50_revokesTokenAtNextRequest`：FR-50 凭证状态变化在下一次请求立即生效 |响应式满血模型
+|FR-51 |`GET /api/apps/{应用编码}/auth/api-permissions` 以用户本人 JWT 返回 `{operationIds}`：本应用有效菜单、按钮（含继承得到的）所绑定启用接口上登记的后端权限码，去重；不含菜单按钮码和未登记权限码的接口 |`ApplicationIdentityTests.FR51_listsEveryCallableAuthorityCode`：FR-51 全部后端权限码只有 operationIds：直接与继承得到的菜单按钮所绑定启用接口的权限码，不含菜单按钮码、未登记权限码的接口和其他应用 +
+`ApplicationIdentityTests.FR51_emptySharedAndLastActiveResource`：FR-51 没有可调用接口时为空数组；同一权限码的多个接口只列一次，最后一个启用的接口停用后该码消失；应用停用后为空 +
+`ApplicationIdentityTests.FR51_requiresTokenOfThisApplication`：FR-51 没有令牌、用控制台令牌、或令牌不包含该应用时返回 401；退出后旧令牌返回 401 |结构化 + DDD
 |NFR-01 |认证与身份边界 |`ConsoleRequirementTests.NFR01_wellFormedTokenIsAccepted`：NFR-01 用测试密钥按签发规则构造的令牌可以通过校验（作为下一组异常用例的对照） +
 `ConsoleRequirementTests.NFR01_signedTokensWithInvalidClaimsAreRejected`：NFR-01 签名正确但字段不合规的令牌一律 401：缺凭证版本、缺目标系统、签发时间在未来、缺签发时间、用户标识为 0 或不是数字 +
 `ErrorCodeContractTests.NFR01_authenticationAndAuthorizationCodes`：NFR-01 未登录或凭证错误返回 UNAUTHORIZED，普通用户调用管理接口返回 FORBIDDEN +

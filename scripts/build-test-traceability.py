@@ -1,4 +1,4 @@
-"""按源码生成第三轮追踪表。默认处理 FR-01～50；--review second 保留二轮生成方式。"""
+"""按源码生成第三轮追踪表。默认处理 FR-01～51；--review second 保留二轮生成方式。"""
 from argparse import ArgumentParser
 from collections import defaultdict
 from itertools import product
@@ -119,7 +119,7 @@ def build(third=False):
     variants = ddd_variants()
     counts = surefire_counts()
     if third:
-        expected = {f"FR-{number:02}" for number in range(1, 51)}
+        expected = {f"FR-{number:02}" for number in range(1, 52)}
         actual = {number for number in names if number.startswith("FR-")}
         if actual != expected:
             raise SystemExit(f"功能需求编号有缺口或超出范围：{sorted(expected ^ actual)}")

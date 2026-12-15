@@ -41,6 +41,7 @@ APP = {"code": "course-project-management", "name": "课程项目管理系统"}
 FRONTEND = [
     ("MCO", "课程管理", "MENU", None, "/admin/courses"),
     ("MCOR", "审核课程", "BUTTON", "MCO", None),
+    ("MCORS", "改回申请状态", "BUTTON", "MCO", None),
     ("MCOE", "修改课程", "BUTTON", "MCO", None),
     ("MCOD", "删除课程", "BUTTON", "MCO", None),
     ("MCOC", "拷贝课程", "BUTTON", "MCO", None),
@@ -60,13 +61,16 @@ FRONTEND = [
 
 # (名称, 方法, 路径, 后端权限码, operationId)。
 # 前半部分是课程后端自己的接口：课程后端在这些接口前以权限码作为 operationId 调
-# /auth/api-permissions/{operationId}（老师 AuthorityCodes），所以 operationId 就是权限码。
-# CTM、TCM 各对应两个接口，operationId 在应用内唯一，只给其中一个；两个接口绑在同一个按钮上，授权结果相同。
+# /auth/api-permissions/{operationId}（老师 AuthorityCodes），所以 operationId 就是权限码；
+# 教师登录后课程后端还会调 /auth/api-permissions 一次取回全部权限码。
+# CE、CTM、TCM 各对应两个接口，operationId 在应用内唯一，只给其中一个；两个接口绑在同一个按钮上，授权结果相同。
 # 后三项是权限系统提供给课程系统的组织架构接口（/api/apps/<应用>/auth/...），按绑定授权。
 RESOURCES = [
     ("管理员课程列表", "GET", "/admin/courses", "CV", "CV"),
     ("审核课程", "POST", "/courses/{courseId}/review", "CR", "CR"),
+    ("改回申请状态", "POST", "/courses/{courseId}/reset-to-application", "CRS", "CRS"),
     ("修改课程", "PATCH", "/courses/{courseId}", "CE", "CE"),
+    ("重算课程汇总", "PUT", "/courses/{courseId}/summary", "CE", "refreshCourseSummary"),
     ("删除课程", "DELETE", "/courses/{courseId}", "CD", "CD"),
     ("拷贝课程", "POST", "/courses/copy", "CC", "CC"),
     ("维护课程组长", "PUT", "/courses/{courseId}/leaders", "CTM", "CTM"),
@@ -90,7 +94,8 @@ RESOURCES = [
 BINDINGS = {
     "MCO": [("GET", "/admin/courses")],
     "MCOR": [("POST", "/courses/{courseId}/review")],
-    "MCOE": [("PATCH", "/courses/{courseId}")],
+    "MCORS": [("POST", "/courses/{courseId}/reset-to-application")],
+    "MCOE": [("PATCH", "/courses/{courseId}"), ("PUT", "/courses/{courseId}/summary")],
     "MCOD": [("DELETE", "/courses/{courseId}")],
     "MCOC": [("POST", "/courses/copy")],
     "MCOT": [("PUT", "/courses/{courseId}/leaders"), ("PUT", "/classes/{classId}/teachers")],

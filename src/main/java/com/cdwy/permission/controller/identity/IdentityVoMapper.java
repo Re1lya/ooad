@@ -7,6 +7,7 @@ import com.cdwy.permission.service.port.data.AuthData;
 import com.cdwy.permission.service.port.data.IdentityData;
 import com.cdwy.permission.vo.common.PageVO;
 import com.cdwy.permission.vo.identity.ApiAuthorityCheckVO;
+import com.cdwy.permission.vo.identity.ApiAuthorityListVO;
 import com.cdwy.permission.vo.identity.IdentityAuditActorVO;
 import com.cdwy.permission.vo.identity.IdentityAuditLogVO;
 import com.cdwy.permission.vo.identity.IdentityCurrentUserVO;
@@ -15,6 +16,7 @@ import com.cdwy.permission.vo.identity.IdentityDepartmentVO;
 import com.cdwy.permission.vo.identity.IdentityUserVO;
 import com.cdwy.permission.vo.identity.LoginVO;
 import com.cdwy.permission.vo.identity.PermissionCheckVO;
+import java.util.List;
 import org.springframework.stereotype.Component;
 
 /**
@@ -68,6 +70,11 @@ public class IdentityVoMapper {
   /** 接口权限的判断结果转为 VO。 */
   public ApiAuthorityCheckVO toVO(IdentityData.ApiCheck check) {
     return new ApiAuthorityCheckVO(check.operationId(), check.allowed());
+  }
+
+  /** 全部可调用接口的后端权限码转为 VO。 */
+  public ApiAuthorityListVO toApiAuthorityListVO(List<String> codes) {
+    return new ApiAuthorityListVO(codes);
   }
 
   /** 一层部门的分页结果转为 VO。 */

@@ -53,11 +53,13 @@ class ApplicationIdentityTests {
   static final String PASSWORD = "Review-2026!";
   static final String CPM = "course-project-management";
   static final String BASE = "/api/apps/" + CPM;
+  private static final String APP_API_PERMISSIONS_URL = "/api/apps/{systemCode}/auth/api-permissions";
   private static final String APP_AUDIT_LOGS_URL = "/api/apps/{systemCode}/auth/audit-logs";
   private static final String APP_LOGIN_URL = "/api/apps/{systemCode}/auth/login";
   private static final String APP_ME_URL = "/api/apps/{systemCode}/auth/me";
   private static final String AUDIT_LOGS_OF_SYSTEM_URL = "/api/audit-logs?system={system}";
   private static final String AUDIT_LOGS_URL = "/api/audit-logs";
+  private static final String CPM_API_PERMISSIONS_URL = BASE + "/auth/api-permissions";
   private static final String CPM_API_PERMISSION_URL = BASE + "/auth/api-permissions/{operationId}";
   private static final String CPM_AUDIT_LOGS_BY_TARGET_URL =
       BASE + "/auth/audit-logs?target={target}";
@@ -703,6 +705,51 @@ class ApplicationIdentityTests {
     assertEquals("listAdminCourses", created.get("operationId").asString());
   }
 
+  // ---------- 全部后端权限码 ----------
+
+  @Test
+  @Tag("等价类")
+  @DisplayName("FR-51 全部后端权限码只有 operationIds：直接与继承得到的菜单按钮所绑定启用接口的权限码，不含菜单按钮码、未登记权限码的接口和其他应用")
+  void FR51_listsEveryCallableAuthorityCode() throws Exception {
+    long notGranted = permission("MTRD", "删除学期", "BUTTON", menu);
+    bind(notGranted, resource("删除学期", "DELETE", "/terms/{termId}", "TD", "deleteTerm"));
+    JsonNode body = result(call("GET", CPM_API_PERMISSIONS_URL, teacher, null, 200));
+    assertEquals(Set.of("operationIds"), fields(body));
+    Set<String> codes = authorityCodes(teacher);
+    assertEquals(Set.of("CV", "CR", "UL"), codes);
+    Set<String> me = texts(result(call("GET", CPM_ME_URL, teacher, null, 200)).get("permissions"));
+    assertTrue(me.containsAll(codes), "与 /auth/me 返回的后端权限码一致");
+  }
+
+  @Test
+  @Tag("边界值")
+  @DisplayName("FR-51 没有可调用接口时为空数组；同一权限码的多个接口只列一次，最后一个启用的接口停用后该码消失；应用停用后为空")
+  void FR51_emptySharedAndLastActiveResource() throws Exception {
+    assertEquals(Set.of(), authorityCodes(outsider));
+    long first = resourceId("CR");
+    long second = resource("复核课程", "PUT", "/courses/{courseId}/review", "CR", "recheckCourse");
+    bind(button, second);
+    assertEquals(Set.of("CV", "CR", "UL"), authorityCodes(teacher));
+    call("PUT", url(RESOURCE_STATUS_URL, first), admin, Map.of("active", false), 200);
+    assertEquals(Set.of("CV", "CR", "UL"), authorityCodes(teacher));
+    call("PUT", url(RESOURCE_STATUS_URL, second), admin, Map.of("active", false), 200);
+    assertEquals(Set.of("CV", "UL"), authorityCodes(teacher));
+    call("PUT", url(SYSTEM_STATUS_URL, cpm), admin, Map.of("enabled", false), 200);
+    assertEquals(Set.of(), authorityCodes(teacher));
+  }
+
+  @Test
+  @Tag("异常")
+  @DisplayName("FR-51 没有令牌、用控制台令牌、或令牌不包含该应用时返回 401；退出后旧令牌返回 401")
+  void FR51_requiresTokenOfThisApplication() throws Exception {
+    call("GET", CPM_API_PERMISSIONS_URL, null, null, 401);
+    call("GET", CPM_API_PERMISSIONS_URL, admin, null, 401);
+    call("GET", url(APP_API_PERMISSIONS_URL, "oa"), teacher, null, 401);
+    String session = appLogin("SG000001", List.of(CPM));
+    call("POST", CPM_LOGOUT_URL, session, null, 204);
+    call("GET", CPM_API_PERMISSIONS_URL, session, null, 401);
+  }
+
   // ---------- 统一身份目录 ----------
 
   @Test
@@ -1077,6 +1124,14 @@ class ApplicationIdentityTests {
     Set<String> values = new TreeSet<>();
     array.forEach(v -> values.add(v.asString()));
     return values;
+  }
+
+  /** 全部后端权限码：每个码只出现一次。 */
+  Set<String> authorityCodes(String token) throws Exception {
+    JsonNode codes = result(call("GET", CPM_API_PERMISSIONS_URL, token, null, 200)).get("operationIds");
+    Set<String> distinct = texts(codes);
+    assertEquals(codes.size(), distinct.size(), "权限码不重复");
+    return distinct;
   }
 
   JsonNode result(MvcResult result) {

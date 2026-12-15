@@ -3,6 +3,7 @@ package com.cdwy.permission.service.port.identity;
 import com.cdwy.permission.service.port.BackendUseCase;
 import com.cdwy.permission.service.port.data.IdentityData;
 import com.cdwy.permission.service.port.data.AuditData;
+import java.util.List;
 
 /**
  * 接入应用身份用例：课程管理系统等接入应用携带用户本人的 JWT，查询该用户在本应用内的有效角色与权限，以及统一身份目录。
@@ -21,6 +22,12 @@ public interface ApplicationIdentityUseCase extends BackendUseCase {
 
   /** 当前用户能否调用匹配操作标识或后端权限码的接口；两种标识均未登记返回 404 API_OPERATION_NOT_FOUND。 */
   IdentityData.ApiCheck apiPermission(Long userId, String systemCode, String operationId);
+
+  /**
+   * 当前用户在该应用内可调用的全部后端 API 权限码：有效菜单、按钮所绑定的启用接口上登记的权限码，去重；
+   * 应用停用或账号失效时为空，应用不存在返回 404。接入应用后端在登录后一次载入。
+   */
+  List<String> apiPermissions(Long userId, String systemCode);
 
   /** 逐层查询部门：parentId 为空时为根部门，否则为其直接子部门；关键字匹配名称或编码；数据库分页。 */
   IdentityData.Page<IdentityData.Department> departments(
