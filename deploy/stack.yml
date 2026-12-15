@@ -76,7 +76,9 @@ services:
     image: ${RBAC_REACTIVE_IMAGE:?RBAC_REACTIVE_IMAGE must be set}
     environment:
       SPRING_CONFIG_IMPORT: configtree:/run/secrets/
-      PERMISSION_R2DBC_URL: r2dbc:mysql://${DB_HOST:-mysql}:${DB_PORT:-3306}/${RBAC_DB_NAME:-cdwy_rbac}?serverZoneId=UTC
+      # 主机[:端口]。R2DBC 的地址解析不接受带下划线的主机名后再跟端口（会把 lab_mysql:3306 整个当成主机名），
+      # 连 lab_mysql 时只写主机名，端口用 MySQL 默认的 3306
+      PERMISSION_R2DBC_URL: r2dbc:mysql://${RBAC_REACTIVE_DB_ADDRESS:-mysql:3306}/${RBAC_DB_NAME:-cdwy_rbac}?serverZoneId=UTC
       PERMISSION_DB_USERNAME: ${RBAC_REACTIVE_DB_USER:-cdwy_rbac_read}
       JAVA_TOOL_OPTIONS: ${RBAC_REACTIVE_JAVA_TOOL_OPTIONS:--XX:MaxRAMPercentage=70}
     secrets:
@@ -138,7 +140,9 @@ services:
 
   rbac-redis:
     image: ${RBAC_REDIS_IMAGE:-redis:7-alpine}
-    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru"]
+    # 显式关闭保护模式：SWR 的 redis-stack-server 镜像不像官方镜像那样自动关闭，否则拒绝其他容器连接；
+    # 这个 Redis 只接在内部加密网络 rbac-data 上，只有 MVC 后端能连到
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--protected-mode", "no", "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru"]
     networks:
       - rbac-data
     healthcheck:

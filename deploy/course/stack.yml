@@ -170,7 +170,8 @@ services:
   # course-mgt-redis，不用 redis，免得在共享网络 javaee-proxy 上和其他栈的同名别名冲突
   course-mgt-redis:
     image: ${REDIS_IMAGE:-swr.cn-north-4.myhuaweicloud.com/oomall-javaee/redis/redis-stack-server:latest}
-    command: ["redis-server", "--appendonly", "yes"]
+    # 比老师的写法多一个 --protected-mode no：该镜像默认开启保护模式，会拒绝课程后端从其他容器连接
+    command: ["redis-server", "--appendonly", "yes", "--protected-mode", "no"]
     volumes:
       - redis_data:/data
     networks:
