@@ -5,7 +5,7 @@ import com.cdwy.permission.service.port.data.*;
 import java.util.List;
 
 /**
- * RBAC1 授权用例：给用户分配角色、给角色授予菜单与按钮，计算有效权限、权限来源与菜单树，并为 API 拦截器做接口鉴权。
+ * RBAC1 授权用例：给用户分配角色、给角色授予菜单与按钮，计算有效权限、权限来源与菜单树，并为接口授权管理器做接口鉴权。
  *
  * <p>有效权限：账号已启用且未过期时，直接分配且启用的角色及沿继承链可达的启用角色所授予的菜单与按钮，且其自身与各级上级
  * 都生效、所属应用已启用；停用角色阻断经过它的继承路径。授权不写入令牌，每次请求按当前数据计算，变更在下一次请求即生效，
@@ -72,7 +72,7 @@ public interface AuthorizationUseCase extends BackendUseCase {
   List<HierarchyData.PermissionOrigin> roleOrigins(Long id);
 
   /**
-   * 接口鉴权，API 拦截器对需要按 RBAC 授权的每个请求调用，管理员没有豁免。在该应用（须启用）同一 HTTP 方法的 API 资源中
+   * 接口鉴权，接口授权管理器对需要按 RBAC 授权的每个请求调用，管理员没有豁免。在该应用（须启用）同一 HTTP 方法的 API 资源中
    * 选路径匹配且最具体的一项：没有匹配、该项已停用（不回退到更宽泛的模式），或用户的有效权限都没有绑定该资源时，抛
    * {@code FORBIDDEN}（403）；通过时正常返回。{@code path} 为请求路径，接入应用接口去掉 {@code /api/apps/{应用编码}} 前缀。
    */

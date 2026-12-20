@@ -46,7 +46,7 @@ public class RequestLoggingFilter extends OncePerRequestFilter {
 
   /**
    * 生成 8 位请求号写入 MDC（{@code requestId}、{@code menu}）和响应头 {@code X-Request-Id}，记录请求开始与结束（状态、耗时）；
-   * 结束时清空整个 MDC，包括拦截器写入的 {@code userId}，避免线程复用时串号。
+   * 结束时清空整个 MDC，包括认证过滤器写入的 {@code userId}，避免线程复用时串号。
    */
   @Override
   protected void doFilterInternal(

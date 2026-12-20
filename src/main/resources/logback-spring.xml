@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
   logback 配置：控制台始终输出；swarm 配置下另写滚动文件。
-  每行带请求号、前端菜单与操作人（MDC 由 RequestLoggingFilter / ApiAccessConfig 写入），
+  每行带请求号、前端菜单与操作人（MDC 由 RequestLoggingFilter / ApiAuthenticationFilter 写入），
   前端切换菜单时可以在 docker service logs 或 logs/permission.log 中按 menu= 检索对应请求。
 -->
 <configuration>

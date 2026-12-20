@@ -7,7 +7,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
-/** 从 ApiAccessConfig 写入请求属性的 CurrentUser 读取操作人。 */
+/** 从认证过滤器写入请求属性的 CurrentUser 读取操作人。 */
 @Component
 public class RequestCurrentActorProvider implements CurrentActorProvider {
   @Override

@@ -75,7 +75,7 @@ public class AuthService implements AuthenticationUseCase {
   }
 
   /**
-   * 每个请求由访问拦截器调用。验签与有效期由 {@link JwtTokenService#verify} 负责；令牌 {@code aud} 不含 audience 时抛“令牌不适用于当前系统”；
+   * 每个带令牌的接口请求由认证过滤器调用。验签与有效期由 {@link JwtTokenService#verify} 负责；令牌 {@code aud} 不含 audience 时抛“令牌不适用于当前系统”；
    * 账号不存在、已停用或已过期，或凭证版本与令牌不一致（退出登录、改密、启停后）时抛“账号或凭证已失效”，均为 401。
    */
   public AuthData.Identity resolve(String header, String audience) {

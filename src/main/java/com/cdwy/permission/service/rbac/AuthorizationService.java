@@ -209,7 +209,7 @@ public class AuthorizationService implements AuthorizationUseCase {
   }
 
   /**
-   * 接口鉴权，API 拦截器对需要按 RBAC 授权的每个请求调用；管理员没有豁免，令牌也不携带授权，每次按当前数据计算。
+   * 接口鉴权，接口授权管理器对需要按 RBAC 授权的每个请求调用；管理员没有豁免，令牌也不携带授权，每次按当前数据计算。
    *
    * <p>在该应用（须启用）同一 HTTP 方法的 API 资源中选路径匹配且最具体的一项：没有匹配时拒绝；该项已停用时直接拒绝，
    * 不回退到更宽泛的模式；用户有效权限中没有任何一项绑定该资源时拒绝。拒绝均抛 {@link ForbiddenException}

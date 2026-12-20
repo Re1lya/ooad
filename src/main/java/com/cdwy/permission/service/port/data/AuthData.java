@@ -31,7 +31,7 @@ public final class AuthData {
   public record PasswordChange(String currentPassword, String newPassword) {}
 
   /**
-   * 令牌解析（{@code AuthenticationUseCase#resolve}）的结果，由 API 拦截器作为当前登录用户写入请求。
+   * 令牌解析（{@code AuthenticationUseCase#resolve}）的结果，由认证过滤器作为当前登录用户写入请求。
    *
    * @param id 用户标识
    * @param administrator 是否为首次管理员账号；接口授权仍按 RBAC，个别规则（如查看接入应用的审计日志）参考此标志
