@@ -75,11 +75,13 @@ class IdentityHttpTest {
   private Object mvcTokenService;
   private Method issueTokenMethod;
 
+  /** 与主工程测试共用 TEST_DB_* 环境变量，缺省值同 application-test.properties。 */
   @DynamicPropertySource
   static void configuration(DynamicPropertyRegistry properties) {
-    properties.add("spring.r2dbc.url", () -> "r2dbc:mysql://127.0.0.1:35845/task07_reactive?sslMode=REQUIRED&serverZoneId=UTC");
-    properties.add("spring.r2dbc.username", () -> "task08_reactive");
-    properties.add("spring.r2dbc.password", () -> System.getenv("REACTIVE_MYSQL_TEST_PASSWORD"));
+    properties.add("spring.r2dbc.url", () -> "r2dbc:mysql://" + env("TEST_DB_HOST", "127.0.0.1") + ":"
+        + env("TEST_DB_PORT", "3306") + "/" + env("TEST_DB_NAME", "rbac_test") + "?sslMode=REQUIRED&serverZoneId=UTC");
+    properties.add("spring.r2dbc.username", () -> env("TEST_DB_USERNAME", "rbac_test"));
+    properties.add("spring.r2dbc.password", () -> System.getenv("TEST_DB_PASSWORD"));
     properties.add("permission.aes.key", () -> AES);
     properties.add("permission.hmac.key", () -> HMAC);
     properties.add("permission.jwt.secret", () -> JWT);
@@ -360,5 +362,10 @@ class IdentityHttpTest {
     byte[] bytes = new byte[32];
     RANDOM.nextBytes(bytes);
     return Base64.getEncoder().encodeToString(bytes);
+  }
+
+  private static String env(String name, String fallback) {
+    String value = System.getenv(name);
+    return value == null || value.isBlank() ? fallback : value;
   }
 }

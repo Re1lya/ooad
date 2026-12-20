@@ -30,11 +30,12 @@ java -jar reactive-identity-service/target/reactive-identity-service-0.0.1-SNAPS
 
 业务请求使用 MVC 签发的 Bearer Token。接入应用路由要求目标包含路径中的应用编码。`/api/me/menu` 要求令牌目标包含 `rbac`，即使传入其他 `system`。业务错误沿用 `{code, message}` 格式，个人响应禁止浏览器缓存。
 
-默认构建运行领域和架构测试。执行真实 MySQL 集成测试时，先在仓库根目录编译主工程的 `Protection` 类供互操作用例使用，再为本机测试实例准备 `127.0.0.1:35845` 上的专用 `task07_reactive` 库和仅有该库权限的 `task08_reactive` 账号。测试会建表、清理并重建用例数据。
+默认构建运行领域和架构测试。执行真实 MySQL 集成测试时，先在仓库根目录编译主工程的 `Protection` 类供互操作用例使用，再用与主工程测试相同的 `TEST_DB_*` 环境变量指向专用测试库（账号只需该库权限）。测试会建表、清理并重建用例数据。
 
 ```powershell
 mvn -DskipTests compile
 $env:RUN_REACTIVE_MYSQL_TESTS = 'true'
-$env:REACTIVE_MYSQL_TEST_PASSWORD = Read-Host '隔离 MySQL 测试密码' -MaskInput
+$env:TEST_DB_HOST = '127.0.0.1'; $env:TEST_DB_PORT = '3306'; $env:TEST_DB_NAME = 'rbac_test'; $env:TEST_DB_USERNAME = 'rbac_test'
+$env:TEST_DB_PASSWORD = Read-Host '测试库密码' -MaskInput
 mvn -f reactive-identity-service/pom.xml verify
 ```
