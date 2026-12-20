@@ -215,7 +215,7 @@ $env:PERMISSION_BACKEND_STRATEGY = 'ddd'
 
 ## 测试与验证
 
-后端测试连接真实 MySQL：每个 Spring 上下文启动时用部署建表脚本重建测试库，Hibernate 以 `validate` 启动；每个测试在事务内执行并回滚。运行前准备一个空库和有建表、删表权限的账号：
+后端测试连接真实 MySQL：每个 Spring 上下文启动时用部署建表脚本重建测试库，Hibernate 以 `validate` 启动；每个测试在事务内执行并回滚。运行前准备一个空库和有建表、删表、建触发器权限的账号。建表脚本里有维护读缓存版本的触发器，MySQL 开启 binlog（默认开启）时，测试实例需要 `SET PERSIST log_bin_trust_function_creators = 1`（或以 `--log-bin-trust-function-creators=1` 启动），否则建触发器报 1419：
 
 ```bash
 export TEST_DB_HOST=127.0.0.1 TEST_DB_PORT=3306 TEST_DB_NAME=rbac_test TEST_DB_USERNAME=rbac_test
