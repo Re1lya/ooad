@@ -6,7 +6,7 @@
         <p v-if="subtitle" class="page-head__sub">{{ subtitle }}</p>
       </div>
     </div>
-    <div class="row">
+    <div class="row wrap">
       <slot name="actions" />
     </div>
   </header>
