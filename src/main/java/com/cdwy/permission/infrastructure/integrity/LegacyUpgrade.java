@@ -1,6 +1,10 @@
 package com.cdwy.permission.infrastructure.integrity;
 
+import java.time.LocalDateTime;
+import org.springframework.core.env.StandardEnvironment;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /** 仅用于已核对、尚未加密与签名的整库离线升级。 */
 public final class LegacyUpgrade {
@@ -8,12 +12,12 @@ public final class LegacyUpgrade {
 
   /** 只从进程配置读取数据库连接和两把独立密钥，不启动 Web、JPA 或管理员初始化。 */
   public static void run() {
-    var env = new org.springframework.core.env.StandardEnvironment();
-    var source = new org.springframework.jdbc.datasource.DriverManagerDataSource(
+    StandardEnvironment env = new StandardEnvironment();
+    DriverManagerDataSource source = new DriverManagerDataSource(
         env.getRequiredProperty("permission.db.url"),
         env.getRequiredProperty("permission.db.username"),
         env.getRequiredProperty("permission.db.password"));
-    var tx = new org.springframework.transaction.support.TransactionTemplate(
+    TransactionTemplate tx = new TransactionTemplate(
         new org.springframework.jdbc.datasource.DataSourceTransactionManager(source));
     Protection crypto = new Protection(env);
     tx.executeWithoutResult(status -> apply(new JdbcTemplate(source), crypto));
@@ -37,7 +41,7 @@ public final class LegacyUpgrade {
           String name = rs.getString("display_name");
           String phone = rs.getString("phone");
           // 对应 Hibernate UTC 时区下的 DATETIME(6)。
-          var expires = rs.getObject("expires_at", java.time.LocalDateTime.class);
+          LocalDateTime expires = rs.getObject("expires_at", LocalDateTime.class);
           String signature = crypto.sign("sys_user", id, rs.getString("username"),
               rs.getString("password_hash"), name, phone, rs.getBoolean("enabled"),
               rs.getBoolean("administrator"), rs.getLong("credential_version"), rs.getString("person_type"),

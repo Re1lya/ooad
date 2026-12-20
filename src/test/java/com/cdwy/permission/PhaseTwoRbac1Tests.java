@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+import com.cdwy.permission.infrastructure.integrity.Protection;
 import com.cdwy.permission.config.*;
 import com.cdwy.permission.repository.rbac.*;
 import com.cdwy.permission.repository.user.UserAccountRepository;
@@ -478,7 +479,7 @@ class PhaseTwoRbac1Tests {
   void FR45_explicitLegacyUpgradeRequiresUnsignedPlaintext() throws Exception {
     grant(url(USER_ROLE_URL, user, role), null);
     grant(url(ROLE_PERMISSION_URL, role, button), null);
-    var crypto = context.getBean(com.cdwy.permission.infrastructure.integrity.Protection.class);
+    Protection crypto = context.getBean(Protection.class);
     Runnable upgrade = () -> com.cdwy.permission.infrastructure.integrity.LegacyUpgrade.apply(db, crypto);
     assertThrows(IllegalStateException.class, upgrade::run);
     db.update("update sys_user set signature=null, display_name='旧员工', phone='13800000011'");

@@ -108,7 +108,7 @@ public class DddPermissionService implements PermissionUseCase {
     duties.lock();
     FrontendPermission n = require(id);
     n.changeStatus(active, ConsoleCatalog.isEntry(n.getCode()));
-    var result = view(permissions.save(n));
+    PermissionData.View result = view(permissions.save(n));
     duties.validate();
     return result;
   }

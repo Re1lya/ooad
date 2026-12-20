@@ -81,7 +81,7 @@ public class SystemService implements SystemUseCase {
     BusinessSystem value = require(id);
     if (!enabled) protectBuiltIn(value);
     value.setEnabled(enabled);
-    var result = view(value);
+    SystemData.View result = view(value);
     duties.validate();
     return result;
   }

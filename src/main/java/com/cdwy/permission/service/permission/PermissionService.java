@@ -132,7 +132,7 @@ public class PermissionService implements PermissionUseCase {
     Permission p = require(id);
     if (!active) protectBuiltIn(p);
     p.setActive(active);
-    var result = view(p);
+    PermissionData.View result = view(p);
     duties.validate();
     return result;
   }
