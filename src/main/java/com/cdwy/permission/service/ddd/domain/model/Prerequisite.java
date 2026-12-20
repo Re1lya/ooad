@@ -15,6 +15,12 @@ public final class Prerequisite implements AssignmentConstraint {
     return !rule.getScope().equals("USERS") && rule.getMembers().size() == 2;
   }
 
+  /** 先决项、目标项分先后，顺序相反是另一条规则；不使用上限。 */
+  @Override
+  public boolean same(ConstraintRule a, ConstraintRule b) {
+    return a.getScope().equals(b.getScope()) && a.getMembers().equals(b.getMembers());
+  }
+
   public void validate(ConstraintRule rule, ConstraintSet snapshot) {
     Long required = rule.getMembers().getFirst(), target = rule.getMembers().getLast();
     Consumer<Set<Long>> check =

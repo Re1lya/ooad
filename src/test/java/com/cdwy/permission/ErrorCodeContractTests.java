@@ -448,6 +448,30 @@ class ErrorCodeContractTests {
     expectError(HttpMethod.DELETE, CONSTRAINT_URL, admin, null, 404, "RULE_NOT_FOUND", MISSING);
   }
 
+  @Test
+  @Tag("异常")
+  @DisplayName("FR-40 新建与已有规则相同的约束规则返回 RULE_EXISTS 且不写入：互斥成员不计顺序、上限未填写与填 1 相同，停用的规则也算；先决规则分先后、不看上限；类型、范围或上限不同是另一条规则")
+  void FR40_identicalRuleIsRejected() throws Exception {
+    long other = create(ROLES_URL, Map.of("code", "auditor", "name", "审计员"));
+    long third = create(ROLES_URL, Map.of("code", "cashier", "name", "出纳"));
+    long pair = create(CONSTRAINTS_URL, constraint("SSD", "ROLE", 1, List.of(role, other)));
+    expectError(HttpMethod.POST, CONSTRAINTS_URL, admin, constraint("SSD", "ROLE", null, List.of(other, role)), 409, "RULE_EXISTS");
+    call(HttpMethod.PUT, CONSTRAINT_STATUS_URL, admin, Map.of("enabled", false), 204, pair);
+    expectError(HttpMethod.POST, CONSTRAINTS_URL, admin, constraint("SSD", "ROLE", 1, List.of(role, other)), 409, "RULE_EXISTS");
+    create(CONSTRAINTS_URL, constraint("SSD", "ROLE", 1, List.of(role, other, third)));
+    create(CONSTRAINTS_URL, constraint("SSD", "ROLE", 2, List.of(role, other, third)));
+    create(CONSTRAINTS_URL, constraint("REQUIRES", "ROLE", null, List.of(role, other)));
+    create(CONSTRAINTS_URL, constraint("REQUIRES", "ROLE", null, List.of(other, third)));
+    create(CONSTRAINTS_URL, constraint("REQUIRES", "ROLE", null, List.of(third, other)));
+    expectError(HttpMethod.POST, CONSTRAINTS_URL, admin, constraint("REQUIRES", "ROLE", 5, List.of(other, third)), 409, "RULE_EXISTS");
+    create(CONSTRAINTS_URL, constraint("LIMIT", "ROLE", 3, List.of()));
+    expectError(HttpMethod.POST, CONSTRAINTS_URL, admin, constraint("LIMIT", "ROLE", 3, List.of()), 409, "RULE_EXISTS");
+    create(CONSTRAINTS_URL, constraint("LIMIT", "ROLE", 4, List.of()));
+    create(CONSTRAINTS_URL, constraint("LIMIT", "USERS", 3, List.of(role)));
+    create(CONSTRAINTS_URL, constraint("LIMIT", "PERMISSION", 3, List.of(role)));
+    assertEquals(10, call(HttpMethod.GET, CONSTRAINTS_URL, admin, null, 200).size());
+  }
+
   /** FR-38：权限系统自身的内置应用、管理员角色、内置菜单按钮与管理接口不能停用或删除，否则所有人（包括管理员）都会进不了控制台。 */
   @Test
   @Tag("异常")

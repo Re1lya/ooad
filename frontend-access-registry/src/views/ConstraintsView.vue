@@ -27,7 +27,7 @@
       <div v-if="editor.kind !== 'LIMIT' || editor.scope !== 'ROLE'" class="field"><label>{{ editor.kind === 'REQUIRES' ? '先决项、目标项' : editor.kind === 'SSD' ? '互斥成员（至少两项）' : '约束成员' }} <b>*</b></label><div class="member-grid"><select v-for="i in slots" :key="i" :aria-label="memberAria(i - 1)" v-model.number="editor.members[i - 1]" class="select"><option :value="0">选择{{ memberName(i - 1) }}</option><option v-for="item in memberOptions" :key="item.id" :value="item.id">{{ item.label }}</option></select></div><div v-if="editor.kind === 'SSD'" class="row" style="gap: 8px; margin-top: 8px"><button type="button" class="btn btn--ghost btn--sm" @click="editor.members.push(0)">添加成员</button><button type="button" class="btn btn--ghost btn--sm" :disabled="editor.members.length <= 2" @click="removeMember">移除最后一项</button></div></div>
       <div v-if="editor.kind === 'SSD'" class="field"><label for="threshold">最多同时持有 <b>*</b></label><input id="threshold" v-model.number="editor.threshold" class="input" type="number" min="1" :max="editor.members.length - 1" /></div>
       <p class="notice notice--tip">{{ editor.kind === 'REQUIRES' ? '先拥有第一项，才能获得第二项。' : editor.kind === 'SSD' ? '同一对象最多同时拥有其中几项，包括继承所得；填 1 即两两互斥。按角色的权限计时，同一用户全部角色的权限合并计算。' : '只计算直接分配，不计入继承所得。' }}若现有授权与规则冲突，规则不会保存。</p>
-      <template #foot><button class="btn" @click="editor.open = false">取消</button><button class="btn btn--seal" :disabled="!valid" @click="create">创建并启用</button></template>
+      <template #foot><button class="btn" @click="editor.open = false">取消</button><button class="btn btn--seal" :disabled="!valid || saving" @click="create">{{ saving ? '创建中…' : '创建并启用' }}</button></template>
     </Modal>
   </div>
 </template>
@@ -46,6 +46,8 @@ import { can, session } from '@/stores/session';
 
 const rules = ref<Duty[]>([]); const alerts = ref<AlertRow[]>([]); const roles = ref<RoleView[]>([]); const permissions = ref<PermissionView[]>([]);
 const writable = computed(() => can('rbac.constraints.write')); const canResign = computed(() => can('rbac.constraints.resign') && !!session.state.user?.administrator);
+/** 创建请求未返回前不能再次提交，避免连点建出两条相同的规则。 */
+const saving = ref(false);
 const editor = reactive({ open: false, kind: 'LIMIT' as DutyInput['kind'], scope: 'ROLE' as DutyInput['scope'], maximum: 100, threshold: 1, members: [0, 0] as number[] });
 function resetMembers() {
   editor.members = [0, 0];
@@ -83,7 +85,7 @@ function scopeLabel(r: Duty) { return r.scope === 'ROLE' ? '按用户角色' : r
 function memberLabel(r: Duty) { const source = candidates(r); return r.members.map(id => source.find(x => x.id === id)?.name ?? `#${id}`).join(r.kind === 'REQUIRES' ? ' → ' : '、'); }
 async function load() { try { [rules.value, alerts.value, roles.value, permissions.value] = await Promise.all([dutiesApi.list(), dutiesApi.alerts(), rolesApi.list(), permissionsApi.list()]); } catch (e) { toast.fail(e); } }
 function openCreate() { editor.kind = 'LIMIT'; editor.scope = 'ROLE'; editor.maximum = 100; editor.threshold = 1; editor.members = [0, 0]; editor.open = true; }
-async function create() { try { const members = editor.kind === 'LIMIT' && editor.scope === 'ROLE' ? [] : editor.members.filter(Boolean); await dutiesApi.create({ kind: editor.kind, scope: editor.scope, maximum: editor.kind === 'LIMIT' ? editor.maximum : editor.kind === 'SSD' ? editor.threshold : null, members }); editor.open = false; toast.ok('约束已创建并启用'); await load(); } catch (e) { toast.fail(e); } }
+async function create() { if (saving.value) return; saving.value = true; try { const members = editor.kind === 'LIMIT' && editor.scope === 'ROLE' ? [] : editor.members.filter(Boolean); await dutiesApi.create({ kind: editor.kind, scope: editor.scope, maximum: editor.kind === 'LIMIT' ? editor.maximum : editor.kind === 'SSD' ? editor.threshold : null, members }); editor.open = false; toast.ok('约束已创建并启用'); await load(); } catch (e) { toast.fail(e); } finally { saving.value = false; } }
 async function toggle(rule: Duty) { try { await dutiesApi.status(rule.id, !rule.enabled); toast.ok(rule.enabled ? '约束已停用' : '约束已启用'); await load(); } catch (e) { toast.fail(e); } }
 async function remove(rule: Duty) { if (!(await confirmDanger('删除约束', `确认删除「${kindLabel(rule)}」？`, '确认删除'))) return; try { await dutiesApi.remove(rule.id); toast.ok('约束已删除'); await load(); } catch (e) { toast.fail(e); } }
 async function resign(alert: AlertRow) { if (!(await confirmDanger('重签完整性异常', `确认已核对 ${alert.table} #${alert.id} 的原始数据？`, '确认重签'))) return; try { await dutiesApi.resign(alert); toast.ok('记录已重签'); await load(); } catch (e) { toast.fail(e); } }

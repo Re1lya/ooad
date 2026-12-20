@@ -56,3 +56,40 @@ test('FR-42 互斥规则可加第三个成员并填写最多同时持有，上�
     if (created) await s.api(adminToken, `/api/constraints/${created.id}`, 'DELETE');
   }
 });
+
+// 测试类型：异常
+test('FR-40 创建约束时连点两次只提交一次，只建一条规则', { skip: s.skip }, async () => {
+  const adminToken = await s.token();
+  const tag = s.suffix();
+  const roles = [];
+  for (const i of [1, 2]) roles.push(await s.api(adminToken, '/api/roles', 'POST', { code: `twice-${tag}-${i}`, name: `连点角色${i}-${tag}` }));
+  const browser = await s.launch();
+  let rules = [];
+  try {
+    const { page, errors } = await s.open(browser);
+    let posts = 0;
+    // 创建请求晚 500 ms 再发往后端，第二次点击一定落在第一次请求返回之前
+    await page.route('**/api/constraints', async route => {
+      if (route.request().method() === 'POST') {
+        posts++;
+        await new Promise(resolve => setTimeout(resolve, 500));
+      }
+      await route.continue();
+    });
+    await s.login(page, s.admin.username, s.admin.password);
+    await s.nav(page, '职责约束');
+    await page.getByRole('button', { name: '新建约束', exact: true }).click();
+    await page.getByLabel('约束类型').selectOption('SSD');
+    await page.getByLabel('第一个成员或先决项').selectOption(String(roles[0].id));
+    await page.getByLabel('第二个成员或目标项').selectOption(String(roles[1].id));
+    await page.getByRole('button', { name: '创建并启用', exact: true }).dblclick();
+    await page.getByText('约束已创建并启用').waitFor();
+    rules = (await s.api(adminToken, '/api/constraints')).filter(r => r.members.includes(roles[0].id));
+    s.assert.equal(posts, 1, '连点只提交一次');
+    s.assert.equal(rules.length, 1);
+    s.assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+    for (const rule of rules) await s.api(adminToken, `/api/constraints/${rule.id}`, 'DELETE');
+  }
+});

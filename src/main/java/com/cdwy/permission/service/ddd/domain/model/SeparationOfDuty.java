@@ -1,6 +1,7 @@
 package com.cdwy.permission.service.ddd.domain.model;
 
 import com.cdwy.permission.service.port.error.ConflictException;
+import java.util.HashSet;
 import java.util.Set;
 import java.util.function.Consumer;
 
@@ -24,8 +25,20 @@ public final class SeparationOfDuty implements AssignmentConstraint {
         && (limit == null || (limit >= 1 && limit < rule.getMembers().size()));
   }
 
+  /** 上限未填写与填 1 相同，成员不计顺序。 */
+  @Override
+  public boolean same(ConstraintRule a, ConstraintRule b) {
+    return a.getScope().equals(b.getScope())
+        && limit(a) == limit(b)
+        && new HashSet<>(a.getMembers()).equals(new HashSet<>(b.getMembers()));
+  }
+
+  private static int limit(ConstraintRule rule) {
+    return rule.getMaximum() == null ? EXCLUSIVE : rule.getMaximum();
+  }
+
   public void validate(ConstraintRule rule, ConstraintSet snapshot) {
-    int limit = rule.getMaximum() == null ? EXCLUSIVE : rule.getMaximum();
+    int limit = limit(rule);
     Consumer<Set<Long>> check =
         held -> {
           if (rule.getMembers().stream().filter(held::contains).count() > limit)

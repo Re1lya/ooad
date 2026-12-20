@@ -1,5 +1,6 @@
 package com.cdwy.permission.service.ddd.domain.model;
 
+import com.cdwy.permission.service.port.error.ConflictException;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -17,6 +18,13 @@ public class ConstraintPolicy {
   /** 新建规则；类型未知或参数不合法抛 {@code INVALID_RULE}。 */
   public ConstraintRule define(String kind, String scope, Integer maximum, List<Long> members) {
     return ConstraintRule.define(kind, scope, maximum, members, strategies.get(kind));
+  }
+
+  /** 已有规则（含停用的）中有同类型且由该类型策略判定相同的规则时抛 {@code RULE_EXISTS}。 */
+  public void requireNew(ConstraintRule rule, List<ConstraintRule> existing) {
+    AssignmentConstraint strategy = strategies.get(rule.getKind());
+    if (existing.stream().anyMatch(other -> other.getKind().equals(rule.getKind()) && strategy.same(rule, other)))
+      throw new ConflictException("RULE_EXISTS", "已有相同的约束规则");
   }
 
   /** 任一启用的规则不满足即抛出对应冲突，由调用方事务整体回滚。 */

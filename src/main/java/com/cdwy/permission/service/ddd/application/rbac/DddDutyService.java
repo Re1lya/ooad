@@ -42,7 +42,7 @@ public class DddDutyService implements DutyUseCase {
     return rules.all().stream().map(this::view).toList();
   }
 
-  /** 加锁后建规则，成员须已存在，保存后按现有授权检查，冲突时规则不保存。 */
+  /** 加锁后建规则，成员须已存在、不能与已有规则相同，保存后按现有授权检查，冲突时规则不保存。 */
   public View create(Input input) {
     lock();
     ConstraintRule rule = policy.define(input.kind(), input.scope(), input.maximum(), input.members());
@@ -51,6 +51,7 @@ public class DddDutyService implements DutyUseCase {
             ? rule.getMembers().stream().allMatch(id -> permissions.find(id).isPresent())
             : roles.findAll(rule.getMembers()).size() == rule.getMembers().size();
     if (!present) throw ConstraintRule.invalid();
+    policy.requireNew(rule, rules.all());
     ConstraintRule saved = rules.save(rule);
     validate();
     return view(saved);

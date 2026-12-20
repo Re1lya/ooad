@@ -66,10 +66,12 @@ public class DutyService implements DutyUseCase {
     return new InvalidDataException("INVALID_RULE", "请核对约束类型、数量和成员");
   }
 
-  /** 加锁后检查参数与成员，保存后按现有授权检查，冲突时规则不保存。 */
+  /** 加锁后检查参数与成员，不能与已有规则相同，保存后按现有授权检查，冲突时规则不保存。 */
   public View create(Input input) {
     lock();
     checkInput(input);
+    if (data.findAll().stream().anyMatch(existing -> same(view(existing), input)))
+      throw new ConflictException("RULE_EXISTS", "已有相同的约束规则");
     DutyRule rule = new DutyRule();
     rule.setKind(input.kind());
     rule.setScope(input.scope());
@@ -112,6 +114,27 @@ public class DutyService implements DutyUseCase {
           default -> false;
         };
     if (!valid) throw invalid();
+  }
+
+  /**
+   * 已有规则（含停用的）与新规则相同：类型、范围、上限与成员都相同。互斥规则上限未填写与填 1 相同，先决规则不使用上限；
+   * 只有先决规则的成员分先后，其余规则的成员不计顺序。
+   */
+  private static boolean same(View existing, Input input) {
+    return existing.kind().equals(input.kind())
+        && existing.scope().equals(input.scope())
+        && Objects.equals(comparedMaximum(existing.kind(), existing.maximum()), comparedMaximum(input.kind(), input.maximum()))
+        && (input.kind().equals("REQUIRES")
+            ? existing.members().equals(input.members())
+            : new HashSet<>(existing.members()).equals(new HashSet<>(input.members())));
+  }
+
+  private static Integer comparedMaximum(String kind, Integer maximum) {
+    return switch (kind) {
+      case "SSD" -> maximum == null ? 1 : maximum;
+      case "REQUIRES" -> null;
+      default -> maximum;
+    };
   }
 
   private DutyRule require(Long id) {
