@@ -9,7 +9,7 @@ Cdwy 小组
 |材料 |内容
 |link:01-requirements.adoc[01 需求规格] |FR-01～51 和非功能需求
 |link:02-database-design.adoc[02 数据库设计] |MySQL 14 表和 17 个外键，MongoDB 与 Redis 数据边界
-|link:03-detailed-design.adoc[03 详细设计] |四种设计对照、JavaEE 技术、可编辑 UML 和高频请求链路
+|link:03-detailed-design.adoc[03 详细设计] |系统体系结构、统一领域模型、四种设计对比（含同一 API 三方类图/顺序图）、七大设计原则与 JavaEE 技术清单
 |link:04-test-traceability.adoc[04 测试追踪] |等价类、边界值、异常各自独立的方法，错误码和覆盖率报告
 |link:05-deployment.adoc[05 部署说明] |三种应用镜像、私有数据网络、共享密钥和五条读路由
 |link:upgrade.adoc[增量升级] |DDL、离线回填、恢复与逐条核实

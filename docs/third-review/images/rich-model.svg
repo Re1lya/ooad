@@ -1,81 +1,84 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1460" height="872" viewBox="0 0 1460 872">
-<rect width="1460" height="872" fill="white"/>
-<text x="730.0" y="55" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="33" font-weight="700" text-anchor="middle">响应式满血模型类图</text>
-<text x="730.0" y="91" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="18" font-weight="400" text-anchor="middle">三个领域对象协作，领域通过端口自行获取状态</text>
-<polyline points="512,194 381,194" fill="none" stroke="#405d79" stroke-width="2"/>
-<polyline points="391.7526299703063,188.67262271641377 381,194 391.7526299703063,199.32737728358623" fill="none" stroke="#405d79" stroke-width="2"/>
-<text x="430" y="179" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="400" text-anchor="middle">integrity</text>
-<text x="407" y="217" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="400" text-anchor="middle">1</text>
-<polyline points="236,380 236,300" fill="none" stroke="#405d79" stroke-width="2"/>
-<polyline points="241.32737728358623,310.7526299703063 236,300 230.67262271641377,310.7526299703063" fill="none" stroke="#405d79" stroke-width="2"/>
-<text x="181" y="335" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="400" text-anchor="middle">integrity</text>
-<text x="255" y="331" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="400" text-anchor="middle">1</text>
-<polyline points="514,455 408,455" fill="none" stroke="#405d79" stroke-width="2"/>
-<polyline points="418.7526299703063,449.67262271641374 408,455 418.7526299703063,460.32737728358626" fill="none" stroke="#405d79" stroke-width="2"/>
-<text x="458" y="440" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="400" text-anchor="middle">graph</text>
-<text x="439" y="479" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="400" text-anchor="middle">1</text>
-<polyline points="909,455 1020,455" fill="none" stroke="#405d79" stroke-width="2"/>
-<polyline points="1009.2473700296937,460.32737728358626 1020,455 1009.2473700296937,449.67262271641374" fill="none" stroke="#405d79" stroke-width="2"/>
-<text x="965" y="440" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="400" text-anchor="middle">repository</text>
-<text x="994" y="479" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="400" text-anchor="middle">1</text>
-<polyline points="912,225 1230,225 1230,369" fill="none" stroke="#405d79" stroke-width="2"/>
-<polyline points="1224.6726227164138,358.2473700296937 1230,369 1235.3273772835862,358.2473700296937" fill="none" stroke="#405d79" stroke-width="2"/>
-<text x="1170" y="357" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="400" text-anchor="middle">repository</text>
-<text x="1250" y="357" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="400" text-anchor="middle">1</text>
-<polyline points="300,570 300,615 1180,615 1180,559" fill="none" stroke="#405d79" stroke-width="2"/>
-<polyline points="1185.3273772835862,569.7526299703063 1180,559 1174.6726227164138,569.7526299703063" fill="none" stroke="#405d79" stroke-width="2"/>
-<text x="1110" y="588" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="400" text-anchor="middle">repository</text>
-<text x="1200" y="590" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="400" text-anchor="middle">1</text>
-<polyline points="1300,660 1300,559" fill="none" stroke="#405d79" stroke-width="2" stroke-dasharray="8 8"/>
-<polygon points="1300,559 1307.5471178184139,574.232892457934 1292.4528821815861,574.232892457934" fill="white" stroke="#405d79"/>
-<rect x="514" y="354" width="395" height="216" fill="#e7f2ff" stroke="#405d79" stroke-width="2"/>
-<text x="711.5" y="377" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="400" text-anchor="middle">«Aggregate Root»</text>
-<text x="711.5" y="404" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="22" font-weight="700" text-anchor="middle">RichApplication</text>
-<polyline points="514,414 909,414" fill="none" stroke="#405d79" stroke-width="2"/>
-<polyline points="514,449 909,449" fill="none" stroke="#405d79" stroke-width="2"/>
-<text x="528" y="439" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="16" font-weight="400" text-anchor="start">—</text>
-<text x="528" y="476" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="17" font-weight="400" text-anchor="start">+ current(user, code): Mono&lt;Current&gt;</text>
-<text x="528" y="498" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="16" font-weight="400" text-anchor="start">+ permitted(user, code, key): Mono&lt;Boolean&gt;</text>
-<text x="528" y="522" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="17" font-weight="400" text-anchor="start">+ menu(user, code): Mono&lt;List&lt;Menu&gt;&gt;</text>
-<text x="528" y="541" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" text-anchor="start">+ readDepartmentPage(query): Mono&lt;DepartmentPage&gt;</text>
-<rect x="68" y="380" width="340" height="190" fill="#f5f8fc" stroke="#405d79" stroke-width="2"/>
-<text x="238.0" y="403" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="400" text-anchor="middle">«Aggregate Root»</text>
-<text x="238.0" y="430" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="22" font-weight="700" text-anchor="middle">RichRoleGraph</text>
-<polyline points="68,440 408,440" fill="none" stroke="#405d79" stroke-width="2"/>
-<polyline points="68,475 408,475" fill="none" stroke="#405d79" stroke-width="2"/>
-<text x="82" y="465" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="16" font-weight="400" text-anchor="start">—</text>
-<text x="82" y="501" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="16" font-weight="400" text-anchor="start">+ access(userId, scope): Mono&lt;Access&gt;</text>
-<text x="82" y="524" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="16" font-weight="400" text-anchor="start">- loadNext(traversal): Mono&lt;Traversal&gt;</text>
-<rect x="1020" y="369" width="390" height="190" fill="#f5f8fc" stroke="#405d79" stroke-width="2"/>
-<text x="1215.0" y="392" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="400" text-anchor="middle">«interface»</text>
-<text x="1215.0" y="419" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="22" font-weight="700" text-anchor="middle">IdentityRepository</text>
-<polyline points="1020,429 1410,429" fill="none" stroke="#405d79" stroke-width="2"/>
-<polyline points="1020,464 1410,464" fill="none" stroke="#405d79" stroke-width="2"/>
-<text x="1034" y="454" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="16" font-weight="400" text-anchor="start">—</text>
-<text x="1034" y="491" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="17" font-weight="400" text-anchor="start">+ account(id): Mono&lt;AccountRow&gt;</text>
-<text x="1034" y="514" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="17" font-weight="400" text-anchor="start">+ application(code): Mono&lt;Application&gt;</text>
-<text x="1034" y="537" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="17" font-weight="400" text-anchor="start">+ assigned(userId): Flux&lt;SignedLink&gt;</text>
-<rect x="512" y="120" width="400" height="170" fill="#f5f8fc" stroke="#405d79" stroke-width="2"/>
-<text x="712.0" y="143" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="400" text-anchor="middle">«Aggregate Root»</text>
-<text x="712.0" y="170" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="22" font-weight="700" text-anchor="middle">RichAccount</text>
-<polyline points="512,180 912,180" fill="none" stroke="#405d79" stroke-width="2"/>
-<polyline points="512,215 912,215" fill="none" stroke="#405d79" stroke-width="2"/>
-<text x="526" y="205" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="16" font-weight="400" text-anchor="start">- clock: Clock</text>
-<text x="526" y="242" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="17" font-weight="400" text-anchor="start">+ authenticate(id, version): Mono&lt;Principal&gt;</text>
-<text x="526" y="265" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="17" font-weight="400" text-anchor="start">- trustedPrincipal(row): Mono&lt;Principal&gt;</text>
-<rect x="96" y="125" width="285" height="175" fill="#f5f8fc" stroke="#405d79" stroke-width="2"/>
-<text x="238.5" y="148" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="400" text-anchor="middle">«interface»</text>
-<text x="238.5" y="175" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="22" font-weight="700" text-anchor="middle">Integrity</text>
-<polyline points="96,185 381,185" fill="none" stroke="#405d79" stroke-width="2"/>
-<polyline points="96,220 381,220" fill="none" stroke="#405d79" stroke-width="2"/>
-<text x="110" y="210" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="16" font-weight="400" text-anchor="start">—</text>
-<text x="110" y="246" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="16" font-weight="400" text-anchor="start">+ valid(signature, fields): boolean</text>
-<text x="110" y="270" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="17" font-weight="400" text-anchor="start">+ decrypt(value): String</text>
-<rect x="1010" y="660" width="395" height="178" fill="#f5f8fc" stroke="#405d79" stroke-width="2"/>
-<text x="1207.5" y="698" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="22" font-weight="700" text-anchor="middle">MysqlIdentityRepository</text>
-<polyline points="1010,720 1405,720" fill="none" stroke="#405d79" stroke-width="2"/>
-<polyline points="1010,755 1405,755" fill="none" stroke="#405d79" stroke-width="2"/>
-<text x="1024" y="745" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="16" font-weight="400" text-anchor="start">- database: DatabaseClient</text>
-<text x="1024" y="782" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="17" font-weight="400" text-anchor="start">+ account(id): Mono&lt;AccountRow&gt;</text>
-<text x="1024" y="805" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="17" font-weight="400" text-anchor="start">+ application(code): Mono&lt;Application&gt;</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="1480" height="880" viewBox="0 0 1480 880">
+<rect width="1480" height="880" fill="white"/>
+<text x="740.0" y="50.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="30" font-weight="700" text-anchor="middle">响应式满血模型类图（WebFlux + R2DBC）</text>
+<text x="740.0" y="78.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="16" font-weight="400" text-anchor="middle">领域聚合直接持有 IdentityRepository 与 Integrity 端口，取消应用服务层，通过 Reactor 异步流自驱加载</text>
+<polyline points="520.0,198.0 390.0,198.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<polyline points="400.0,193.5 390.0,198.0 400.0,202.5" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<text x="442.0" y="188.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="middle">integrity</text>
+<text x="442.0" y="218.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="middle">1</text>
+<polyline points="238.0,380.0 238.0,294.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<polyline points="242.5,304.0 238.0,294.0 233.5,304.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<text x="194.0" y="340.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="middle">integrity</text>
+<text x="260.0" y="340.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="middle">1</text>
+<polyline points="520.0,464.0 410.0,464.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<polyline points="420.0,459.5 410.0,464.0 420.0,468.5" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<text x="456.0" y="454.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="middle">graph</text>
+<text x="456.0" y="484.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="middle">1</text>
+<polyline points="925.0,464.0 1035.0,464.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<polyline points="1025.0,468.5 1035.0,464.0 1025.0,459.5" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<text x="980.0" y="454.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="middle">repository</text>
+<text x="980.0" y="484.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="middle">1</text>
+<polyline points="925.0,224.0 1228.0,224.0 1228.0,368.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<polyline points="1223.5,358.0 1228.0,368.0 1232.5,358.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<text x="1178.0" y="350.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="middle">repository</text>
+<text x="1250.0" y="350.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="middle">1</text>
+<polyline points="280.0,570.0 280.0,618.0 1150.0,618.0 1150.0,562.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<polyline points="1154.5,572.0 1150.0,562.0 1145.5,572.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<text x="1102.0" y="596.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="middle">repository</text>
+<text x="1172.0" y="596.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="middle">1</text>
+<polyline points="1285.0,665.0 1285.0,562.0" fill="none" stroke="#3d5a76" stroke-width="2" stroke-dasharray="7 7"/>
+<polygon points="1285.0,562.0 1291.4,575.6 1278.6,575.6" fill="white" stroke="#3d5a76" stroke-width="2"/>
+<rect x="520" y="350" width="405" height="228" fill="#e7f2ff" stroke="#3d5a76" stroke-width="2"/>
+<text x="722.5" y="370.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" text-anchor="middle">«Aggregate Root»</text>
+<text x="722.5" y="395.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="19" font-weight="700" text-anchor="middle">RichApplication</text>
+<polyline points="520.0,404.0 925.0,404.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<polyline points="520.0,436.0 925.0,436.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<text x="532.0" y="425.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="start">—</text>
+<text x="532.0" y="457.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="start">+ current(user, code): Mono&lt;Current&gt;</text>
+<text x="532.0" y="479.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="start">+ permitted(user, code, key): Mono&lt;Boolean&gt;</text>
+<text x="532.0" y="501.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="start">+ apiPermission(user, code, opId): Mono&lt;Boolean&gt;</text>
+<text x="532.0" y="523.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="start">+ menu(user, code): Mono&lt;List&lt;Menu&gt;&gt;</text>
+<text x="532.0" y="544.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" text-anchor="start">+ readDepartmentPage(query): Mono&lt;DepartmentPage&gt;</text>
+<rect x="65" y="380" width="345" height="190" fill="#eef7f4" stroke="#3d5a76" stroke-width="2"/>
+<text x="237.5" y="400.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" text-anchor="middle">«Aggregate Root»</text>
+<text x="237.5" y="425.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="19" font-weight="700" text-anchor="middle">RichRoleGraph</text>
+<polyline points="65.0,434.0 410.0,434.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<polyline points="65.0,466.0 410.0,466.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<text x="77.0" y="455.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="start">—</text>
+<text x="77.0" y="487.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="start">+ access(userId, scope): Mono&lt;Access&gt;</text>
+<text x="77.0" y="509.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="start">- loadNext(traversal): Mono&lt;Traversal&gt;</text>
+<rect x="1035" y="362" width="385" height="206" fill="#f6f9fc" stroke="#3d5a76" stroke-width="2"/>
+<text x="1227.5" y="382.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" text-anchor="middle">«interface»</text>
+<text x="1227.5" y="407.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="19" font-weight="700" text-anchor="middle">IdentityRepository</text>
+<polyline points="1035.0,416.0 1420.0,416.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<polyline points="1035.0,448.0 1420.0,448.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<text x="1047.0" y="437.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="start">—</text>
+<text x="1047.0" y="469.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="start">+ account(id): Mono&lt;AccountRow&gt;</text>
+<text x="1047.0" y="491.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="start">+ application(code): Mono&lt;Application&gt;</text>
+<text x="1047.0" y="513.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="start">+ assigned(userId): Flux&lt;SignedLink&gt;</text>
+<text x="1047.0" y="535.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="start">+ inheritance(seniorIds): Flux&lt;Edge&gt;</text>
+<rect x="520" y="118" width="405" height="174" fill="#eef7f4" stroke="#3d5a76" stroke-width="2"/>
+<text x="722.5" y="138.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" text-anchor="middle">«Aggregate Root»</text>
+<text x="722.5" y="163.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="19" font-weight="700" text-anchor="middle">RichAccount</text>
+<polyline points="520.0,172.0 925.0,172.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<polyline points="520.0,204.0 925.0,204.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<text x="532.0" y="193.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="start">- clock: Clock</text>
+<text x="532.0" y="225.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="start">+ authenticate(id, version): Mono&lt;Principal&gt;</text>
+<text x="532.0" y="247.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="start">- trustedPrincipal(row): Mono&lt;Principal&gt;</text>
+<rect x="85" y="122" width="305" height="172" fill="#f6f9fc" stroke="#3d5a76" stroke-width="2"/>
+<text x="237.5" y="142.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" text-anchor="middle">«interface»</text>
+<text x="237.5" y="167.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="19" font-weight="700" text-anchor="middle">Integrity</text>
+<polyline points="85.0,176.0 390.0,176.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<polyline points="85.0,208.0 390.0,208.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<text x="97.0" y="197.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="start">—</text>
+<text x="97.0" y="229.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="start">+ valid(signature, fields): boolean</text>
+<text x="97.0" y="251.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="start">+ decrypt(value): String</text>
+<rect x="1030" y="665" width="395" height="178" fill="#f6f9fc" stroke="#3d5a76" stroke-width="2"/>
+<text x="1227.5" y="699.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="19" font-weight="700" text-anchor="middle">MysqlIdentityRepository</text>
+<polyline points="1030.0,719.0 1425.0,719.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<polyline points="1030.0,751.0 1425.0,751.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<text x="1042.0" y="740.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="start">- client: DatabaseClient</text>
+<text x="1042.0" y="772.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="start">+ account(id): Mono&lt;AccountRow&gt;</text>
+<text x="1042.0" y="794.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="start">+ application(code): Mono&lt;Application&gt;</text>
+<text x="1042.0" y="816.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="start">+ assigned(userId): Flux&lt;SignedLink&gt;</text>
 </svg>

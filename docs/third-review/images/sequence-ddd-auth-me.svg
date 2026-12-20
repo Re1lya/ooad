@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2084" height="1060" viewBox="0 0 2084 1060">
+<rect width="2084" height="1060" fill="white"/>
+<text x="1042.0" y="50.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="30" font-weight="700" text-anchor="middle">GET /auth/me DDD 顺序图</text>
+<text x="1042.0" y="78.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="16" font-weight="400" text-anchor="middle">应用服务经领域仓储端口分批加载上下文，授权计算与权限码裁决交由 AuthorizationSnapshot 与 ProtectedResource 承担</text>
+<rect x="15" y="104" width="234" height="62" fill="#f6f9fc" stroke="#3d5a76" stroke-width="2"/>
+<text x="132.0" y="139.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="700" text-anchor="middle">obj: 调用者</text>
+<polyline points="132.0,166.0 132.0,1032.0" fill="none" stroke="#6d859c" stroke-width="2" stroke-dasharray="7 7"/>
+<rect x="275" y="104" width="234" height="62" fill="#f6f9fc" stroke="#3d5a76" stroke-width="2"/>
+<text x="392.0" y="136.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="12" font-weight="700" text-anchor="middle">svc: DddApplicationIdentityService</text>
+<polyline points="392.0,166.0 392.0,1032.0" fill="none" stroke="#6d859c" stroke-width="2" stroke-dasharray="7 7"/>
+<rect x="535" y="104" width="234" height="62" fill="#f6f9fc" stroke="#3d5a76" stroke-width="2"/>
+<text x="652.0" y="139.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="700" text-anchor="middle">systems: SystemCatalog</text>
+<polyline points="652.0,166.0 652.0,1032.0" fill="none" stroke="#6d859c" stroke-width="2" stroke-dasharray="7 7"/>
+<rect x="795" y="104" width="234" height="62" fill="#f6f9fc" stroke="#3d5a76" stroke-width="2"/>
+<text x="912.0" y="139.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="700" text-anchor="middle">accounts: AccountRepository</text>
+<polyline points="912.0,166.0 912.0,1032.0" fill="none" stroke="#6d859c" stroke-width="2" stroke-dasharray="7 7"/>
+<rect x="1055" y="104" width="234" height="62" fill="#f6f9fc" stroke="#3d5a76" stroke-width="2"/>
+<text x="1172.0" y="138.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="700" text-anchor="middle">assigns: AssignmentRepository</text>
+<polyline points="1172.0,166.0 1172.0,1032.0" fill="none" stroke="#6d859c" stroke-width="2" stroke-dasharray="7 7"/>
+<rect x="1315" y="104" width="234" height="62" fill="#f6f9fc" stroke="#3d5a76" stroke-width="2"/>
+<text x="1432.0" y="139.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="700" text-anchor="middle">roles: RoleCatalog</text>
+<polyline points="1432.0,166.0 1432.0,1032.0" fill="none" stroke="#6d859c" stroke-width="2" stroke-dasharray="7 7"/>
+<rect x="1575" y="104" width="234" height="62" fill="#f6f9fc" stroke="#3d5a76" stroke-width="2"/>
+<text x="1692.0" y="137.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="700" text-anchor="middle">snapshot: AuthorizationSnapshot</text>
+<polyline points="1692.0,166.0 1692.0,1032.0" fill="none" stroke="#6d859c" stroke-width="2" stroke-dasharray="7 7"/>
+<rect x="1835" y="104" width="234" height="62" fill="#f6f9fc" stroke="#3d5a76" stroke-width="2"/>
+<text x="1952.0" y="139.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="700" text-anchor="middle">resources: ResourceCatalog</text>
+<polyline points="1952.0,166.0 1952.0,1032.0" fill="none" stroke="#6d859c" stroke-width="2" stroke-dasharray="7 7"/>
+<rect x="280" y="396" width="1748" height="562" fill="#fbfdff" stroke="#6d859c" stroke-width="2"/>
+<rect x="280" y="396" width="70" height="26" fill="#e7f2ff" stroke="#6d859c" stroke-width="2"/>
+<text x="315.0" y="414.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="700" text-anchor="middle">opt</text>
+<text x="410.0" y="414.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="700" text-anchor="start">[app.getEnabled() &amp;&amp; account.usable(now)]</text>
+<rect x="296" y="514" width="1200" height="162" fill="#fbfdff" stroke="#6d859c" stroke-width="2"/>
+<rect x="296" y="514" width="74" height="26" fill="#e7f2ff" stroke="#6d859c" stroke-width="2"/>
+<text x="333.0" y="532.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="700" text-anchor="middle">loop</text>
+<text x="410.0" y="532.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="700" text-anchor="start">[!frontier.isEmpty() 按层展开启用角色]</text>
+<rect x="125" y="196" width="14" height="826" fill="#e7f2ff" stroke="#3d5a76" stroke-width="2"/>
+<rect x="385" y="214" width="14" height="792" fill="#e7f2ff" stroke="#3d5a76" stroke-width="2"/>
+<rect x="645" y="252" width="14" height="38" fill="#e7f2ff" stroke="#3d5a76" stroke-width="2"/>
+<rect x="905" y="335" width="14" height="38" fill="#e7f2ff" stroke="#3d5a76" stroke-width="2"/>
+<rect x="1165" y="452" width="14" height="38" fill="#e7f2ff" stroke="#3d5a76" stroke-width="2"/>
+<rect x="1165" y="618" width="14" height="36" fill="#e7f2ff" stroke="#3d5a76" stroke-width="2"/>
+<rect x="1165" y="715" width="14" height="35" fill="#e7f2ff" stroke="#3d5a76" stroke-width="2"/>
+<rect x="1425" y="558" width="14" height="36" fill="#e7f2ff" stroke="#3d5a76" stroke-width="2"/>
+<rect x="1685" y="792" width="14" height="38" fill="#e7f2ff" stroke="#3d5a76" stroke-width="2"/>
+<rect x="1685" y="846" width="14" height="36" fill="#e7f2ff" stroke="#3d5a76" stroke-width="2"/>
+<rect x="1945" y="906" width="14" height="36" fill="#e7f2ff" stroke="#3d5a76" stroke-width="2"/>
+<polyline points="139.0,214.0 385.0,214.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<polygon points="385.0,214.0 374.0,218.9 374.0,209.1" fill="#3d5a76" stroke="#3d5a76" stroke-width="2"/>
+<text x="262.0" y="206.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="middle">1 current(userId, systemCode)</text>
+<polyline points="399.0,252.0 645.0,252.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<polygon points="645.0,252.0 634.0,256.9 634.0,247.1" fill="#3d5a76" stroke="#3d5a76" stroke-width="2"/>
+<text x="522.0" y="244.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="middle">2 app = findByCode(systemCode)</text>
+<polyline points="399.0,335.0 905.0,335.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<polygon points="905.0,335.0 894.0,339.9 894.0,330.1" fill="#3d5a76" stroke="#3d5a76" stroke-width="2"/>
+<text x="522.0" y="327.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="middle">3 account = find(userId)</text>
+<polyline points="399.0,452.0 1165.0,452.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<polygon points="1165.0,452.0 1154.0,456.9 1154.0,447.1" fill="#3d5a76" stroke="#3d5a76" stroke-width="2"/>
+<text x="782.0" y="444.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="middle">4 assigned = rolesOf(userId)</text>
+<polyline points="399.0,558.0 1425.0,558.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<polygon points="1425.0,558.0 1414.0,562.9 1414.0,553.1" fill="#3d5a76" stroke="#3d5a76" stroke-width="2"/>
+<text x="782.0" y="550.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="middle">5 batch = findAll(pending)</text>
+<polyline points="399.0,618.0 1165.0,618.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<polygon points="1165.0,618.0 1154.0,622.9 1154.0,613.1" fill="#3d5a76" stroke="#3d5a76" stroke-width="2"/>
+<text x="782.0" y="610.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="middle">6 outgoing = hierarchyFrom(enabled)</text>
+<polyline points="399.0,715.0 1165.0,715.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<polygon points="1165.0,715.0 1154.0,719.9 1154.0,710.1" fill="#3d5a76" stroke="#3d5a76" stroke-width="2"/>
+<text x="782.0" y="707.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="middle">7 grants = rolePermissionsFor(roleIds, appId)</text>
+<polyline points="399.0,792.0 1685.0,792.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<polygon points="1685.0,792.0 1674.0,796.9 1674.0,787.1" fill="#3d5a76" stroke="#3d5a76" stroke-width="2"/>
+<text x="1042.0" y="784.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="middle">8 roleCodes = effectiveRoles(assigned)</text>
+<polyline points="399.0,846.0 1685.0,846.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<polygon points="1685.0,846.0 1674.0,850.9 1674.0,841.1" fill="#3d5a76" stroke="#3d5a76" stroke-width="2"/>
+<text x="1042.0" y="838.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="middle">9 granted = grantedIn(appId, assigned)</text>
+<polyline points="399.0,906.0 1945.0,906.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<polygon points="1945.0,906.0 1934.0,910.9 1934.0,901.1" fill="#3d5a76" stroke="#3d5a76" stroke-width="2"/>
+<text x="1042.0" y="898.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="middle">10 bound = boundTo(appId, grantedIds)</text>
+<polyline points="385.0,992.0 139.0,992.0" fill="none" stroke="#3d5a76" stroke-width="2" stroke-dasharray="7 7"/>
+<polyline points="150.0,987.1 139.0,992.0 150.0,996.9" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<text x="262.0" y="984.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="middle">IdentityData.Current</text>
+</svg>

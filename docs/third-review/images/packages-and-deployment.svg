@@ -1,41 +1,82 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1420" height="650" viewBox="0 0 1420 650">
-<rect width="1420" height="650" fill="white"/>
-<text x="710.0" y="55" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="33" font-weight="700" text-anchor="middle">第三轮包与部署关系</text>
-<text x="710.0" y="91" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="18" font-weight="400" text-anchor="middle">前端从同一入口访问业务 API；权限系统和课程系统共享应用网络</text>
-<polyline points="318,231 416,231" fill="none" stroke="#405d79" stroke-width="2"/>
-<polyline points="405.2473700296937,236.32737728358623 416,231 405.2473700296937,225.67262271641377" fill="none" stroke="#405d79" stroke-width="2"/>
-<polyline points="691,211 757,211 757,182 795,182" fill="none" stroke="#405d79" stroke-width="2"/>
-<polyline points="784.2473700296937,187.32737728358623 795,182 784.2473700296937,176.67262271641377" fill="none" stroke="#405d79" stroke-width="2"/>
-<polyline points="691,255 739,255 739,350 795,350" fill="none" stroke="#405d79" stroke-width="2"/>
-<polyline points="784.2473700296937,355.32737728358626 795,350 784.2473700296937,344.67262271641374" fill="none" stroke="#405d79" stroke-width="2"/>
-<polyline points="1055,178 1094,178 1094,242 1130,242" fill="none" stroke="#405d79" stroke-width="2"/>
-<polyline points="1119.2473700296937,247.32737728358623 1130,242 1119.2473700296937,236.67262271641377" fill="none" stroke="#405d79" stroke-width="2"/>
-<polyline points="1055,350 1094,350 1094,282 1130,282" fill="none" stroke="#405d79" stroke-width="2"/>
-<polyline points="1119.2473700296937,287.32737728358626 1130,282 1119.2473700296937,276.67262271641374" fill="none" stroke="#405d79" stroke-width="2"/>
-<polyline points="810,231 810,263 776,263 776,434 640,434 640,476" fill="none" stroke="#405d79" stroke-width="2"/>
-<polyline points="634.6726227164138,465.2473700296937 640,476 645.3273772835862,465.2473700296937" fill="none" stroke="#405d79" stroke-width="2"/>
-<polyline points="900,231 900,270 1080,270 1080,437 954,437 954,476" fill="none" stroke="#405d79" stroke-width="2"/>
-<polyline points="948.6726227164138,465.2473700296937 954,476 959.3273772835862,465.2473700296937" fill="none" stroke="#405d79" stroke-width="2"/>
-<rect x="63" y="190" width="255" height="85" fill="#f5f8fc" stroke="#405d79" stroke-width="2"/>
-<text x="190.5" y="225" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="22" font-weight="700" text-anchor="middle">浏览器 / 两套 Vue</text>
-<text x="190.5" y="255" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="17" font-weight="400" text-anchor="middle">权限台账、原控制台</text>
-<rect x="416" y="190" width="275" height="85" fill="#f5f8fc" stroke="#405d79" stroke-width="2"/>
-<text x="553.5" y="225" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="22" font-weight="700" text-anchor="middle">rbac-frontend</text>
-<text x="553.5" y="255" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="17" font-weight="400" text-anchor="middle">Nginx 同源分流</text>
-<rect x="795" y="137" width="260" height="94" fill="#e7f2ff" stroke="#405d79" stroke-width="2"/>
-<text x="925.0" y="172" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="22" font-weight="700" text-anchor="middle">rbac-backend</text>
-<text x="925.0" y="202" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="17" font-weight="400" text-anchor="middle">controller → service → JPA</text>
-<rect x="795" y="305" width="260" height="94" fill="#e7f2ff" stroke="#405d79" stroke-width="2"/>
-<text x="925.0" y="340" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="22" font-weight="700" text-anchor="middle">rbac-reactive</text>
-<text x="925.0" y="370" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="17" font-weight="400" text-anchor="middle">api → domain → R2DBC</text>
-<rect x="1130" y="212" width="235" height="94" fill="#f5f8fc" stroke="#405d79" stroke-width="2"/>
-<text x="1247.5" y="247" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="22" font-weight="700" text-anchor="middle">共享 MySQL</text>
-<text x="1247.5" y="277" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="17" font-weight="400" text-anchor="middle">14 表 / 17 个外键</text>
-<rect x="520" y="476" width="238" height="78" fill="#f5f8fc" stroke="#405d79" stroke-width="2"/>
-<text x="639.0" y="511" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="22" font-weight="700" text-anchor="middle">rbac-mongo</text>
-<text x="639.0" y="541" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="17" font-weight="400" text-anchor="middle">请求事件</text>
-<rect x="835" y="476" width="238" height="78" fill="#f5f8fc" stroke="#405d79" stroke-width="2"/>
-<text x="954.0" y="511" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="22" font-weight="700" text-anchor="middle">rbac-redis</text>
-<text x="954.0" y="541" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="17" font-weight="400" text-anchor="middle">五类 MVC 查询缓存</text>
-<text x="710" y="610" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="17" font-weight="400" text-anchor="middle">MongoDB 与 Redis 位于内部 overlay；MySQL 由共享应用网络提供。</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="1520" height="780" viewBox="0 0 1520 780">
+<rect width="1520" height="780" fill="white"/>
+<text x="760.0" y="50.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="30" font-weight="700" text-anchor="middle">第三轮系统部署与运行时架构</text>
+<text x="760.0" y="78.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="16" font-weight="400" text-anchor="middle">权限系统栈（cdwy）与课程系统栈（course-project）经 javaee-proxy 联调；MongoDB 与 Redis 隔离在内部加密网 rbac-data</text>
+<polygon points="350,102 1490,102 1490,514 674,514 674,668 350,668" fill="#f9fbfe" stroke="none"/>
+<polyline points="350.0,102.0 1490.0,102.0 1490.0,514.0 674.0,514.0 674.0,668.0 350.0,668.0 350.0,102.0" fill="none" stroke="#9bb1c7" stroke-width="2" stroke-dasharray="7 7"/>
+<text x="366.0" y="122.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="700" text-anchor="start">外部共享 Overlay 网络：javaee-proxy（含两栈应用、rbac-reactive 与共享 MySQL）</text>
+<rect x="696" y="536" width="520" height="136" fill="#f6fbf9" stroke="none"/>
+<polyline points="696.0,536.0 1216.0,536.0 1216.0,672.0 696.0,672.0 696.0,536.0" fill="none" stroke="#7da89b" stroke-width="2" stroke-dasharray="7 7"/>
+<text x="956.0" y="659.0" fill="#2c6e5b" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="700" text-anchor="middle">内部加密 Overlay 网络：rbac-data（仅 rbac-backend 接入）</text>
+<polyline points="285.0,291.0 375.0,291.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<polyline points="365.0,295.5 375.0,291.0 365.0,286.5" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<polyline points="210.0,332.0 210.0,366.0 455.0,366.0 455.0,396.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<polyline points="450.5,386.0 455.0,396.0 459.5,386.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<polyline points="285.0,437.0 375.0,437.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<polyline points="365.0,441.5 375.0,437.0 365.0,432.5" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<polyline points="610.0,291.0 725.0,291.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<polyline points="715.0,295.5 725.0,291.0 715.0,286.5" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<polyline points="725.0,268.0 665.0,268.0 665.0,174.0 610.0,174.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<polyline points="620.0,169.5 610.0,174.0 620.0,178.5" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<polyline points="862.0,212.0 862.0,250.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<polyline points="857.5,240.0 862.0,250.0 866.5,240.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<polyline points="1000.0,291.0 1175.0,291.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<polyline points="1165.0,295.5 1175.0,291.0 1165.0,286.5" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<polyline points="862.0,332.0 862.0,396.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<polyline points="857.5,386.0 862.0,396.0 866.5,386.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<polyline points="610.0,437.0 725.0,437.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<polyline points="715.0,441.5 725.0,437.0 715.0,432.5" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<polyline points="492.0,478.0 492.0,554.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<polyline points="487.5,544.0 492.0,554.0 496.5,544.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<polyline points="1000.0,442.0 1175.0,442.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<polyline points="1165.0,446.5 1175.0,442.0 1165.0,437.5" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<polyline points="828.0,488.0 828.0,554.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<polyline points="823.5,544.0 828.0,554.0 832.5,544.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<polyline points="955.0,488.0 955.0,518.0 1084.0,518.0 1084.0,554.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<polyline points="1079.5,544.0 1084.0,554.0 1088.5,544.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<polyline points="510.0,640.0 510.0,704.0 1320.0,704.0 1320.0,488.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<polyline points="1324.5,498.0 1320.0,488.0 1315.5,498.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<rect x="375" y="136" width="235" height="76" rx="6" ry="6" fill="#f6f9fc" stroke="#3d5a76" stroke-width="2"/>
+<text x="492.5" y="166.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="17" font-weight="700" text-anchor="middle">course-mgt-redis</text>
+<text x="492.5" y="196.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" text-anchor="middle">课程缓存与口试预约锁</text>
+<rect x="725" y="136" width="275" height="76" rx="6" ry="6" fill="#f6f9fc" stroke="#3d5a76" stroke-width="2"/>
+<text x="862.5" y="166.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="17" font-weight="700" text-anchor="middle">prometheus (:9090)</text>
+<text x="862.5" y="196.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" text-anchor="middle">课程后端指标采集</text>
+<rect x="35" y="250" width="250" height="82" rx="6" ry="6" fill="#f6f9fc" stroke="#3d5a76" stroke-width="2"/>
+<text x="160.0" y="280.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="17" font-weight="700" text-anchor="middle">课程系统浏览器</text>
+<text x="160.0" y="310.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" text-anchor="middle">教师与学生入口（:80）</text>
+<rect x="375" y="250" width="235" height="82" rx="6" ry="6" fill="#f6f9fc" stroke="#3d5a76" stroke-width="2"/>
+<text x="492.5" y="280.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="17" font-weight="700" text-anchor="middle">course-mgt-frontend</text>
+<text x="492.5" y="310.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" text-anchor="middle">Nginx :80 静态资源与代理</text>
+<rect x="725" y="250" width="275" height="82" rx="6" ry="6" fill="#f6f9fc" stroke="#3d5a76" stroke-width="2"/>
+<text x="862.5" y="280.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="17" font-weight="700" text-anchor="middle">course-mgt-backend</text>
+<text x="862.5" y="310.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" text-anchor="middle">课程后端（老师镜像 :8081）</text>
+<rect x="35" y="396" width="250" height="82" rx="6" ry="6" fill="#f6f9fc" stroke="#3d5a76" stroke-width="2"/>
+<text x="160.0" y="426.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="17" font-weight="700" text-anchor="middle">权限系统浏览器</text>
+<text x="160.0" y="456.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" text-anchor="middle">权限台账 · 原控制台</text>
+<rect x="375" y="396" width="235" height="82" rx="6" ry="6" fill="#f6f9fc" stroke="#3d5a76" stroke-width="2"/>
+<text x="492.5" y="426.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="17" font-weight="700" text-anchor="middle">rbac-frontend (:8080)</text>
+<text x="492.5" y="456.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" text-anchor="middle">Nginx 同源读写分流</text>
+<rect x="725" y="396" width="275" height="92" rx="6" ry="6" fill="#e7f2ff" stroke="#3d5a76" stroke-width="2"/>
+<text x="862.5" y="426.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="17" font-weight="700" text-anchor="middle">rbac-backend (MVC)</text>
+<text x="862.5" y="456.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" text-anchor="middle">Spring MVC + JPA + Mongo + Redis</text>
+<rect x="1175" y="250" width="290" height="238" rx="6" ry="6" fill="#eef7f4" stroke="#3d5a76" stroke-width="2"/>
+<text x="1320.0" y="323.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="17" font-weight="700" text-anchor="middle">共享 MySQL (lab_mysql)</text>
+<text x="1320.0" y="353.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" text-anchor="middle">cdwy_rbac（14表/17外键）</text>
+<text x="1320.0" y="377.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" text-anchor="middle">course_project</text>
+<rect x="375" y="554" width="270" height="86" rx="6" ry="6" fill="#e7f2ff" stroke="#3d5a76" stroke-width="2"/>
+<text x="510.0" y="584.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="17" font-weight="700" text-anchor="middle">rbac-reactive (WebFlux)</text>
+<text x="510.0" y="614.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" text-anchor="middle">WebFlux + R2DBC 高频只读 5 路由</text>
+<rect x="716" y="554" width="225" height="82" rx="6" ry="6" fill="#eef7f4" stroke="#3d5a76" stroke-width="2"/>
+<text x="828.5" y="584.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="17" font-weight="700" text-anchor="middle">rbac-mongo</text>
+<text x="828.5" y="614.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" text-anchor="middle">permission_logs.request_events</text>
+<rect x="972" y="554" width="225" height="82" rx="6" ry="6" fill="#eef7f4" stroke="#3d5a76" stroke-width="2"/>
+<text x="1084.5" y="584.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="17" font-weight="700" text-anchor="middle">rbac-redis</text>
+<text x="1084.5" y="614.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" text-anchor="middle">permission-reads（TTL 5m）</text>
+<text x="335.0" y="357.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" text-anchor="middle">CORS /auth/*</text>
+<text x="668.0" y="427.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" text-anchor="middle">写/CORS</text>
+<text x="544.0" y="505.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" text-anchor="middle">同源 GET</text>
+<text x="945.0" y="367.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" text-anchor="middle">IDENTITY_BASE_URL</text>
+<text x="955.0" y="695.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" text-anchor="middle">R2DBC 只读共享库</text>
+<text x="760.0" y="752.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="middle">部署配置：deploy/stack.yml（cdwy 栈）与 deploy/course/stack.yml（course-project 栈）；密钥统一经 Docker Secret configtree 注入。</text>
 </svg>

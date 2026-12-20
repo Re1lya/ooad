@@ -1,0 +1,146 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1615" height="1305" viewBox="0 0 1615 1305">
+<rect width="1615" height="1305" fill="white"/>
+<text x="807.5" y="50.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="30" font-weight="700" text-anchor="middle">统一权限管理系统 DDD 领域模型类图</text>
+<text x="807.5" y="78.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="16" font-weight="400" text-anchor="middle">统一业务域内的核心聚合根、值对象与领域服务（RBAC2 策略独立见图 4，属性区不重复外键）</text>
+<polyline points="227.0,463.0 227.0,535.0" fill="none" stroke="#3d5a76" stroke-width="2" stroke-dasharray="7 7"/>
+<polyline points="222.1,524.0 227.0,535.0 231.9,524.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<polyline points="400.0,285.0 506.0,285.0 506.0,928.0 400.0,928.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<polyline points="410.0,923.5 400.0,928.0 410.0,932.5" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<text x="454.0" y="916.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="middle">department</text>
+<text x="454.0" y="948.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="middle">0..1</text>
+<polyline points="785.0,495.0 785.0,339.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<polyline points="789.5,349.0 785.0,339.0 780.5,349.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<text x="748.0" y="374.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="middle">roles</text>
+<text x="810.0" y="374.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="middle">0..*</text>
+<polyline points="785.0,711.0 785.0,825.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<polyline points="780.5,815.0 785.0,825.0 789.5,815.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<text x="748.0" y="808.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="middle">graph</text>
+<text x="808.0" y="808.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="middle">1</text>
+<polyline points="980.0,584.0 1140.0,584.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<polyline points="1130.0,588.5 1140.0,584.0 1130.0,579.5" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<text x="1076.0" y="574.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="middle">directory</text>
+<text x="1076.0" y="604.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="middle">1</text>
+<polyline points="1325.0,488.0 1325.0,359.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<polyline points="1329.5,369.0 1325.0,359.0 1320.5,369.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<text x="1284.0" y="394.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="middle">nodes</text>
+<text x="1354.0" y="394.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="middle">0..*</text>
+<polyline points="1325.0,680.0 1325.0,745.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<polyline points="1320.5,735.0 1325.0,745.0 1329.5,735.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<text x="1280.0" y="726.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="middle">systems</text>
+<text x="1356.0" y="726.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="middle">0..*</text>
+<polyline points="1510.0,235.0 1562.0,235.0 1562.0,1137.0 1510.0,1137.0" fill="none" stroke="#3d5a76" stroke-width="2" stroke-dasharray="7 7"/>
+<polyline points="1521.0,1132.1 1510.0,1137.0 1521.0,1141.9" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<rect x="590" y="495" width="390" height="216" fill="#e7f2ff" stroke="#3d5a76" stroke-width="2"/>
+<text x="785.0" y="515.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" text-anchor="middle">«Domain Service»</text>
+<text x="785.0" y="540.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="19" font-weight="700" text-anchor="middle">AuthorizationSnapshot</text>
+<polyline points="590.0,549.0 980.0,549.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<polyline points="590.0,581.0 980.0,581.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<text x="602.0" y="570.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="start">—</text>
+<text x="602.0" y="602.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="start">+ assertCanInherit(senior, inherited): void</text>
+<text x="602.0" y="624.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="start">+ effectiveRoles(assigned): List&lt;AccessRole&gt;</text>
+<text x="602.0" y="646.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="start">+ grantedIn(systemId, assigned): List&lt;View&gt;</text>
+<text x="602.0" y="668.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="start">+ origins(assigned): List&lt;PermissionOrigin&gt;</text>
+<rect x="55" y="115" width="345" height="348" fill="#eef7f4" stroke="#3d5a76" stroke-width="2"/>
+<text x="227.5" y="135.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" text-anchor="middle">«Aggregate Root»</text>
+<text x="227.5" y="160.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="19" font-weight="700" text-anchor="middle">Account</text>
+<polyline points="55.0,169.0 400.0,169.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<polyline points="55.0,341.0 400.0,341.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<text x="67.0" y="190.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="start">- id: Long</text>
+<text x="67.0" y="210.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="start">- username: String</text>
+<text x="67.0" y="230.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="start">- displayName: String</text>
+<text x="67.0" y="250.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="start">- enabled: boolean</text>
+<text x="67.0" y="270.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="start">- trusted: boolean</text>
+<text x="67.0" y="290.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="start">- credentialVersion: long</text>
+<text x="67.0" y="310.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="start">- kind: String</text>
+<text x="67.0" y="330.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="start">- expiresAt: Instant</text>
+<text x="67.0" y="362.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="start">+ usable(now): boolean</text>
+<text x="67.0" y="384.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="start">+ changeStatus(actor, value): void</text>
+<text x="67.0" y="406.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="start">+ resetPassword(hash): void</text>
+<text x="67.0" y="428.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="start">+ logout(): void</text>
+<rect x="55" y="535" width="345" height="198" fill="#eef7f4" stroke="#3d5a76" stroke-width="2"/>
+<text x="227.5" y="555.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" text-anchor="middle">«Value Object»</text>
+<text x="227.5" y="580.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="19" font-weight="700" text-anchor="middle">AccessWindow</text>
+<polyline points="55.0,589.0 400.0,589.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<polyline points="55.0,681.0 400.0,681.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<text x="67.0" y="610.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="start">- externalDays: int</text>
+<text x="67.0" y="630.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="start">- temporaryDays: int</text>
+<text x="67.0" y="650.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="start">- zone: ZoneId</text>
+<text x="67.0" y="670.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="start">- today: LocalDate</text>
+<text x="67.0" y="702.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="start">+ expiry(type, day): Instant</text>
+<rect x="55" y="815" width="345" height="226" fill="#eef7f4" stroke="#3d5a76" stroke-width="2"/>
+<text x="227.5" y="835.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" text-anchor="middle">«Aggregate Root»</text>
+<text x="227.5" y="860.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="19" font-weight="700" text-anchor="middle">DepartmentNode</text>
+<polyline points="55.0,869.0 400.0,869.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<polyline points="55.0,941.0 400.0,941.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<text x="67.0" y="890.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="start">- id: Long</text>
+<text x="67.0" y="910.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="start">- code: String</text>
+<text x="67.0" y="930.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="start">- name: String</text>
+<text x="67.0" y="962.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="start">+ assignDefaultCode(): boolean</text>
+<text x="67.0" y="984.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="start">+ relocate(name, parent, nodes): void</text>
+<text x="67.0" y="1006.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="start">+ assertDeletable(referenced): void</text>
+<rect x="610" y="115" width="350" height="224" fill="#eef7f4" stroke="#3d5a76" stroke-width="2"/>
+<text x="785.0" y="135.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" text-anchor="middle">«Aggregate Root»</text>
+<text x="785.0" y="160.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="19" font-weight="700" text-anchor="middle">AccessRole</text>
+<polyline points="610.0,169.0 960.0,169.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<polyline points="610.0,261.0 960.0,261.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<text x="622.0" y="190.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="start">- id: Long</text>
+<text x="622.0" y="210.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="start">- code: String</text>
+<text x="622.0" y="230.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="start">- name: String</text>
+<text x="622.0" y="250.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="start">- enabled: boolean</text>
+<text x="622.0" y="282.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="start">+ assertActiveForInheritance(): void</text>
+<text x="622.0" y="304.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="start">+ changeStatus(value, builtIn): void</text>
+<rect x="590" y="825" width="390" height="196" fill="#eef7f4" stroke="#3d5a76" stroke-width="2"/>
+<text x="785.0" y="845.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" text-anchor="middle">«Value Object»</text>
+<text x="785.0" y="870.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="19" font-weight="700" text-anchor="middle">RoleGraph</text>
+<polyline points="590.0,879.0 980.0,879.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<polyline points="590.0,911.0 980.0,911.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<text x="602.0" y="900.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="start">—</text>
+<text x="602.0" y="932.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="start">+ shouldInherit(senior, inherited): boolean</text>
+<text x="602.0" y="954.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="start">+ assertCanInherit(senior, inherited): void</text>
+<text x="602.0" y="976.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="start">+ effectivePaths(root): List&lt;Path&gt;</text>
+<rect x="1140" y="488" width="370" height="192" fill="#eef7f4" stroke="#3d5a76" stroke-width="2"/>
+<text x="1325.0" y="508.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" text-anchor="middle">«Domain Service»</text>
+<text x="1325.0" y="533.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="19" font-weight="700" text-anchor="middle">PermissionDirectory</text>
+<polyline points="1140.0,542.0 1510.0,542.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<polyline points="1140.0,574.0 1510.0,574.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<text x="1152.0" y="563.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="start">—</text>
+<text x="1152.0" y="595.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="start">+ usable(id): boolean</text>
+<text x="1152.0" y="617.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="start">+ view(id): PermissionData.View</text>
+<text x="1152.0" y="639.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="start">+ tree(exact): List&lt;PermissionData.Tree&gt;</text>
+<rect x="1140" y="115" width="370" height="244" fill="#eef7f4" stroke="#3d5a76" stroke-width="2"/>
+<text x="1325.0" y="135.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" text-anchor="middle">«Aggregate Root»</text>
+<text x="1325.0" y="160.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="19" font-weight="700" text-anchor="middle">FrontendPermission</text>
+<polyline points="1140.0,169.0 1510.0,169.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<polyline points="1140.0,281.0 1510.0,281.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<text x="1152.0" y="190.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="start">- id: Long</text>
+<text x="1152.0" y="210.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="start">- code: String</text>
+<text x="1152.0" y="230.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="start">- kind: String</text>
+<text x="1152.0" y="250.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="start">- menuPath: String</text>
+<text x="1152.0" y="270.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="start">- active: boolean</text>
+<text x="1152.0" y="302.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="start">+ edit(name, type, path, ...): void</text>
+<text x="1152.0" y="324.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="start">+ assertBindable(resource): void</text>
+<rect x="1140" y="745" width="370" height="224" fill="#eef7f4" stroke="#3d5a76" stroke-width="2"/>
+<text x="1325.0" y="765.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" text-anchor="middle">«Aggregate Root»</text>
+<text x="1325.0" y="790.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="19" font-weight="700" text-anchor="middle">ManagedSystem</text>
+<polyline points="1140.0,799.0 1510.0,799.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<polyline points="1140.0,891.0 1510.0,891.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<text x="1152.0" y="820.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="start">- id: Long</text>
+<text x="1152.0" y="840.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="start">- code: String</text>
+<text x="1152.0" y="860.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="start">- name: String</text>
+<text x="1152.0" y="880.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="start">- enabled: boolean</text>
+<text x="1152.0" y="912.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="start">+ changeStatus(value, builtIn): void</text>
+<text x="1152.0" y="934.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="start">+ audience(requested, target, known): List</text>
+<rect x="1140" y="1005" width="370" height="264" fill="#eef7f4" stroke="#3d5a76" stroke-width="2"/>
+<text x="1325.0" y="1025.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" text-anchor="middle">«Aggregate Root»</text>
+<text x="1325.0" y="1050.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="19" font-weight="700" text-anchor="middle">ProtectedResource</text>
+<polyline points="1140.0,1059.0 1510.0,1059.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<polyline points="1140.0,1191.0 1510.0,1191.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<text x="1152.0" y="1080.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="start">- id: Long</text>
+<text x="1152.0" y="1100.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="start">- code: String</text>
+<text x="1152.0" y="1120.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="start">- operationId: String</text>
+<text x="1152.0" y="1140.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="start">- method: String</text>
+<text x="1152.0" y="1160.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="start">- path: String</text>
+<text x="1152.0" y="1180.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="start">- active: boolean</text>
+<text x="1152.0" y="1212.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="start">+ authorityCode(): Optional&lt;String&gt;</text>
+<text x="1152.0" y="1234.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="start">+ callableBy(granted, bound): boolean</text>
+</svg>

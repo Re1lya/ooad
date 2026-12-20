@@ -1,71 +1,419 @@
-= 第三轮详细设计
-Cdwy 小组
+= 统一权限管理系统 · 详细设计文档（第三次检查版）
+Cdwy 小组：温家正、姚景云、杜奕含、陈浩贤
+:revdate: 2026-12-20
 :toc: left
+:toclevels: 3
 :sectnums:
+:table-caption: 表
+:imagesdir: images
+:src: ../../src/main/java/com/cdwy/permission
+:rsrc: ../../reactive-identity-service/src/main/java/com/cdwy/permission/reactive
 
-link:01-requirements.adoc[需求规格] · link:02-database-design.adoc[数据库设计] · link:04-test-traceability.adoc[测试追踪] · link:05-deployment.adoc[部署说明]
+link:README.adoc[第三轮索引] · link:01-requirements.adoc[01 需求规格] · link:02-database-design.adoc[02 数据库设计] · link:04-test-traceability.adoc[04 测试追踪] · link:05-deployment.adoc[05 部署说明] · link:upgrade.adoc[增量升级]
 
-== 四种设计的对照
+== 设计目标与文档范围
 
-[cols="1,2,2,2,2",options="header"]
-|===
-|设计 |模型中心 |数据访问 |副作用 |变化边界
-|结构化（事务脚本） |每个用例由 Service 方法按校验、查询、计算和写入的顺序组织；`AuthorizationService` 计算有效授权。 |通过 Spring Data JPA 仓储读取关系表，应用服务连接各步骤。 |写入由 MVC 后端的事务管理，日志和缓存由基础设施接入。 |流程变化通常集中在对应 Service；跨用例重复出现的授权规则可抽取共用。
-|DDD |`service/ddd/application` 编排用例，领域模型表达账号、授权图与规则，领域端口表达所需能力。 |领域端口由基础设施适配到现有 JPA 仓储和同一套 MySQL 表。 |事务由应用入口管理，持久化、缓存和日志留在外围。 |业务规则落在模型与应用边界，存储实现可单独替换。
-|响应式满血模型 |`RichAccount`、`RichApplication` 和 `RichRoleGraph` 封装账号有效性、应用身份和角色展开行为。 |通过 `IdentityRepository` 查询，由 `MysqlIdentityRepository` 使用 R2DBC 访问共享数据。 |模型显式组合读操作；鉴权、非阻塞数据库 IO 和 HTTP 响应发生在流执行时。 |读模型独立成模块，依赖共享 SQL 结构、签名规范和接口契约；写入继续走 MVC。
-|函数式设计视角 |用 `map`、`flatMap`、`expand` 和 Java Stream 表达数据变换；已取到的值可用无写入的校验规则判断。 |数据库操作仍经 R2DBC 端口或 MVC 仓储访问，以 `Mono` / `Flux` 表达响应式结果。 |映射与局部校验可预测，数据库、日志、Redis 和时间判断仍依赖外部状态。 |`List.copyOf`、`Map.copyOf` 保持结果快照；`ConstraintSet` 和图遍历中间状态仍可变。函数式实践体现在现有模块内。
-|===
+本系统在“**同 HTTP 契约、同 MySQL 14 表物理真值、同测试验收标准**”的前提下，围绕企业级统一身份鉴权与 RBAC2 治理，同步交付三种后端设计形态并落实函数式编程实践：
 
-MVC 的 `app.backend-strategy` 在 `structured` 和 `ddd` 间选择同一用例端口的实现，部署由 `RBAC_BACKEND_STRATEGY` 指定。两种模式共享 Controller、DTO/VO 契约、数据和 RBAC2 约束策略。WebFlux 单独启动，向现有数据提供五条只读接口。
+* **结构化设计（`structured`）**：在主工程 MVC 服务内以事务脚本组织 11 个业务模块，直接编排 Spring Data JPA 仓储与实体，覆盖全部读写用例（含 RBAC2 约束、加解密与 HMAC 验签、MongoDB 日志、Redis 读缓存）。
+* **领域驱动设计（`ddd`）**：在主工程 MVC 服务内通过 `app.backend-strategy=ddd` 条件装配切换；接口层与数据表保持不变，应用服务仅依赖领域对象与领域仓储端口，由 7 个 JPA 适配器隔离持久化细节。
+* **满血模型设计（`FullPower`，WebFlux + R2DBC）**：作为独立部署模块 `reactive-identity-service` 承载 5 条高频只读身份鉴权接口；领域聚合（`RichAccount`、`RichApplication`、`RichRoleGraph`）直接持有响应式仓储端口与完整性端口，取消应用服务层，通过非阻塞 Reactor 流自驱加载并校验数据。
+* **函数式设计视角**：以 `RouterFunctions` 函数式路由、Reactor `Mono`/`Flux` 算子组合（含 `expand` 声明式图展开）、Java Stream 变换与不可变集合快照（`List.copyOf`、`Map.copyOf`）体现在响应链路与策略计算中。
 
-== RBAC2 约束与扩展点
-
-`DutyService` 注入 `List<AssignmentConstraint>`，用 `kind()` 与 `accepts()` 匹配规则类型和适用范围。`Cardinality` 限制持有数量，`SeparationOfDuty` 检查职责互斥，`Prerequisite` 校验先决角色。涉及用户角色、角色继承和权限授权的写入在其用例边界校验，失败时返回对应业务错误。新增已有数据模型能表达的规则时，可增加一个策略实现，由 Spring 注入到原有选择流程。需要扩展数据库能存储的成员类型或请求类型时，仍应修改实体映射、接口校验及契约测试。
-
-image::images/rbac2-policies.png[RBAC2 约束策略类图]
-
-== 加密、签名和数据访问
-
-* `EncryptedText` 经 `Protection` 使用 AES-GCM 加密姓名和电话，密文带格式版本；账号密码使用 BCrypt 散列。AES 密钥由配置注入，数据库保存密文。
-* `SignatureListener` 对签名实体写入 HMAC-SHA256，加载时先检查解密结果再核验签名。授权计算排除不可用记录；`IntegrityService` 提供授权管理员使用的异常检查与核实后重签。WebFlux 由 `SharedIntegrity` 读取相同的签名和加密格式。签名检查记录完整性，业务权限仍按账号和角色链判断。
-* SQL 表与增量升级见 link:02-database-design.adoc[数据库设计]。旧数据先备份，再按升版手册在停写条件下回填。恢复时应同时检查数据和密钥版本。
-
-== 日志与缓存
-
-`MongoJournal` 通过有界队列异步写 `request_events`，使用 MDC 将请求号与菜单、操作人关联。保存匹配的路由模板、自定义菜单与应用编码的摘要、内部账号标识、状态及耗时。Mongo 异常或队列已满时，业务请求按原流程完成，日志仍可由 Logback 观察；队列可能丢弃事件。授权写入的业务审计仍使用 SQL `sys_audit_log`。
-
-`ReadCacheAspect` 用 Spring Cache `Cache` 接口和 `RedisCacheManager` 缓存当前身份、前端权限、API 权限、部门目录及菜单。键包含设计策略、用户、方法、参数摘要及 SQL 版本，TTL 为 5 分钟。每次查询缓存前仍检查账号并读取 SQL 版本。提交写事务后清理缓存，重算期间版本变化时跳过回填，缓存读写连接异常时使用实时结果。本轮验证了重复查询命中、隔离、到期重算、账号凭据变化后拒绝旧请求等边界。WebFlux 直接通过 R2DBC 查询这五类读操作，Redis 命中与回退结论对应 MVC 路径。
-
-== WebFlux 满血模型查询
-
-`AuthenticationWebFilter` 校验 JWT，并通过 `RichAccount` 读取账号状态及凭据版本。`IdentityRoutes` 处理请求参数和响应，`RichApplication` 校验应用并组合 `RichRoleGraph` 的结果。角色图先取直接关系，再逐层展开有效继承并合并权限。R2DBC 读账号、应用、角色与权限关系；图中长执行条标记逻辑范围，非阻塞等待期间线程可继续处理其他工作。
-
-image::images/rich-model.png[响应式满血模型类图]
-
-image::images/reactive-auth-me-sequence.png[当前身份查询响应式顺序图]
+本文档对齐课程项目管理工程（`course-project-mgt`）设计文档体例，集中阐述**系统体系结构、统一领域模型、四种设计的对比分析、七大面向对象设计原则（附 GRASP 映射）、代码规范与 JavaEE 技术栈**。文中涉及的所有类名、方法名与架构约束均对应当前代码仓库中的真实实现。
 
 [[package-topology]]
-== 包与部署关系
+== 系统体系结构
 
-image::images/packages-and-deployment.png[应用包与服务部署关系]
+=== 运行时部署架构与双栈流量分流
 
-图的可缩放版本见 link:images/rbac2-policies.svg[RBAC2 类图]、link:images/rich-model.svg[满血模型类图]、link:images/reactive-auth-me-sequence.svg[顺序图]及 link:images/packages-and-deployment.svg[架构拓扑图]，生成脚本为 link:../../scripts/build-third-review-diagrams.py[`build-third-review-diagrams.py`]。
+生产环境在 5 节点 Docker Swarm 集群上部署两个独立 Stack：权限系统栈 `cdwy`（5 个服务，部署于 `cdwy.rbac=true` 节点）与课程项目管理系统栈 `course-project`（4 个服务，部署于 `cdwy.course=true` 节点），共用既有外部共享网络 `javaee-proxy` 与共享 MySQL 实例 `lab_mysql`。权限系统的日志库 `rbac-mongo` 与缓存库 `rbac-redis` 隔离在内部加密 overlay 网络 `rbac-data` 内，仅 `rbac-backend` 同时接入两张网络。
 
-== JavaEE 项目技术清单
+image::packages-and-deployment.png[第三轮系统部署与运行时架构,1100]
 
-[cols="1,3",options="header"]
+可编辑矢量图：link:images/packages-and-deployment.svg[packages-and-deployment.svg]。
+
+入口网关 `rbac-frontend`（Nginx，宿主端口 `8080`）承担静态资源托管（`/` 重定向至权限台账 `/access-registry/index.html`，保留原管理控制台 `/ui/index.html`）以及同源高频读路由分流（见 link:../../deploy/permission/nginx/default.conf[default.conf]）：
+
+[cols="2,3,2,3",options="header"]
 |===
-|技术 |项目中的用途与定位
-|Java 21、Spring Boot 4.0.8 |主工程和 `reactive-identity-service` 的 `pom.xml` 均使用相同版本，生成两个可独立启动的 JAR。
-|Spring MVC、Bean Validation |`controller` 下的 `@RestController` 处理管理和身份接口，DTO 定义输入约束；`ApiExceptionHandler` 输出错误契约。
-|Spring WebFlux、Reactor |`IdentityRoutes` 注册读路由，使用 `Mono`、`Flux` 连接鉴权、模型和响应。
-|Spring Data JPA、Hibernate |主工程 `entity`、`repository` 和 `service` 保存对象与授权关系，管理事务和实体生命周期回调。
-|Spring Data MongoDB |`infrastructure/logging/mongo` 持久化和分页查询请求事件。
-|Spring Data R2DBC、`r2dbc-mysql` |`MysqlIdentityRepository` 从共享 MySQL 非阻塞读取身份与授权。部署使用独立 SQL 只读账号。
-|Spring Cache、Redis |`ReadCacheConfig` 配置 TTL 与缓存管理器，`ReadCacheAspect` 控制版本键和读写行为。
-|Spring Security、JJWT |MVC 的安全配置和响应式模块的认证过滤器读取 Token；JJWT 负责签发或校验 JWT。
-|BCrypt、AES-GCM、HMAC-SHA256 |密码散列、敏感列加密和关键字段签名对应三种职责；实现见认证用例及 `infrastructure/integrity`。
-|CloneFactory |由 `@CopyTo`、`@CopyFrom` 的处理器生成映射，Controller Mapper 组装 DTO、用例输入与 VO。
-|Spring AOP、Logback / MDC |通过层切面记录耗时，`RequestLoggingFilter` 关联请求标识、菜单和用户上下文。
-|Actuator |`/actuator/health` 用于本地与容器探活；Swarm MVC 使用 18082，响应式服务使用 8081。
+|请求特征 |路径模式 |目标上游 |架构理由
+|无 `Origin` 的同源 `GET` |`/api/me/menu`、`/api/apps/{code}/auth/me`、`/auth/departments`、`/auth/permissions/{perm}`、`/auth/api-permissions/{opId}` |`rbac-reactive:8081` |将无状态高频只读查询导向 WebFlux + R2DBC 非阻塞链路，减轻 MVC 线程压力
+|携带 `Origin` 的浏览器跨域请求与预检 |`/api/apps/**`（含课程前端浏览器直连） |`rbac-backend:18081` |保留 MVC 层统一 CORS 契约、分层日志、MongoDB 审计与 Redis 读缓存
+|所有写操作、登录/退出与管理接口 |`POST/PUT/DELETE /api/**`、其余 `GET /api/**` |`rbac-backend:18081` |写事务、RBAC2 锁校验、缓存驱逐与离线回填全部收口在 MVC 单一写入口
+|课程系统后端内网调用 |`http://rbac-backend:18081/api/apps/course-project-management/...` |`rbac-backend:18081` |经 `javaee-proxy` 内部 DNS 直连，直接享受 Redis 读缓存并实时校验凭证版本
+|===
+
+敏感配置（MySQL 读写账号密码、JWT 签名密钥、AES-GCM 密钥、HMAC-SHA256 密钥、首次启动管理员密码）统一通过 6 个外部 Docker Secret 挂载到 `/run/secrets/`，由 Spring Boot `configtree:/run/secrets/` 读取，不写入环境变量或镜像层。
+
+=== 逻辑分层与包结构
+
+主工程延续“**先分层、后分模块**”的顶层包拓扑；独立响应式模块采用“**路由层 → 满血领域层 → R2DBC 基础设施层**”三层结构。
+
+image::package-architecture.png[代码分层与三种后端实现包图,1100]
+
+可编辑矢量图：link:images/package-architecture.svg[package-architecture.svg]。
+
+各层职责与禁止事项如下：
+
+[cols="2,3,4,3",options="header"]
+|===
+|所属模块 |包路径 |核心职责 |禁止事项
+|主工程 · 接口层 |`controller.*`、`dto.*`、`vo.*`、`config` |REST 端点、Bean Validation 参数校验、DTO ↔ Command 与 Result ↔ VO 映射（CloneFactory）、安全与访问拦截 |禁止直接引用 `repository.*`、`entity.*` 或具体业务实现类
+|主工程 · 用例端口 |`service.port.*` |11 个核心业务 `UseCase` 接口、`DutyUseCase`、`IntegrityUseCase`、`OperationalLogUseCase`、不可变 Command/Result 与业务异常 |禁止依赖 Spring MVC 或返回 JPA 实体
+|主工程 · 结构化实现 |`service.{auth,user,organization,system,role,permission,resource,rbac,identity,directory}`、`service.structured.rbac` |事务脚本实现，按步骤协调 Spring Data JPA 仓储与实体完成读写与事务管理 |禁止复制 Controller、DTO、VO 或更改 HTTP 契约
+|主工程 · DDD 应用层 |`service.ddd.application.*` |用例编排、声明式事务边界（`@Transactional`）、调用领域对象行为与领域仓储端口 |禁止依赖 `repository.*`、`entity.*`、`jakarta.persistence.*`、`org.springframework.data.*`、`infrastructure.persistence.*`
+|主工程 · DDD 领域层 |`service.ddd.domain.model`、`service.ddd.domain.repository` |聚合根、值对象、领域服务、RBAC2 约束策略接口与领域仓储端口 |禁止依赖持久化框架或数据库实体；约束策略实现应保持无框架耦合（当前 3 个策略类仍带 `@Component`，列入改进项）
+|主工程 · 基础设施层 |`infrastructure.{persistence,security,integrity,logging,cache,excel}` |7 个 JPA 适配器、凭证/路径匹配、AES/HMAC 保护、Logback + MongoDB 日志、Redis 读缓存、XLSX 读取 |不决定选用 `structured` 还是 `ddd` 策略
+|主工程 · 持久化层 |`repository.*`、`entity.*` |12 个 Spring Data JPA 仓储与对应 14 张物理表的 JPA 实体（含 `@EntityListeners(SignatureListener.class)`） |不承载跨聚合业务流程编排
+|响应式模块 · 路由安全 |`reactive.api`、`reactive.infrastructure.ReactiveIdentityConfiguration` |WebFlux 函数式路由（`RouterFunctions`）、参数边界校验、响应式 `SecurityWebFilterChain` JWT 鉴权 |不写业务授权计算，不引入阻塞式 JDBC/JPA 调用
+|响应式模块 · 满血领域 |`reactive.domain` |`RichAccount`、`RichApplication`、`RichRoleGraph` 直接持有 `IdentityRepository` 与 `Integrity` 端口执行鉴权与 RBAC1 展开 |不直接依赖 R2DBC `DatabaseClient` 或 HTTP 类型
+|响应式模块 · R2DBC 适配 |`reactive.infrastructure` |`MysqlIdentityRepository`（参数化非阻塞 SQL）、`SharedIntegrity`（与 MVC 同格式的 AES-GCM 与 HMAC-SHA256） |仅授予 MySQL 只读权限，不执行任何写操作
+|===
+
+=== 三种后端实现的切换与边界
+
+主工程通过配置项 `app.backend-strategy`（环境变量 `PERMISSION_BACKEND_STRATEGY`）配合 `@ConditionalOnProperty` 在启动时二选一装配结构化实现或 DDD 实现，默认值为 `structured`；运行时可通过 `GET /api/system-info` 查询每个业务模块实际装载的实现。响应式满血模型作为独立 Spring Boot 进程 `reactive-identity-service` 并行部署，由 Nginx 路由规则按请求特征分流。
+
+[cols="2,3,3,3",options="header"]
+|===
+|维度 |结构化（`structured`） |领域驱动（`ddd`） |满血模型（`reactive-identity-service`）
+|装配方式 |主工程 `@ConditionalOnProperty(havingValue="structured", matchIfMissing=true)` |主工程 `@ConditionalOnProperty(havingValue="ddd")` |独立 WebFlux 进程 + Nginx 同源只读路由分流
+|覆盖范围 |全部 11 业务模块 + RBAC2 + 完整性 + 日志 + 缓存 |全部 11 业务模块 + RBAC2 + 完整性 + 日志 + 缓存 |5 条高频只读身份/菜单/权限/部门接口
+|规则落点 |Service 方法中的过程步骤 |领域聚合根、值对象、领域服务与策略 |满血聚合对象自身
+|数据访问 |直接调用 `JpaRepository` |应用服务经领域仓储端口调用 `Jpa*Adapter` |领域对象直接持有 `IdentityRepository` 调用 R2DBC
+|对象形态 |贫血 JPA 实体 + 事务脚本服务 |充血领域对象 + 编排型应用服务 |直接持有端口的响应式聚合对象（无应用服务层）
+|===
+
+=== 认证、数据保护与一致性架构
+
+1. **统一会话与无会话表认证**：登录成功后签发无状态 Bearer JWT（`JJWT 0.12.6`），仅包含 `sub`（用户 ID）、`aud`（授权目标系统列表）、`cv`（凭证版本）与有效期，不保存权限快照，不建数据库会话表。用户在权限系统或任一接入应用退出、改密、重置密码或被停用时，均递增 `sys_user.credential_version`；下一次请求核对 `cv` 不匹配即在全系统同时失效（FR-39）。
+2. **三层密码学保护（FR-44、FR-45）**：
+   * **密码单向散列**：`sys_account.password_hash` 使用 Spring Security `BCryptPasswordEncoder`；
+   * **敏感字段随机加密**：`sys_user.display_name` 与非空 `phone` 通过 JPA `@Convert(converter = EncryptedText.class)` 经 `Protection` 执行 96 位随机 IV 的 AES-GCM 加密，密文以 `v1:` 版本前缀落库，同名记录产生不同密文；解密失败标记为 `BROKEN` 哨兵值，阻断该账号认证而不拖垮全表读取；
+   * **关键关系防篡改签名**：`UserAccount`（`sys_user`）、`UserRole`（`sys_user_role`）、`RolePermission`（`sys_role_permission`）实现 `SignedRow` 并挂载 `@EntityListeners(SignatureListener.class)`；持久化与更新时以长度前缀编码业务字段生成 HMAC-SHA256 存入 `signature` 列，`@PostLoad` 时常量时间比对验签，验签失败置 `trusted=false`，授权计算自动忽略不可信记录，由授权管理员经 `IntegrityService` 核实后逐条重签。`reactive-identity-service` 中的 `SharedIntegrity` 使用完全相同的编解码与字段顺序。
+3. **事务与并发一致性**：主工程所有写操作在 Service / DDD 应用服务层声明 `@Transactional`。涉及角色继承图变更、角色删除、授权与 RBAC2 约束校验的写路径，统一经 `RoleRepository.lockHierarchyRoles()` 获取按 ID 排序的 `PESSIMISTIC_WRITE` 悲观锁，防止并发反向加边形成继承环或绕过基数/互斥上限。
+4. **安全拦截边界说明**：WebFlux 模块使用 `@EnableWebFluxSecurity` + `SecurityWebFilterChain` + `AuthenticationWebFilter` 在安全过滤器链内完成 JWT 验签、`aud` 核验与账号状态检查；MVC 主工程当前使用 `SecurityConfig` 提供无状态过滤链与 `BCryptPasswordEncoder`，同时将 Bearer 令牌解析与 RBAC 接口鉴权放在 `ApiAccessConfig` 的 `HandlerInterceptor` 中执行（详见第 7 章说明）。
+
+=== 可观测性与读缓存架构
+
+1. **Logback 分层日志**：`RequestLoggingFilter` 为每个 `/api/**` 请求生成 8 位 `requestId` 写入 MDC 与响应头 `X-Request-Id`，同时清洗并记录前端请求头 `X-Client-Menu`；认证后将 `userId` 写入 MDC；`LayerLoggingAspect` 切面按 `Controller`、`Service`、`DDD-Application`、`Infrastructure` 四层输出耗时，并对登录/密码/令牌参数强制打码。Swarm 环境下同时写入控制台与滚动文件 `/app/logs/permission.log`。
+2. **Spring Data MongoDB 操作事件库（FR-46）**：启用 `permission.mongo.enabled=true` 时，由 `MongoLoggingConfig` 装配 `MongoClient`、`MongoTemplate` 与 `MongoEventRepository`，`MongoJournal` 经 512 容量有界单线程队列异步将 `REQUEST`、`LAYER`、`AUDIT` 白名单元数据写入 `permission_logs.request_events`。为防止日志注入与敏感信息泄露，不保存请求体与原始路径参数，非 `rbac` 应用编码与自定义菜单以 SHA-256 前 16 位摘要保存（`app-*` / `menu-*`），操作人脱敏为 `user-<id>`。Mongo 故障或队列满时仅丢弃 Mongo 副本，不阻塞主业务，Logback 持续输出。业务审计仍保留在 MySQL `sys_audit_log`。
+3. **Spring Cache + Redis 读缓存（FR-47、FR-48）**：启用 `permission.cache.enabled=true` 时，`ReadCacheConfig` 声明 `@EnableCaching` 与 `RedisCacheManager`（缓存名 `permission-reads`，TTL 5 分钟，使用 `StringRedisSerializer` 存 JSON 字符串并开启 `immediateWrites`）。`ReadCacheAspect` 拦截 `ApplicationIdentityUseCase` 的 4 个高频读方法（`current`、`permitted`、`apiPermission`、`departments`）与 `AuthorizationUseCase.menu`，缓存键由 `strategy:userId:method:argsHmac:sqlVersion` 组成，并在响应头回写 `X-Read-Cache: HIT|MISS`。写事务提交后在 `afterCommit` 钩子中同步执行 `cache.invalidate()`；Redis 故障时自动回退至实时计算。
+   * **当前实现边界**：`ReadSnapshot.version()` 为捕获绕过应用的直接 SQL 篡改，在缓存读写前对 13 张表按主键顺序查询并计算状态 HMAC。该方案优先保证了强一致性验证，但会带来全表读取开销，不以降低单次 SQL 总量为目标；后续生产扩容应改为维护轻量级版本号键或数据库变更计数。
+
+== 领域模型
+
+=== 共同建模前提
+
+1. **单一业务域**：系统围绕单一核心业务域“**企业统一身份与 RBAC2 访问控制**”建模，不人为拆分微服务或子领域；聚合边界用于守护业务不变量，而非物理服务拆分依据。
+2. **14 张共享物理表**：结构化、DDD 与响应式满血模型读写同一套 MySQL 14 表与 17 个外键（见 link:02-database-design.adoc[02 数据库设计]）。
+3. **不建登录会话聚合**：会话有效性由 `Account.credentialVersion` 与 JWT `cv` 比对决定，系统内不存在 Session 实体或表。
+4. **正式/外部/临时人员共用 `Account` 聚合**：身份差异通过 `kind`（`EMPLOYEE`/`EXTERNAL`/`TEMPORARY`）与 `AccessWindow` 值对象计算到期边界，不建立继承子类。
+5. **前后端权限分离建模**：菜单/按钮（`FrontendPermission`）与后端接口（`ProtectedResource`）分属独立聚合，经多对多绑定形成授权链。
+6. **关于 UML 状态机图的建模说明**：依据课程 UML 建模规范，**仅对代码中存在显式多状态常量与生命周期状态机的对象绘制状态机图**。本权限系统中用户、应用、角色、菜单按钮、API 资源及 RBAC2 约束均采用二元启停开关（`enabled` / `active` 布尔字段）配合 `credentialVersion` 版本递增，不存在多阶段整数状态常量，因此本文档不虚构状态机图。
+
+=== 统一 Stereotype 约定
+
+DDD 领域模型图、RBAC2 策略图与 FullPower 领域模型图统一使用以下 UML Stereotype，不使用含义模糊的 `«Entity»` 或 `«Ref»`：
+
+[cols="2,5",options="header"]
+|===
+|Stereotype |语义定位
+|`«Aggregate Root»` |聚合根，聚合对外唯一访问入口与核心业务不变量守护者
+|`«Aggregate Entity»` |聚合内部具备标识的子实体，生命周期从属于所属聚合根
+|`«Value Object»` |无独立实体身份、按值相等且不可变的领域概念（如 `AccessWindow`、`RoleGraph`）
+|`«Domain Policy»` |封装可替换业务规则判定或校验算法的策略对象（如 `Cardinality`、`SeparationOfDuty`、`Prerequisite`）
+|`«Domain Service»` |跨多个聚合协同计算的无状态或请求级领域操作（如 `AuthorizationSnapshot`、`PermissionDirectory`）
+|`«Read Model»` |面向校验或查询投影构造的只读内存快照（如 `ConstraintSet`）
+|`«interface»` |领域仓储端口、策略抽象或基础设施隔离接口
+|===
+
+=== DDD 领域模型
+
+DDD 领域层（`service.ddd.domain.model`）封装账号生命周期、组织防环、权限树、RBAC1 继承图与有效授权计算；应用层（`service.ddd.application.*`）只负责加载聚合、协调端口与管理事务边界。
+
+image::domain-model-ddd.png[统一权限管理系统 DDD 领域模型类图,1100]
+
+可编辑矢量图：link:images/domain-model-ddd.svg[domain-model-ddd.svg]。
+
+==== 核心领域对象清单
+
+[cols="2,2,2,5",options="header"]
+|===
+|对象组（仅阅读分组） |领域对象 |Stereotype |核心业务不变量与职责
+|身份与组织 |`Account` |`«Aggregate Root»` |账号可用性判定 `usable(now)`（须同时满足 `trusted && enabled && 未过期`）、管理员保护（不可停用/删除/改为限期人员）、`credentialVersion` 轮换（停用、启用、改密、重置密码、退出）、员工来源字段同步
+|身份与组织 |`AccessWindow` |`«Value Object»` |按配置时区与上限天数计算外部人员（`EXTERNAL`）与临时人员（`TEMPORARY`）的截止时刻（截止日次日零点不含），超限抛 `ACCESS_WINDOW_INVALID`
+|身份与组织 |`DepartmentNode` |`«Aggregate Root»` |部门编码唯一性与默认编码生成、部门调动防环 `relocate(...)`、被子部门或人员引用时禁止删除
+|身份与组织 |`EmployeeDirectory` |`«Domain Service»` |封装 Excel 员工同步的批量部门归位、人员增量比对与按分公司补授角色规划，返回不可变摘要
+|应用与资源 |`ManagedSystem` |`«Aggregate Root»` |接入应用启停控制（内置 `rbac` 应用不可停用或删除）、登录目标 `systems` 合法性与去重校验 `audience(...)`
+|应用与资源 |`FrontendPermission` |`«Aggregate Root»` |菜单/按钮类型约束（按钮须隶属同应用菜单且无路径）、权限树防环、内置菜单禁止修改类型/父级/路径（`CONSOLE_BUILT_IN`）、同应用绑定校验 `assertBindable(...)`
+|应用与资源 |`ProtectedResource` |`«Aggregate Root»` |API 路径/权限码/`operationId` 格式守卫、精确操作标识优先筛选 `authorityCandidates(...)`、自身是否输出后端权限码 `authorityCode()` 与是否允许调用 `callableBy(...)`
+|授权与继承 |`AccessRole` |`«Aggregate Root»` |角色名称维护、启停控制与继承资格校验 `assertActiveForInheritance()`、内置管理员角色保护
+|授权与继承 |`RoleGraph` |`«Value Object»` |不可变角色继承有向无环图：拒绝自继承与任何经过停用中间节点的环路 `assertCanInherit(...)`、广度优先展开有效角色与最短路径 `effectivePaths(...)`
+|授权与继承 |`PermissionDirectory` |`«Domain Service»` |请求级权限目录快照：沿祖先链检查节点与应用均启用 `usable(id)`、生成补齐祖先容器但不扩大真实授权的导航树 `tree(exact)`
+|授权与继承 |`AuthorizationSnapshot` |`«Domain Service»` |聚合角色、继承图、权限目录与角色授权，统一计算有效角色 `effectiveRoles`、应用内有效权限 `grantedIn` 与最短来源路径 `origins`
+|===
+
+==== 概念关系与多重性速查
+
+[cols="3,1,5",options="header"]
+|===
+|概念关系 |多重性 |业务说明
+|`Account` — `DepartmentNode` |`0..* : 0..1` |人员可归属一个部门，也允许暂未分配部门（如内置管理员）；删除部门前须确认无人员与子部门引用
+|`DepartmentNode` — `DepartmentNode` |`0..* : 0..1` |多级部门树自关联（如分公司 → 部门），维护全局无环
+|`Account` — `AccessRole` |`0..* : 0..*` |直接用户—角色分配（`sys_user_role`，带 HMAC 签名）；受 RBAC2 基数、互斥与先决约束
+|`AccessRole` — `AccessRole` |`0..* : 0..*` |显式角色继承边（`sys_role_hierarchy`，高级角色 → 被继承角色），支持多级与多继承，禁止自环与循环
+|`AccessRole` — `FrontendPermission` |`0..* : 0..*` |直接角色—权限分配（`sys_role_permission`，带 HMAC 签名）；受 RBAC2 约束，不隐式扩散到上下级菜单
+|`ManagedSystem` — `FrontendPermission` |`1 : 0..*` |前端菜单与按钮归属唯一应用；应用停用使其全部权限失效
+|`FrontendPermission` — `FrontendPermission` |`0..* : 0..1` |同应用内菜单树自关联；按钮必须挂在菜单下，祖先停用使后代失效
+|`ManagedSystem` — `ProtectedResource` |`1 : 0..*` |API 资源归属唯一应用，同一应用内 `(method, path)` 与 `operationId` 分别唯一
+|`FrontendPermission` — `ProtectedResource` |`0..* : 0..*` |同应用内前端权限与后端接口多对多绑定（`permission_api`）；停用的具体路由覆盖更宽泛通配路由
+|===
+
+==== 聚合边界说明
+
+* **跨聚合仅持 ID 引用**：`Account` 只保存 `departmentId`，`FrontendPermission` 和 `ProtectedResource` 只保存 `systemId`，不直接持有另一聚合的可变对象引用；多对多授权关系由 `AssignmentRepository` 以不可变 `Link(left, right)` 读写。
+* **计算视图与持久实体分离**：`AuthorizationSnapshot`、`PermissionDirectory`、`RoleGraph` 均按单次请求构造快照，执行完毕即释放，避免跨请求脏缓存。
+* **横切能力不污染核心聚合**：密码散列、JWT 签发、路径模式匹配、审计与 Mongo/Redis 基础设施均置于端口之外，通过 `CredentialGateway`、`ResourcePathMatcher`、`AuditTrailUseCase` 等接口与领域协作。
+
+=== RBAC2 职责约束领域策略模型
+
+RBAC2 在 RBAC1 角色继承的基础上，对“用户—角色”与“角色—权限”两类关系叠加**基数（Cardinality）**、**互斥（Separation of Duty）**与**共现/先决（Prerequisite）**三类约束。为满足开闭原则，系统将约束判定抽象为 `AssignmentConstraint` 策略接口，`DutyService` 注入 `List<AssignmentConstraint>` 并统一在事务快照 `ConstraintSet` 上执行校验。
+
+image::rbac2-policies.png[RBAC2 职责约束策略类图,1000]
+
+可编辑矢量图：link:images/rbac2-policies.svg[rbac2-policies.svg]。
+
+[cols="2,2,2,4,2",options="header"]
+|===
+|策略类 |`kind` |支持 `scope` |校验规则与覆盖范围 |冲突错误码
+|`Cardinality` |`LIMIT` |`USERS`、`ROLE`、`PERMISSION` |`USERS`：单个角色可分配的最大直接用户数；`ROLE`：单个用户最多拥有的直接角色数；`PERMISSION`：单个角色最多拥有的直接权限数（重复授权去重不重复计数） |409 `RBAC_CARDINALITY_EXCEEDED`
+|`SeparationOfDuty` |`SSD` |`ROLE`、`PERMISSION` |`ROLE`：同一用户的**有效角色集合（含继承）**中不可同时包含互斥集合内的两个及以上角色；`PERMISSION`：同一启用角色的**有效权限集合（含继承）**中不可同时包含互斥集合内的两个及以上权限 |409 `RBAC_MUTUAL_EXCLUSION`
+|`Prerequisite` |`REQUIRES` |`ROLE`、`PERMISSION` |`ROLE`：用户拥有目标角色（成员 2）时须同时拥有先决角色（成员 1，支持经继承获得）；`PERMISSION`：角色拥有目标权限（成员 2）时须同时拥有先决权限（成员 1，支持经继承获得，且跨应用停用破坏先决条件时拒绝） |409 `RBAC_PREREQUISITE_MISSING`
+|===
+
+校验触发点覆盖全部可能改变有效授权集合的写操作：用户角色增删、角色权限增删、角色继承增删、角色/权限/应用启停、员工批量同步、完整性重签以及约束规则自身的新建与启用；任一策略抛出冲突异常，当前事务完整回滚。
+
+=== FullPower 响应式满血模型与 DDD 领域模型差异
+
+在独立模块 `reactive-identity-service` 中，高频只读路径取消了应用服务层，由 `IdentityRoutes` 直接调用满血领域聚合 `RichAccount`、`RichApplication` 与 `RichRoleGraph`；三个聚合各自持有 `IdentityRepository` 与 `Integrity` 端口，自行完成非阻塞 R2DBC 加载、AES-GCM 解密、HMAC-SHA256 验签和 RBAC1 展开。
+
+image::rich-model.png[响应式满血模型类图,1060]
+
+可编辑矢量图：link:images/rich-model.svg[rich-model.svg]。
+
+[cols="2,4,4",options="header"]
+|===
+|对比项 |DDD 领域模型（主工程 MVC） |FullPower 响应式满血模型（`reactive-identity-service`）
+|仓储依赖方向 |领域对象**不持有**任何仓储端口；由 `Ddd*Service` 应用服务加载数据后再组装领域对象 |领域对象**直接持有** `IdentityRepository` 与 `Integrity` 接口，按需发出非阻塞查询并校验签名
+|编排入口 |`Controller → UseCase → DddApplicationService → Domain / Repository Port` |`AuthenticationWebFilter / IdentityRoutes → RichAccount / RichApplication / RichRoleGraph → IdentityRepository`（无应用服务层）
+|数据流与并发模型 |同步阻塞请求线程（Servlet + JPA）；单次请求内预加载必要上下文再在内存计算 |异步非阻塞（WebFlux + R2DBC）；`Mono`/`Flux` 在订阅时驱动 I/O，等待数据库期间释放 EventLoop 线程
+|聚合对象生命周期与形态 |领域实体（`Account`、`AccessRole` 等）按请求加载并携带自身字段状态 |当前实现中 `RichAccount`、`RichApplication`、`RichRoleGraph` 作为无状态协作聚合装配为 Spring 单例，记录状态以不可变 `AccountRow`、`Principal`、`Access` record 在响应流中传递（契合 WebFlux 无共享可变状态的要求；与传统“每实例自带实体字段 + 仓储句柄”的阻塞式 FullPower 实体在形态上存在差异）
+|===
+
+== 四种设计的深度对比分析
+
+=== 四种设计范式总览
+
+[cols="2,2,2,2,2,2",options="header"]
+|===
+|对比维度 |结构化设计（事务脚本） |领域驱动设计（DDD） |满血模型设计（FullPower） |函数式设计视角
+|模型中心 |以数据流与处理步骤为中心：按“校验 → 查询 → 计算 → 写入”分步组织 |以业务领域概念与不变量为中心：聚合根、值对象与领域服务承载规则 |以“自带能力与端口的领域聚合”为中心：领域对象自行拉取关联并执行业务行为 |以不可变数据与纯变换管道为中心：通过组合高阶函数描述计算流
+|对象形态 |贫血 JPA 实体只承载体数据；业务逻辑集中在 Service 方法 |充血领域对象携带状态与纯内存规则；应用服务负责加载和编排 |领域聚合直接持有仓储与完整性端口，薄路由直接委派领域方法 |不可变 `record`、`List.copyOf`/`Map.copyOf` 与 `Mono`/`Flux` 数据流
+|数据访问 |Service 直接依赖 Spring Data `JpaRepository` 与实体 |应用服务依赖领域仓储端口，由 `Jpa*Adapter` 隔离 JPA/Entity |领域聚合经 `IdentityRepository` 端口调用 `MysqlIdentityRepository`（R2DBC） |仍由 R2DBC/JPA 端口承担 I/O，用 `Mono`/`Flux` 将异步 I/O 延迟到订阅期
+|副作用与事务 |写事务由 MVC Service `@Transactional` 管理；日志与缓存由 AOP 接入 |事务边界在 `Ddd*Service`；持久化、缓存、日志留在领域外围 |响应式模块仅承载只读流，无数据库写事务；认证与 I/O 在流订阅时发生 |映射、过滤、路径展开尽量无副作用；数据库、时钟、日志、Redis 仍属外部副作用
+|变化边界 |流程改动集中在对应 Service；换存储需修改 Service 与实体引用 |规则与存储解耦；替换持久化只需替换 Adapter，核心领域不动 |读链路独立部署演进，依赖共享 SQL 契约与签名格式；写入仍收口 MVC |局部计算与规则组合易复用；图遍历中间态（`Traversal`/`ConstraintSet`）仍保留局部可变状态
+|测试方式 |连接真实 MySQL 的 HTTP 集成测试（与 DDD 共享全部用例） |纯内存领域单测（`DualDesignBoundaryTests`）+ 共享 MySQL 集成测试 |`StepVerifier` 响应流测试 + 真实 MySQL R2DBC 测试（`IdentityHttpTest`）+ 无阻塞静态检查 |围绕输入输出契约测试纯函数与响应流算子组合
+|===
+
+=== 同一高频 API 的三方深度剖析：`GET /api/apps/{systemCode}/auth/me`
+
+接入应用（课程项目管理系统）每次请求身份信息时均调用 `GET /api/apps/{systemCode}/auth/me`，返回 `{subject, roles, permissions, name, no}`：需校验应用存在且启用、账号可信且可用、沿启用角色展开多级继承、过滤非控制台的内置管理员角色、收集有效菜单与按钮编码并追加所绑定启用 API 资源的后端权限码。该接口在三种后端实现中均完整落地，最能直观体现架构差异。
+
+==== 结构化设计（事务脚本）
+
+*核心实现*：link:{src}/service/identity/ApplicationIdentityService.java[ApplicationIdentityService.current] + link:{src}/service/rbac/RoleHierarchyService.java[RoleHierarchyService]。
+
+image::class-structured-auth-me.png[GET /auth/me 结构化设计类图,1060]
+
+可编辑矢量图：link:images/class-structured-auth-me.svg[class-structured-auth-me.svg]。
+
+image::sequence-structured-auth-me.png[GET /auth/me 结构化顺序图,1100]
+
+可编辑矢量图：link:images/sequence-structured-auth-me.svg[sequence-structured-auth-me.svg]。
+
+*结构化设计特点分析*：
+
+1. **直接面向表仓储编排**：`ApplicationIdentityService` 直接注入 5 个 JPA 仓储（`BusinessSystemRepository`、`UserAccountRepository`、`UserRoleRepository`、`RolePermissionRepository`、`PermissionApiRepository`）和 `RoleHierarchyService`，操作对象全部是 JPA 实体。
+2. **过程与数据分离**：实体仅提供字段读取（如 `Role.getCode()`、`ApiResource.getActive()`、`UserRole.getTrusted()`），应用启停判断、权限去重、管理员角色过滤、绑定资源筛选全部以过程代码写在 `current`、`effectiveRoles`、`granted` 方法中。
+3. **耦合与内聚评价**：模块间以 ID 与列表传递数据（数据耦合），无公共全局状态；`current` 按处理流水线组织（顺序内聚）；优点是调用链短、排错直观，缺点是业务规则与 JPA 实体及表结构强绑定。
+
+==== 领域驱动设计（DDD）
+
+*核心实现*：link:{src}/service/ddd/application/identity/DddApplicationIdentityService.java[DddApplicationIdentityService.current] + link:{src}/service/ddd/domain/model/AuthorizationSnapshot.java[AuthorizationSnapshot] + link:{src}/service/ddd/domain/model/ProtectedResource.java[ProtectedResource]。
+
+image::class-ddd-auth-me.png[GET /auth/me DDD 设计类图,1060]
+
+可编辑矢量图：link:images/class-ddd-auth-me.svg[class-ddd-auth-me.svg]。
+
+image::sequence-ddd-auth-me.png[GET /auth/me DDD 顺序图,1100]
+
+可编辑矢量图：link:images/sequence-ddd-auth-me.svg[sequence-ddd-auth-me.svg]。
+
+*DDD 设计特点分析*：
+
+1. **依赖倒置隔离存储**：`DddApplicationIdentityService` 仅依赖 6 个领域仓储接口（`SystemCatalog`、`AccountRepository`、`RoleCatalog`、`PermissionCatalog`、`AssignmentRepository`、`ResourceCatalog`），源码中完全不出现 JPA 实体或 `JpaRepository`；数据库读取时的不可信签名过滤由 `JpaAccountRepositoryAdapter` 和 `JpaAssignmentAdapter` 在基础设施边界消化。
+2. **按层增量加载角色子图**：`roleContext(userId)` 沿直接角色集合按层批量查询 `roles.findAll(pending)` 与 `assignments.hierarchyFrom(enabled)`，停用角色不会继续扩展下一层查询，避免加载无关角色。
+3. **领域对象承担业务判定**：有效角色展开与权限过滤下沉至 `AuthorizationSnapshot.effectiveRoles` / `grantedIn`，账号可用性由 `Account.usable(now)` 判断，后端权限码是否输出由 `ProtectedResource.authorityCode()` 自行裁决。应用服务回归“加载上下文 → 调用领域 → 组装结果”的薄编排角色。
+
+==== 满血模型设计（WebFlux + R2DBC）
+
+*核心实现*：link:{rsrc}/api/IdentityRoutes.java[IdentityRoutes] + link:{rsrc}/domain/RichAccount.java[RichAccount] + link:{rsrc}/domain/RichApplication.java[RichApplication] + link:{rsrc}/domain/RichRoleGraph.java[RichRoleGraph]。
+
+类图见第 3.5 节 link:images/rich-model.png[响应式满血模型类图]；完整请求时序如下：
+
+image::reactive-auth-me-sequence.png[GET /auth/me 响应式满血模型顺序图,1100]
+
+可编辑矢量图：link:images/reactive-auth-me-sequence.svg[reactive-auth-me-sequence.svg]。
+
+*满血模型 + 响应式设计特点分析*：
+
+1. **取消应用服务层，领域自驱协作**：`IdentityRoutes` 仅解析路径参数、校验长度边界并把 `Principal` 交给 `RichApplication.current(user, code)`；`RichApplication` 自行调用 `IdentityRepository.application` 与 `RichRoleGraph.access`，`RichRoleGraph` 自行按层拉取用户角色、继承边与授权并调用 `Integrity` 验签。
+2. **全链路非阻塞 I/O**：从 `AuthenticationWebFilter` 认证账号（`RichAccount.authenticate`），到 `RichRoleGraph` 以 `Mono.expand(...)` 递归展开继承层，再到 `Mono.zip(...)` 并行发起应用、权限目录与授权查询，全程基于 Reactor + `r2dbc-mysql`，等待数据库返回期间不占用线程。
+3. **跨模块安全契约一致**：虽然独立部署、脱离了 JPA `@EntityListeners`，但 `RichAccount` 与 `RichRoleGraph` 通过 `SharedIntegrity` 复用与 MVC 完全一致的 AES-GCM 解密与 HMAC-SHA256 验签协议，保证直接篡改数据库或注销会话后下一次请求立刻拒绝。
+
+=== 函数式设计视角与边界分析
+
+本系统未单独引入纯函数式语言，而是在 Java 21 + Spring WebFlux 体系下将函数式设计思想落实到具体模块，同时明确了不可避免的工程副作用边界：
+
+[cols="2,4,3",options="header"]
+|===
+|函数式实践 |本系统具体落地 |代码位置
+|函数式路由声明 |用 `RouterFunctions.route().GET(...).filter(...)` 以 Lambda 组合路由映射与统一异常转换，替代注解反射式控制器 |`IdentityRoutes.identityEndpoints`
+|声明式异步流组合 |用 `Mono.flatMap`、`filter`、`switchIfEmpty`、`Mono.zip` 将鉴权、角色查询、权限过滤与资源码汇总组合为无回调嵌套的数据流管道 |`RichAccount`、`RichApplication`、`RichRoleGraph`
+|函数式图递归展开 |用 Reactor `Mono.just(new Traversal(roots)).expand(this::loadNext).last()` 声明式表达多层角色继承的广度优先异步展开 |`RichRoleGraph.access`
+|高阶策略与 Stream 管道 |`ConstraintSet.inspect(scope, Consumer<Set<Long>>)` 接收高阶校验函数；`DutyService`、`AuthorizationSnapshot` 等普遍使用 Java Stream 无副作用变换 |`ConstraintSet`、`SeparationOfDuty`、`Prerequisite`
+|不可变值与结果快照 |大量采用 Java `record`（`Principal`、`AccessWindow`、`View`、`Link` 等）与 `List.copyOf`、`Map.copyOf` 防止返回值被调用方篡改 |`service.port.data.*`、`reactive.domain.*`
+|===
+
+*函数式边界*：数据库读写、当前时钟（`Clock`/`Instant.now()`）、Redis 缓存驱逐、MongoDB 异步写队列和 Logback 日志本质上是有外部状态的副作用；图遍历中的 `Traversal` 与 `ConstraintSet` 为控制内存分配也保留了方法内局部可变集合（仅单次请求独占，不跨请求共享）。
+
+=== 写路径补充对照：角色继承与 RBAC2 校验
+
+针对写接口 `PUT /api/roles/{seniorId}/inherits/{inheritedId}`（第二轮答辩核心 API，在第三轮叠加 RBAC2 校验）：
+
+* **结构化路径**：`RoleHierarchyService.inherit` 先调用 `roles.lockHierarchyRoles()` 加悲观锁，顺序查出两端 `Role` 实体，在方法内做自继承/幂等/启用检查，调用 `StructuredRoleGraphService.validate` 防环，保存 `RoleHierarchy` 后触发 `duties.validate()` 检查全部启用 RBAC2 约束，最后写入业务审计。
+* **DDD 路径**：`DddHierarchyService.inherit` 通过 `roles.lockGraph()` 加锁，加载领域对象并构造不可变 `RoleGraph`，调用 `graph.shouldInherit(senior, inherited)` 由领域值对象自行完成幂等、停用与防环判定，经 `assignments.inherit(...)` 保存并触发 `duties.validate()`，任一 RBAC2 约束失败整事务回滚。
+
+=== 选型结论与演进边界
+
+* **写多、强事务一致性、需要复杂多表校验与统一管理台**：主工程 MVC 架构更合适；其中 **DDD** 相比结构化虽然多了 7 个持久化适配器与领域对象映射代码，但把防环、有效期、权限树与内置保护等复杂不变量沉淀在无框架单测可秒级验证的领域对象中，长期维护成本更低。
+* **读多写少、高并发鉴权查询**：`reactive-identity-service` 的 **WebFlux + R2DBC + 满血模型** 直接免去应用服务转发和线程阻塞，适合作为独立只读扩缩容节点。
+* **已识别的架构演进项**：当前 RBAC2 校验服务 `DutyService` 在结构化与 DDD 模式下通过 `DutyUseCase` 共用同一份 JPA 实现；`IntegrityService` 直接依赖 `EntityManager`。后续若需彻底贯彻 DDD 端口隔离，可补充 `DddDutyService` 通过领域仓储端口装配 `ConstraintSet`。
+
+== 七大面向对象设计原则在架构中的体现
+
+本节按面向对象七大设计原则逐条核对本系统的真实设计与源码证据，不以设计意图替代代码事实，并如实列出当前存在的局部边界。
+
+=== 七大设计原则逐条分析
+
+[cols="2,4,3,3",options="header"]
+|===
+|设计原则 |本系统落地方式 |真实代码证据 |当前边界 / 待改进项
+|**单一职责原则（SRP）** |严格按关注点拆分层与组件：Controller 只做 HTTP 绑定、参数校验与 DTO/VO 映射；`*VoMapper` 负责对象转换；Service 负责业务编排与事务；领域对象封装业务不变量；`Protection` 专职密码学原语；`MongoJournal` 专职运维日志；`ReadCacheAspect` 专职读缓存；`XlsxReader` 专职电子表格解析。 |`UserController`、`UserVoMapper`、`DddUserService`、`Account`、`Protection`、`SignatureListener`、`MongoJournal`、`ReadCacheAspect`、`XlsxReader` |`DutyController` 尚未拆出独立 DTO/VO 与 Mapper；`ReadSnapshot` 混合了 SQL 扫描与版本签名职责。
+|**开闭原则（OCP）** |1. **RBAC2 职责约束**：定义 `AssignmentConstraint` 策略接口，`Cardinality`、`SeparationOfDuty`、`Prerequisite` 各自实现，由 Spring 自动集合注入 `DutyService`；新增同模型约束只需新增策略实现，不改校验主流程。 +
+2. **双后端实现扩展**：通过 `UseCase` 接口与 `@ConditionalOnProperty` 切换 `structured`/`ddd`，不修改 Controller 与前端。 +
+3. **多接入应用扩展**：统一身份路径参数化为 `/api/apps/{systemCode}/auth/**`，新接入系统只需登记数据，不改代码。 |`AssignmentConstraint`、`Cardinality`、`SeparationOfDuty`、`Prerequisite`、`DutyService`、`ApplicationIdentityUseCase`、`ApplicationIdentityController` |若未来新增约束需要扩展新的持久化成员类型（如按部门/时间窗），仍需修改 `DutyRule`/`DutyMember` 实体与接口契约。
+|**里氏替换原则（LSP）** |结构化实现与 DDD 实现实现完全相同的 11 个 `*UseCase` 接口与 `RoleGraphUseCase` 接口，遵守同一前置条件、后置结果与业务错误码契约；所有 `Ddd*Tests` 测试类直接继承对应结构化测试类，在不改动任何断言的前提下用 `ddd` 策略替换 `structured` 策略全部通过。 |`UserService` / `DddUserService`、`ApplicationIdentityService` / `DddApplicationIdentityService`、`StructuredRoleGraphService` / `DddRoleGraphService`、`DddFullWorkflowTests extends FirstReviewWorkflowTests` |`reactive-identity-service` 独立承载 5 条只读契约，通过相同 HTTP 与错误码契约保证与 MVC 路径可替换。
+|**接口隔离原则（ISP）** |用例端口与领域仓储端口均按业务能力拆分为细粒度窄接口，调用方只依赖实际需要的方法，不建“大而全”的超级接口：业务入口拆分为 11 个独立 `UseCase` + `DutyUseCase` + `IntegrityUseCase` + `OperationalLogUseCase`；DDD 仓储拆分为 `AccountRepository`、`RoleCatalog`、`PermissionCatalog`、`ResourceCatalog`、`SystemCatalog`、`DepartmentDirectory`、`AssignmentRepository` 共 7 个接口。 |`service/port/**`（14 个用例端口）、`service/ddd/domain/repository/**`（7 个仓储端口）、`Integrity`（响应式仅暴露 `valid` 与 `decrypt` 两个只读方法） |`AssignmentRepository` 汇总了 4 类关联关系（用户角色、角色权限、权限 API、角色继承），后续规模扩大可按关联域继续细化。
+|**依赖倒置原则（DIP）** |高层模块不依赖低层实现，双向依赖抽象： +
+1. Controller 只依赖 `service.port.*` 抽象用例接口； +
+2. DDD 应用服务只依赖 `service.ddd.domain.repository.*`、`CredentialGateway`、`ResourcePathMatcher` 等接口，低层 `Jpa*Adapter`、`CredentialAdapter`、`SpringResourcePathMatcher` 实现接口； +
+3. 响应式满血聚合只依赖 `IdentityRepository` 与 `Integrity` 接口，由 `MysqlIdentityRepository` 与 `SharedIntegrity` 实现。 |`DualDesignBoundaryTests`（自动化断言边界）、`JpaAccountRepositoryAdapter implements AccountRepository`、`MysqlIdentityRepository implements IdentityRepository` |1. `Cardinality`/`SeparationOfDuty`/`Prerequisite` 位于领域包却带 `@Component`； +
+2. `DutyService` 在 DDD 模式下仍直接依赖 JPA 仓储。
+|**迪米特法则（LoD / 最少知识原则）** |调用方通过意图明确的聚合方法交互，不层层穿透内部数据结构：Controller 不接触实体与数据库；`DddUserService` 调用 `account.profile(...)`、`account.changeStatus(...)`、`account.assertDeletable(...)` 而非在服务层拼装状态判断；`DddApplicationIdentityService` 调用 `resource.authorityCode()` 与 `snapshot.grantedIn(...)`；`DddHierarchyService` 通过 `graph.shouldInherit(...)` 隐藏内部邻接表与 BFS 遍历。 |`Account.usable`、`Account.changeStatus`、`FrontendPermission.assertBuiltInStructureUnchanged`、`ProtectedResource.callableBy`、`RoleGraph.shouldInherit`、`AuthorizationSnapshot.origins` |结构化实现（`UserService`、`ApplicationIdentityService`）按事务脚本范式直接读取实体属性，本身不以封装对象内部细节为目标。
+|**合成复用原则（CRP）** |全项目业务逻辑与基础设施协作均通过**构造器注入与对象组合**复用，不使用类继承复用业务代码：Service 组合仓储、网关、策略列表与审计服务；`AuthorizationSnapshot` 组合 `RoleGraph` 与 `PermissionDirectory`；`RichApplication` 组合 `RichRoleGraph` 与 `IdentityRepository`；对象字段映射通过组合 `CloneFactory` 生成代码复用，角色类型通过数据组合与显式继承边表达而非建角色子类。 |`@RequiredArgsConstructor` 构造器注入、`AuthorizationSnapshot`、`DutyService`（组合 `List<AssignmentConstraint>`）、`RichApplication`、`CloneFactory` |仅测试类（`Ddd*Tests extends *Tests`）用继承复用同一套验收用例，生产代码未用继承复用业务。
+|===
+
+=== 重点剖析：开闭原则（OCP）在 RBAC2 约束中的落地
+
+RBAC2 要求在“用户—角色”与“角色—权限”关系上支持基数、互斥、共现三种约束，并在设计上达成开闭原则。系统通过“**稳定校验框架 + 可插拔策略接口 + 统一事务快照**”实现：
+
+1. **对修改关闭**：`DutyService.create(...)` 与 `DutyService.validate()` 中没有任何 `if ("LIMIT".equals(kind)) ... else if ("SSD".equals(kind))` 硬编码分支，而是统一从注入的 `List<AssignmentConstraint>` 中按 `s.kind().equals(v.kind()) && s.accepts(v)` 路由并调用 `validate(rule, state)`。
+2. **对扩展开放**：要新增一种基于当前授权快照可判定的规则（例如“某角色组合至少需包含某审计角色”），只需新增一个实现 `AssignmentConstraint` 的策略类并注册为 Bean，即可自动被规则创建校验与全部写路径事务校验接管，无需改动 `DutyService`、`AuthorizationService` 或 `DddAuthorizationService`。
+3. **诚实声明扩展边界**：`DutyService` 已对“规则算法维度”封闭，但若新规则需要新增数据库表字段或全新的约束主体类型（例如按 IP/时间段的动态上下文约束），则超出 `ConstraintSet` 现有快照能力，仍需同步演进数据模型与 DTO 契约。
+
+=== GRASP 职责分配原则映射
+
+结合本系统核心用例（建立角色继承、接入应用查询身份与 RBAC2 约束校验），GRASP 九项职责分配原则的对应落点如下：
+
+[cols="2,3,5",options="header"]
+|===
+|GRASP 原则 |承担对象 |职责分配依据
+|信息专家（Information Expert） |`RoleGraph`、`AuthorizationSnapshot`、`Account`、`ProtectedResource`、`RichRoleGraph` |谁掌握完整信息谁做判断：`RoleGraph` 掌握全部继承边故负责防环与最短路径；`Account` 掌握启用/到期/签名状态故负责 `usable(now)`；`ProtectedResource` 掌握自身启停与权限码故负责 `authorityCode()`
+|创建者（Creator） |`DddApplicationIdentityService`、`DddHierarchyService`、`DutyService` |应用服务汇总了构造快照所需的全部原始数据，因此负责创建 `AuthorizationSnapshot`、`RoleGraph` 与 `ConstraintSet`
+|控制器（Controller） |`ApplicationIdentityController`、`RoleHierarchyController`、`DutyController`、`IdentityRoutes` |作为系统事件入口接收 HTTP 请求、完成格式校验后即刻委派用例端口或满血聚合，不写业务规则
+|低耦合（Low Coupling） |`Ddd*Service`、`RichApplication`、`DutyService` |只依赖接口端口（仓储端口、`AssignmentConstraint`、`Integrity`），不耦合具体持久化框架
+|高内聚（High Cohesion） |`RoleGraph`、`AccessWindow`、`Cardinality`、`SeparationOfDuty`、`Prerequisite` |每个类只聚焦单一业务不变量（图算法、有效期计算、单一约束策略），不含持久化或 HTTP 代码
+|多态（Polymorphism） |`AssignmentConstraint`（3 策略）、`ApplicationIdentityUseCase` 等 11 个用例端口（2 实现） |通过接口多态替代条件分支，实现策略扩展与 `structured`/`ddd` 切换
+|纯虚构（Pure Fabrication） |`Jpa*Adapter`、`*VoMapper`、`Protection`、`MongoJournal`、`ReadCacheAspect`、`AuditTrailService` |对象映射、持久化转换、加密验签、日志与缓存不是业务领域概念，抽离为独立技术类以保持领域纯净
+|间接（Indirection） |`service.port.*`、`service.ddd.domain.repository.*`、`IdentityRepository`、`CurrentActorProvider` |在高层逻辑与外部框架/存储之间加入稳定抽象层，隔离变化
+|保护变化（Protected Variations） |`app.backend-strategy`、`/api/apps/{code}`、`EncryptedText`、`ReadCacheAspect` |将实现路线切换、新增接入应用、密文版本升级（`v1:`）与缓存故障回退封装在稳定接口与版本协议之后
+|===
+
+== 代码规范与自动化架构守护
+
+本仓库按照课程代码规范落实以下工程约定，并用自动化测试持续守护（避免文档与代码漂移）：
+
+* **输入校验与分层映射**：格式校验（非空、长度、正则、分页范围）集中在 `dto/**` 与 Controller 参数注解上，统一由 `ApiExceptionHandler` 返回 `400 BAD_REQUEST`；`*VoMapper` 使用 `CloneFactory 0.0.2` 完成同名同类型字段拷贝（实体主键加 `@CopyFrom.Exclude`）；主代码与测试均禁用 `var`，公开类与方法均编写中文 Javadoc。
+* **数据库兜底与错误就地翻译**：唯一键、外键与自继承检查约束在部署 DDL 中显式声明；DDD 适配器在保存处将唯一约束冲突翻译为稳定 `409 DATA_CONFLICT`。
+* **自动化架构与一致性测试**：
+  * link:../../src/test/java/com/cdwy/permission/DualDesignBoundaryTests.java[DualDesignBoundaryTests]：静态扫描源码，断言 `controller` 不依赖具体业务实现或实体，`service.ddd.application` 与 `service.ddd.domain` 不依赖 `repository`、`entity`、`jakarta.persistence`、`org.springframework.data` 与 `infrastructure.persistence`。
+  * link:../../reactive-identity-service/src/test/java/com/cdwy/permission/reactive/RichRoleGraphTest.java[RichRoleGraphTest]：静态扫描响应式模块生产源码，断言不出现阻塞式 API（`block()`、`JdbcTemplate`、`EntityManager` 等），且领域层与路由层不依赖存储实现。
+  * link:../../src/test/java/com/cdwy/permission/MySqlSchemaTests.java[MySqlSchemaTests]：在真实 MySQL 8.4 上校验部署建表脚本与 JPA 实体约束一致。
+
+== JavaEE 与 Spring 约定技术栈清单
+
+下表对照第三轮限定的 7 项 Spring 技术栈及配套工程组件，列出本仓库的实际定位与配置入口：
+
+[cols="2,2,4,3",options="header"]
+|===
+|技术组件 |限定类别 |项目中的具体用途与落点 |关键类 / 配置位置
+|Spring MVC & Bean Validation |约定技术栈（1/7） |主工程全部管理接口与统一身份接口、统一异常错误码翻译、DTO 与查询参数格式校验 |`pom.xml`（`spring-boot-starter-webmvc`、`validation`）、`controller/**`、`ApiExceptionHandler`
+|Spring WebFlux & Reactor |约定技术栈（2/7） |独立高频只读服务：函数式路由、`Mono`/`Flux` 异步流管道与非阻塞 `expand` 角色图展开 |`reactive-identity-service/pom.xml`（`spring-boot-starter-webflux`）、`IdentityRoutes`、`RichRoleGraph`
+|Spring Data JPA & Hibernate |约定技术栈（3/7） |14 表实体映射、`@SecondaryTable`（用户与账号副表）、`@Convert` 透明加解密、`@EntityListeners` 自动签名、`Specification` 动态查询与悲观锁；另在 `ReadSnapshot` 与离线工具 `LegacyUpgrade` 中使用 `JdbcTemplate` |`entity/**`、`repository/**`、`infrastructure/persistence/**`、`EncryptedText`、`SignatureListener`
+|Spring Data MongoDB |约定技术栈（4/7） |条件装配连接 `permission_logs` 库，通过 `@Document`、`MongoRepository` 与 `MongoTemplate` 实现请求/分层/审计事件落库与分页检索 |`MongoLoggingConfig`、`MongoEvent`、`MongoEventRepository`、`MongoJournal`、`OperationalLogController`
+|Spring Data R2DBC & `r2dbc-mysql` |约定技术栈（5/7） |响应式模块排除了 `spring-jdbc`，使用 R2DBC `DatabaseClient` 绑定参数非阻塞只读共享 MySQL 14 表 |`reactive-identity-service/pom.xml`、`MysqlIdentityRepository`
+|Spring Cache & Spring Data Redis |约定技术栈（6/7） |配置 `@EnableCaching` 与 `RedisCacheManager`（TTL 5 分钟、`immediateWrites`），通过 Spring `Cache` 接口缓存 5 类高频 MVC 读接口；当前采用 `ReadCacheAspect` 统一切面调用 `Cache` 接口而非声明式 `@Cacheable` |`ReadCacheConfig`、`ReadCacheAspect`、`ReadSnapshot`
+|Spring Security & JJWT |约定技术栈（7/7） |1. 响应式模块通过 `@EnableWebFluxSecurity`、`SecurityWebFilterChain` 与 `AuthenticationWebFilter` 在安全链内完成 JWT 验签与账号状态检查； +
+2. MVC 主工程配置 `BCryptPasswordEncoder` 与无状态 `SecurityFilterChain`，当前 `authorizeHttpRequests` 放行后交由 `ApiAccessConfig` 拦截器执行 JWT 与 RBAC 接口鉴权（已知待迁移至 Security 过滤器链项） |`ReactiveIdentityConfiguration`、`SecurityConfig`、`ApiAccessConfig`、`JwtTokenService`
+|BCrypt / AES-GCM / HMAC-SHA256 |安全与完整性 |密码单向散列、姓名/电话随机 IV 加密、用户信息与两类直接授权防篡改签名 |`Protection`、`EncryptedText`、`SignatureListener`、`IntegrityService`、`SharedIntegrity`
+|CloneFactory 0.0.2 & Lombok |工程规范 |编译期注解处理器自动生成 DTO/VO/Entity/Domain 拷贝代码，去除样板代码 |`third-party/clonefactory/`、`pom.xml`、`lombok.config`
+|Spring AOP & Logback / MDC |可观测性 |请求号、菜单与用户贯穿日志；分层耗时日志与敏感参数脱敏 |`RequestLoggingFilter`、`LayerLoggingAspect`、`logback-spring.xml`
+|Spring Boot Actuator |部署运维 |Swarm 容器健康探活（MVC 独立管理端口 `18082`，WebFlux 端口 `8081`） |`application-swarm.properties`、`deploy/stack.yml`
+|===
+
+== 附录：第三轮设计图清单与重建方式
+
+本文档全部 10 组设计图均由脚本 link:../../scripts/build-third-review-diagrams.py[`scripts/build-third-review-diagrams.py`] 基于同一几何模型同步生成 PNG 与可编辑 SVG，并内置框体防重叠、连线不穿框、连线 0 交叉、Service 居中、顺序图执行条对齐与源码符号一致性自动校验。
+
+[source,powershell]
+----
+python scripts/build-third-review-diagrams.py
+----
+
+[cols="1,3,3,2",options="header"]
+|===
+|序号 |图名 |对应章节 |可编辑矢量源
+|1 |第三轮系统部署与运行时架构 |第 2.1 节 |link:images/packages-and-deployment.svg[packages-and-deployment.svg]
+|2 |代码分层与三种后端实现包图 |第 2.2 节 |link:images/package-architecture.svg[package-architecture.svg]
+|3 |统一权限管理系统 DDD 领域模型类图 |第 3.3 节 |link:images/domain-model-ddd.svg[domain-model-ddd.svg]
+|4 |RBAC2 职责约束策略类图 |第 3.4 节 |link:images/rbac2-policies.svg[rbac2-policies.svg]
+|5 |`GET /auth/me` 结构化设计类图 |第 4.2.1 节 |link:images/class-structured-auth-me.svg[class-structured-auth-me.svg]
+|6 |`GET /auth/me` 结构化顺序图 |第 4.2.1 节 |link:images/sequence-structured-auth-me.svg[sequence-structured-auth-me.svg]
+|7 |`GET /auth/me` DDD 设计类图 |第 4.2.2 节 |link:images/class-ddd-auth-me.svg[class-ddd-auth-me.svg]
+|8 |`GET /auth/me` DDD 顺序图 |第 4.2.2 节 |link:images/sequence-ddd-auth-me.svg[sequence-ddd-auth-me.svg]
+|9 |响应式满血模型类图 |第 3.5 / 4.2.3 节 |link:images/rich-model.svg[rich-model.svg]
+|10 |`GET /auth/me` 响应式满血模型顺序图 |第 4.2.3 节 |link:images/reactive-auth-me-sequence.svg[reactive-auth-me-sequence.svg]
 |===
