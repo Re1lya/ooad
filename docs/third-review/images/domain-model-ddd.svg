@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1615" height="1305" viewBox="0 0 1615 1305">
 <rect width="1615" height="1305" fill="white"/>
 <text x="807.5" y="50.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="30" font-weight="700" text-anchor="middle">统一权限管理系统 DDD 领域模型类图</text>
-<text x="807.5" y="78.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="16" font-weight="400" text-anchor="middle">统一业务域内的核心聚合根、值对象与领域服务（RBAC2 策略独立见图 4，属性区不重复外键）</text>
+<text x="807.5" y="78.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="16" font-weight="400" text-anchor="middle">统一业务域内的核心聚合根、值对象与领域服务（RBAC2 约束聚合与策略模型独立见图 4，属性区不重复外键）</text>
 <polyline points="227.0,463.0 227.0,535.0" fill="none" stroke="#3d5a76" stroke-width="2" stroke-dasharray="7 7"/>
 <polyline points="222.1,524.0 227.0,535.0 231.9,524.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
 <polyline points="400.0,285.0 506.0,285.0 506.0,928.0 400.0,928.0" fill="none" stroke="#3d5a76" stroke-width="2"/>

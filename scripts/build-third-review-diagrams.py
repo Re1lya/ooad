@@ -228,7 +228,7 @@ def class_diagram(name, title, subtitle, width, height, center, definitions, edg
         if file is not None:
             source_exists(label, file, methods)
         x, y, w, h = box
-        fill = ACCENT if label == center else (DOMAIN_BG if stereotype in {'«Aggregate Root»', '«Value Object»', '«Domain Service»', '«Domain Policy»'} else PAPER)
+        fill = ACCENT if label == center else (DOMAIN_BG if stereotype in {'«Aggregate Root»', '«Value Object»', '«Domain Service»', '«Domain Policy»', '«Read Model»'} else PAPER)
         fig.rect(box, fill=fill)
         if stereotype:
             fig.text(x + w / 2, y + 7, stereotype, 13, center=True, color=MUTED)
@@ -369,7 +369,7 @@ def topology_diagram():
         'perm_browser': ('权限系统浏览器', '权限台账'),
         'nginx': ('rbac-frontend (:8080)', 'Nginx 同源读写分流'),
         'mvc': ('rbac-backend (MVC)', 'Spring MVC + JPA + Mongo + Redis'),
-        'mysql': ('共享 MySQL (lab_mysql)', 'cdwy_rbac（14表/17外键）\ncourse_project'),
+        'mysql': ('共享 MySQL (lab_mysql)', 'cdwy_rbac（14表+版本表/17外键）\ncourse_project'),
         'reactive': ('rbac-reactive (WebFlux)', 'WebFlux + R2DBC 高频只读 5 路由'),
         'mongo': ('rbac-mongo', 'permission_logs.request_events'),
         'redis': ('rbac-redis', 'permission-reads（TTL 5m）'),
@@ -442,15 +442,15 @@ def package_architecture_diagram():
         'r_infra': (1165, 598, 305, 126),
     }
     labels = {
-        'controller': ('接口层：controller.* · dto.* · vo.* · config', 'HTTP 契约、Bean Validation、DTO/VO 映射（CloneFactory）、SecurityConfig / ApiAccessConfig'),
-        'port': ('共享用例端口：service.port.{auth,user,role,permission,resource,rbac,identity,directory,audit}', '11 个业务 UseCase + DutyUseCase + IntegrityUseCase + OperationalLogUseCase（零 JPA 依赖）'),
+        'controller': ('接口层：controller.* · dto.* · vo.* · config', 'HTTP 契约、Bean Validation、DTO/VO 映射（CloneFactory）、SecurityConfig 过滤链（认证 + ApiAccessManager）'),
+        'port': ('共享用例端口：service.port.{auth,user,role,permission,resource,rbac,identity,directory,audit}', '12 个双实现业务 UseCase + RoleGraphUseCase + IntegrityUseCase + OperationalLogUseCase（零 JPA 依赖）'),
         'structured': ('结构化实现（structured）', 'service.{auth,user,role,rbac,\nidentity,directory,...}\nservice.structured.rbac'),
         'ddd_app': ('DDD 应用层（ddd）', 'service.ddd.application.*\n用例编排、事务边界'),
         'ddd_domain': ('DDD 领域层（ddd）', 'service.ddd.domain.model\nservice.ddd.domain.repository'),
-        'shared_infra': ('第三轮横切基础设施', 'infrastructure.integrity (AES/HMAC)\ninfrastructure.cache (Redis)\ninfrastructure.logging.mongo'),
+        'shared_infra': ('第三轮横切基础设施', 'infrastructure.integrity (AES/HMAC)\ninfrastructure.cache (Redis 版本表)\ninfrastructure.logging.mongo'),
         'jpa_repo': ('Spring Data JPA 仓储', 'repository.*\n12 个 JpaRepository'),
-        'jpa_adapter': ('DDD 持久化适配器', 'infrastructure.persistence\n7 个 Jpa*Adapter（CloneFactory）'),
-        'entity': ('JPA 实体与共享真值', 'entity.*\n14 张 MySQL 表（含 SignatureListener）'),
+        'jpa_adapter': ('DDD 持久化适配器', 'infrastructure.persistence\n8 个 Jpa*Adapter（CloneFactory）'),
+        'entity': ('JPA 实体与共享真值', 'entity.*（14 业务表 + SignatureListener）\nsys_data_version（39 触发器）'),
         'r_api': ('响应式路由与安全层', 'reactive.api.IdentityRoutes\nReactiveIdentityConfiguration\nAuthenticationWebFilter'),
         'r_domain': ('满血领域层（FullPower）', 'RichAccount · RichApplication\nRichRoleGraph\nIdentityRepository · Integrity'),
         'r_infra': ('R2DBC 基础设施层', 'MysqlIdentityRepository\nSharedIntegrity (AES/HMAC)\nSpring Data R2DBC DatabaseClient'),
@@ -651,7 +651,7 @@ def domain_model_ddd_diagram():
     class_diagram(
         'domain-model-ddd',
         '统一权限管理系统 DDD 领域模型类图',
-        '统一业务域内的核心聚合根、值对象与领域服务（RBAC2 策略独立见图 4，属性区不重复外键）',
+        '统一业务域内的核心聚合根、值对象与领域服务（RBAC2 约束聚合与策略模型独立见图 4，属性区不重复外键）',
         1615,
         1305,
         'AuthorizationSnapshot',
@@ -661,24 +661,77 @@ def domain_model_ddd_diagram():
 
 
 def duty_diagram():
-    """图 4：RBAC2 职责约束策略类图（开闭原则 OCP 扩展点）。"""
+    """图 4：RBAC2 职责约束领域模型与策略类图（开闭原则 OCP 扩展点）。"""
     domain = MVC / 'service/ddd/domain/model'
+    repo = MVC / 'service/ddd/domain/repository'
     specs = {
-        'DutyService': (
-            (460, 335, 365, 228),
+        'ConstraintPolicy': (
+            (565, 386, 390, 168),
+            '«Domain Service»',
+            domain / 'ConstraintPolicy.java',
+            (),
+            (
+                '+ define(kind, scope, max, members): ConstraintRule',
+                '+ requireNew(rule, existing): void',
+                '+ enforce(rules, snapshot): void',
+            ),
+        ),
+        'DddDutyService': (
+            (575, 118, 370, 188),
             '',
-            MVC / 'service/rbac/DutyService.java',
+            MVC / 'service/ddd/application/rbac/DddDutyService.java',
             (),
             (
                 '+ list(): List<View>',
                 '+ create(input): View',
                 '+ status(id, enabled): void',
                 '+ validate(): void',
-                '- strategy(view): AssignmentConstraint',
+            ),
+        ),
+        'ConstraintCatalog': (
+            (65, 118, 355, 188),
+            '«interface»',
+            repo / 'ConstraintCatalog.java',
+            (),
+            (
+                '+ all(): List<ConstraintRule>',
+                '+ find(id): Optional<ConstraintRule>',
+                '+ save(value): ConstraintRule',
+                '+ delete(id): void',
+            ),
+        ),
+        'ConstraintRule': (
+            (65, 358, 355, 266),
+            '«Aggregate Root»',
+            domain / 'ConstraintRule.java',
+            (
+                '- id: Long',
+                '- kind: String',
+                '- scope: String',
+                '- maximum: Integer',
+                '- members: List<Long>',
+                '- enabled: boolean',
+            ),
+            (
+                '+ restore(id, kind, scope, ...): ConstraintRule',
+                '+ changeStatus(value): void',
+                '+ targetsPermissions(): boolean',
+            ),
+        ),
+        'ConstraintSet': (
+            (65, 680, 355, 188),
+            '«Read Model»',
+            domain / 'ConstraintSet.java',
+            (),
+            (
+                '+ directCount(scope, members): long',
+                '+ rolesOfUsers(): Stream<Set<Long>>',
+                '+ permissionsOfRoles(): Stream<Set<Long>>',
+                '+ permissionsOfUsers(): Stream<Set<Long>>',
             ),
         ),
         'AssignmentConstraint': (
-            (920, 345, 325, 206),
+            (1100, 376, 355, 188),
             '«interface»',
             domain / 'AssignmentConstraint.java',
             (),
@@ -686,22 +739,11 @@ def duty_diagram():
                 '+ kind(): String',
                 '+ accepts(rule): boolean',
                 '+ validate(rule, snapshot): void',
-            ),
-        ),
-        'ConstraintSet': (
-            (45, 348, 335, 204),
-            '«Read Model»',
-            domain / 'ConstraintSet.java',
-            (),
-            (
-                '+ role(id, enabled): void',
-                '+ inherit(senior, junior): void',
-                '+ maximum(scope, members): long',
-                '+ inspect(scope, check): void',
+                '+ same(a, b): boolean',
             ),
         ),
         'Cardinality': (
-            (920, 118, 325, 178),
+            (1100, 126, 355, 170),
             '«Domain Policy»',
             domain / 'Cardinality.java',
             (),
@@ -712,42 +754,47 @@ def duty_diagram():
             ),
         ),
         'SeparationOfDuty': (
-            (920, 645, 325, 178),
+            (1100, 680, 355, 188),
             '«Domain Policy»',
             domain / 'SeparationOfDuty.java',
             (),
             (
                 '+ kind(): String',
                 '+ accepts(rule): boolean',
+                '+ same(a, b): boolean',
                 '+ validate(rule, snapshot): void',
             ),
         ),
         'Prerequisite': (
-            (485, 645, 340, 178),
+            (585, 680, 350, 188),
             '«Domain Policy»',
             domain / 'Prerequisite.java',
             (),
             (
                 '+ kind(): String',
                 '+ accepts(rule): boolean',
+                '+ same(a, b): boolean',
                 '+ validate(rule, snapshot): void',
             ),
         ),
     }
     edges = [
-        ('DutyService', 'ConstraintSet', [(460, 448), (380, 448)], 'dependency'),
-        ('DutyService', 'AssignmentConstraint', [(825, 448), (920, 448)], 'association', ('strategies', '1..*', 874, 424, 874, 456)),
-        ('Cardinality', 'AssignmentConstraint', [(1082, 296), (1082, 345)], 'realization'),
-        ('SeparationOfDuty', 'AssignmentConstraint', [(1082, 645), (1082, 551)], 'realization'),
-        ('Prerequisite', 'AssignmentConstraint', [(655, 645), (655, 594), (985, 594), (985, 551)], 'realization'),
+        ('DddDutyService', 'ConstraintCatalog', [(575, 212), (420, 212)], 'association', ('rules', '1', 468, 188, 468, 218)),
+        ('DddDutyService', 'ConstraintPolicy', [(760, 306), (760, 386)], 'association', ('policy', '1', 722, 352, 784, 352)),
+        ('ConstraintPolicy', 'ConstraintRule', [(565, 452), (420, 452)], 'dependency'),
+        ('ConstraintPolicy', 'ConstraintSet', [(565, 520), (495, 520), (495, 774), (420, 774)], 'dependency'),
+        ('ConstraintPolicy', 'AssignmentConstraint', [(955, 470), (1100, 470)], 'association', ('strategies', '1..*', 1044, 446, 1044, 476)),
+        ('Cardinality', 'AssignmentConstraint', [(1277, 296), (1277, 376)], 'realization'),
+        ('SeparationOfDuty', 'AssignmentConstraint', [(1277, 680), (1277, 564)], 'realization'),
+        ('Prerequisite', 'AssignmentConstraint', [(760, 680), (760, 622), (1185, 622), (1185, 564)], 'realization'),
     ]
     class_diagram(
         'rbac2-policies',
-        'RBAC2 职责约束策略类图（开闭原则扩展点）',
-        'DutyService 面向 AssignmentConstraint 接口编程，基数（LIMIT）、互斥（SSD）与共现先决（REQUIRES）各自封装校验规则',
-        1300,
-        860,
-        'DutyService',
+        'RBAC2 职责约束领域模型与策略类图（开闭原则扩展点）',
+        'ConstraintPolicy 领域服务居中编排 ConstraintRule 聚合与 AssignmentConstraint 策略接口，领域层零 Spring 依赖',
+        1520,
+        920,
+        'ConstraintPolicy',
         specs,
         edges,
     )

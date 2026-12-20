@@ -5,23 +5,21 @@ Cdwy 小组
 
 link:README.adoc[第三轮材料] · link:02-database-design.adoc[数据存储] · link:upgrade.adoc[增量升级]
 
-== 部署结果（2026-12-15）
+== 部署结果（2026-12-20）
 
-权限系统与课程系统都已部署到小组的 5 节点 Swarm，公网联调检查 50/50 通过，见 link:evidence/deployment/README.md[部署证据]。
+权限系统与课程系统均部署在小组 5 节点 Swarm 集群上。2026-12-20 晚权限系统切换至镜像 `cdwy/rbac-{backend,frontend,reactive}:ae4da4e`，公网联调检查 **50/50** 通过、本轮整改线上专项核对 **12/12** 通过，读缓存优化后线上 `/auth/me` 平均耗时由 **200.6 ms 降至 2.6 ms**，完整记录见 link:evidence/deployment/README.md[部署证据]。
 
 [cols="1,2,5",options="header"]
 |===
 |系统 |地址 |版本与位置
-|权限系统 |http://120.46.213.158:8080/ |`cdwy/rbac-backend`、`cdwy/rbac-frontend`、`cdwy/rbac-reactive`，标签 `94985a0`（与之后的提交只差部署配置）；Mongo 8.0、Redis 7.4 用老师 SWR 仓库的公开镜像；五个服务都在 CDWY3；设计路线 structured
-|课程系统 |http://124.70.102.248/ |后端为老师 12-14 重新发布的 `course-mgt-backend:0.0.1`（摘要 `sha256:982dfd6a…`），前端按老师仓库 `71b0f07` 编译；新增 Redis；都在 CDWY4
+|权限系统 |http://120.46.213.158:8080/ |`cdwy/rbac-backend:ae4da4e`、`cdwy/rbac-frontend:ae4da4e`、`cdwy/rbac-reactive:ae4da4e`；Mongo 8.0、Redis 7.4 使用老师 SWR 仓库公开镜像；五个服务部署于节点 CDWY3（`hcss-ecs-a955`）
+|课程系统 |http://124.70.102.248/ |后端为老师 12-14 重新发布的 `course-mgt-backend:0.0.1`（摘要 `sha256:982dfd6a…`），前端按老师仓库 `71b0f07` 编译；连同 Redis、Prometheus 四个服务部署于节点 CDWY4（`hcss-ecs-1488`）
 |===
 
-升级过程按 link:upgrade.adoc[升级说明] 执行：
+升级记录（按 link:upgrade.adoc[升级说明] 分两步完成）：
 
-. 停止权限系统后端写入，备份两个库。
-. 执行 link:migrate-third-review.sql[增量 DDL]，再用一次性容器执行离线回填 `--upgrade-reviewed-legacy-data`（用时 9 秒）。
-. 核对结果：人员 10001、账号 10001、用户角色 10004、角色权限 39，与升级前相同；三张表没有缺签名的记录；姓名和 10000 个电话都已加密。
-. 启动新版后，完整性检查 0 条异常。课程库由课程后端的 Flyway 自动迁移到 V14。
+. **2026-12-15 第三轮基线升级**：停写并备份双库 → 执行 link:migrate-third-review.sql[增量 DDL] → 一次性容器执行 `--upgrade-reviewed-legacy-data`（9 秒完成：人员 10001、账号 10001、用户角色 10004、角色权限 39 全部补齐签名并加密姓名与 10000 个电话，完整性异常 0 条；课程库由 Flyway 自动迁移到 V14）。
+. **2026-12-20 增量升级（切换 `178101a` → `ae4da4e` 前）**：按顺序执行 `deploy/permission/upgrade/` 下四个幂等 SQL 脚本：`2026-12-20-console-entry.sql`（`rbac` 应用入口改为 `/access-registry/`）、`2026-12-20-duty-threshold.sql`（清理旧 SSD `maximum`）、`2026-12-20-read-cache-version.sql`（用 MySQL `root` 建立 `sys_data_version` 13 行与 39 个触发器）、`2026-12-20-workbench-built-in.sql`（移除 `rbac.overview` 菜单权限与 `GET /api/system-info` 资源登记，工作台改为全员自带）。
 
 与仓库最初配置不同的地方，已改进 `deploy/`：
 
@@ -38,7 +36,7 @@ link:README.adoc[第三轮材料] · link:02-database-design.adoc[数据存储] 
 
 == 构建与配置
 
-. 使用 JDK 21、Maven、Node 与 Docker 工具。`deploy/permission/package-images.sh <输出目录>` 构建两个 Vue 前端、两个 Spring Boot JAR，产出 `rbac-images-<标签>.tar.gz`。为包含待验收改动的快照设置 `IMAGE_TAG`；默认标签来自 Git 提交。打包脚本可用 `MVN_ARGS` 指定 Maven 缓存，本地验收后可以设置 `SKIP_TESTS=1` 仅打包。
+. 使用 JDK 21、Maven、Node 与 Docker 工具。`deploy/permission/package-images.sh <输出目录>` 构建权限台账 Vue 前端（`frontend-access-registry`）与两个 Spring Boot JAR，产出 `rbac-images-<标签>.tar.gz`。为包含待验收改动的快照设置 `IMAGE_TAG`；默认标签来自 Git 提交。打包脚本可用 `MVN_ARGS` 指定 Maven 缓存，本地验收后可以设置 `SKIP_TESTS=1` 仅打包。
 . 将构建包解压，在具备相应基础镜像访问权限的构建节点执行包内 `build-images.sh`。该脚本构建权限台账入口 Nginx、MVC 和 WebFlux 三个镜像。将脚本输出的三个镜像名写入部署 `.env`；多节点部署时应保证对应镜像在目标节点可用。
 . 根据 `deploy/.env.example` 填写 MySQL 服务名、库名、MVC 写账号及 WebFlux 读账号。WebFlux 账号只需要读取业务表的权限。`RBAC_BACKEND_STRATEGY` 选 `structured` 或 `ddd`；`RBAC_CORS_ALLOWED_ORIGINS` 填课程前端的真实 Origin。检查 `javaee-proxy` 网络及权限节点的 `cdwy.rbac=true` 标签。
 . 创建或复用下表中的外部 Docker Secret。JWT、AES、HMAC 由两个后端共享，密钥内容由 Secret 挂到 `/run/secrets/`，用 `configtree` 读取。旧数据库继续使用原密钥并先按升级手册回填。
@@ -67,7 +65,7 @@ docker stack deploy --resolve-image never -c deploy/stack.yml cdwy
 
 == 入口与路由
 
-首页跳转至 `/access-registry/index.html`，原管理控制台在 `/ui/index.html`。Nginx 将无 `Origin` 的下列 `GET` 路由交给 `rbac-reactive:8081`：
+首页跳转至唯一前端入口 `/access-registry/index.html`（原 `/ui/` 管理控制台已移除）。Nginx 将无 `Origin` 的下列 `GET` 路由交给 `rbac-reactive:8081`：
 
 * `/api/me/menu`
 * `/api/apps/{systemCode}/auth/me`
@@ -80,7 +78,7 @@ docker stack deploy --resolve-image never -c deploy/stack.yml cdwy
 == 本地校验和现场验收
 
 . 检查 `docker stack services cdwy` 与各服务任务，核对 Nginx `/healthz`、MVC `18082/actuator/health`、WebFlux `8081/actuator/health`、Mongo `ping` 和 Redis `PING`。
-. 打开两个前端入口，分别试登录、角色继承、职责约束、权限来源与运营日志。在隔离环境停用 Redis 后重复读取同一查询，检查业务结果和回退。在停用 Mongo 的隔离环境检查日志查询反馈与正常管理操作。
+. 打开权限台账前端入口，分别试登录（验证工作台本人概况）、角色继承、职责约束（基数/多成员互斥上限/先决/防重复）、权限来源与运营日志。在隔离环境停用 Redis 后重复读取同一查询，检查业务结果和回退。在停用 Mongo 的隔离环境检查日志查询反馈与正常管理操作。
 . 记录镜像标签、数据库迁移版本、时间、通过的路线与失败项。需要回退时按旧程序与数据的兼容性决定恢复数据和旧镜像的顺序。
 
-本地证据覆盖隔离数据库测试、两套前端构建、Compose 配置解析、Shell 语法及 JAR 与镜像构建上下文校验；远端部署的结果见第 1 节。
+本地证据覆盖隔离数据库测试、权限台账前端构建与浏览器 E2E、Compose 配置解析、Shell 语法及 JAR 与镜像构建上下文校验；远端部署的结果见第 1 节。

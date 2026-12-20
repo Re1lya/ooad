@@ -53,7 +53,7 @@
 <text x="862.5" y="310.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" text-anchor="middle">课程后端（老师镜像 :8081）</text>
 <rect x="35" y="396" width="250" height="82" rx="6" ry="6" fill="#f6f9fc" stroke="#3d5a76" stroke-width="2"/>
 <text x="160.0" y="426.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="17" font-weight="700" text-anchor="middle">权限系统浏览器</text>
-<text x="160.0" y="456.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" text-anchor="middle">权限台账 · 原控制台</text>
+<text x="160.0" y="456.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" text-anchor="middle">权限台账</text>
 <rect x="375" y="396" width="235" height="82" rx="6" ry="6" fill="#f6f9fc" stroke="#3d5a76" stroke-width="2"/>
 <text x="492.5" y="426.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="17" font-weight="700" text-anchor="middle">rbac-frontend (:8080)</text>
 <text x="492.5" y="456.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" text-anchor="middle">Nginx 同源读写分流</text>
@@ -62,7 +62,7 @@
 <text x="862.5" y="456.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" text-anchor="middle">Spring MVC + JPA + Mongo + Redis</text>
 <rect x="1175" y="250" width="290" height="238" rx="6" ry="6" fill="#eef7f4" stroke="#3d5a76" stroke-width="2"/>
 <text x="1320.0" y="323.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="17" font-weight="700" text-anchor="middle">共享 MySQL (lab_mysql)</text>
-<text x="1320.0" y="353.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" text-anchor="middle">cdwy_rbac（14表/17外键）</text>
+<text x="1320.0" y="353.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" text-anchor="middle">cdwy_rbac（14表+版本表/17外键）</text>
 <text x="1320.0" y="377.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" text-anchor="middle">course_project</text>
 <rect x="375" y="554" width="270" height="86" rx="6" ry="6" fill="#e7f2ff" stroke="#3d5a76" stroke-width="2"/>
 <text x="510.0" y="584.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="17" font-weight="700" text-anchor="middle">rbac-reactive (WebFlux)</text>

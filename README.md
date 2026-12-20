@@ -7,7 +7,7 @@
 
 > GitHub 页面展示的是项目说明和静态截图，不会启动 Spring Boot，也不能直接操作系统。要使用真正的前端，请先按“启动系统”运行后端，再打开下面的访问地址。
 
-## 第三次检查（2026-12-14）与近期改造重点
+## 第三次检查（2026-12-14 至 12-20）与近期改造重点
 
 [第三轮交付索引](docs/third-review/README.adoc)包含需求、数据库、详细设计、测试追踪、升级迁移和部署说明。本轮重点完成了以下后端技术升级与前端控制台整合改造：
 
@@ -15,7 +15,7 @@
 
 | 检查要求 | 本轮实现 |
 |---|---|
-| **RBAC2 职责约束（开闭原则）** | 抽取统一约束策略接口，在结构化与 DDD 两条 MVC 路线上共享实现 **基数（Cardinality）**、**互斥（Mutex）** 与 **共现/先决（Prerequisite）** 三种约束；新增约束类型只需扩展策略实现，无需修改调用方主流程。 |
+| **RBAC2 职责约束（开闭原则）** | 在结构化（`DutyService` 事务脚本）与 DDD（`DddDutyService` + `ConstraintRule` 聚合 + `ConstraintPolicy` 领域服务 + `AssignmentConstraint` 策略接口）两条 MVC 路线上同步实现 **基数（Cardinality）**、**静态职责分离（SeparationOfDuty，支持最多同时持有上限 `maximum` 及按用户合并权限检查）** 与 **先决（Prerequisite）** 三种约束，并拦截重复规则（`409 RULE_EXISTS`）；DDD 领域层零 Spring 依赖，新增约束类型只需扩展策略实现并装配。 |
 | **密码加密、敏感字段加解密与防篡改签名** | 用户密码采用 **BCrypt**；用户姓名、电话号码采用 **AES-GCM** 加解密；用户信息、用户-角色关系、角色-权限关系使用 **HMAC-SHA256** 签名防篡改，并在校验异常时提供可控检测与修复入口。 |
 | **MongoDB 审计日志** | 接入 **Spring Data MongoDB** 实现操作与请求日志落库及分页检索，记录菜单维度（`X-Client-Menu`）与接入应用审计事件。 |
 | **Redis 读缓存** | 通过 `ReadCacheAspect` + `ReadSnapshot` 接入 **Spring Cache / Redis**，对高频身份与权限查询（`/auth/me`、`/auth/permissions/*`、`/auth/api-permissions/*`、`/auth/departments`、`menu`）提供读缓存：缓存键包含由触发器维护的数据版本表（`sys_data_version`），读写事务提交后清空缓存，数据一变即失效。 |
@@ -44,8 +44,8 @@
 
 以下截图均来自最新版 Vue 前端控制台（`frontend-access-registry`）：
 
-### 总览工作台
-![总览工作台](docs/screenshots/overview.png)
+### 工作台（含本人权限概况与全局纳管统计）
+![工作台](docs/screenshots/overview.png)
 
 ### 用户管理列表（含全库「全部启用 / 全部停用」与可点击人员详情）
 ![用户管理列表](docs/screenshots/users-list.png)
@@ -84,6 +84,7 @@
 | 了解 Vue 前端构建 | [`frontend-access-registry/README.md`](frontend-access-registry/README.md) |
 | 了解 API 设计 | [`docs/first-review/api-design.md`](docs/first-review/api-design.md) |
 | 了解数据库与 ER 图 | [`docs/first-review/database-design.md`](docs/first-review/database-design.md) |
+| 了解第三阶段交付物 | [`docs/third-review/README.adoc`](docs/third-review/README.adoc) |
 | 了解第二阶段交付物 | [`docs/second-review/README.adoc`](docs/second-review/README.adoc) |
 | 按角色阅读项目 | [`docs/team-guide.md`](docs/team-guide.md) |
 
@@ -107,11 +108,11 @@
 |---|---|---|
 | 权限台账 Vue 前端 | `http://127.0.0.1:18081/access-registry/index.html` | 当前整合的现代化管理台，覆盖工作台、用户、部门、应用、角色、继承、权限、API 资源、授权、权限来源、员工同步和审计；菜单与写操作按本人授权显示 |
 
-服务器上的部署：http://120.46.213.158:8080/ 进入权限台账（见[部署说明](docs/second-review/05-deployment.adoc)）。
+服务器上的部署：http://120.46.213.158:8080/ 进入权限台账（见[第三轮部署说明](docs/third-review/05-deployment.adoc)）。
 
 下面的图片只用于说明视觉布局，不能替代运行中的页面（更多最新页面见上方「前端界面展示」）：
 
-![部署环境中权限台账的总览页（结构化路线）](docs/screenshots/overview.png)
+![权限台账工作台（含本人权限概况、运行模式与全局纳管统计）](docs/screenshots/overview.png)
 
 如果你在 GitHub 上只看到这张图，说明你当前停留在 README 页面；这不是前端没有更新。启动服务后访问上面的 `127.0.0.1` 地址，才会进入可登录、可点击、会调用 API 的页面。
 
@@ -133,8 +134,8 @@
 在 PowerShell 中执行：
 
 ```powershell
-git clone https://github.com/yyyjjjj949/ooad.git
-cd ooad
+git clone https://gitee.com/W2097382371/nified-permission-system.git
+cd nified-permission-system
 .\scripts\build-first-review.ps1
 ```
 
@@ -192,7 +193,7 @@ $env:PERMISSION_BACKEND_STRATEGY = 'ddd'
 
 ## RBAC1 继承与 RBAC2 职责约束
 
-两种后端共用职责约束策略。可在「职责约束」维护基数、互斥与先决关系，查看完整性异常。详见[第三轮需求](docs/third-review/01-requirements.adoc)。
+两种后端分别按事务脚本（`DutyService`）与领域驱动策略（`DddDutyService` + `ConstraintPolicy` + `AssignmentConstraint`）实现一致的 RBAC2 职责约束契约。可在「职责约束」维护基数、互斥（支持多成员持有上限）与先决关系，查看完整性异常。详见[第三轮需求](docs/third-review/01-requirements.adoc)与[第三轮详细设计](docs/third-review/03-detailed-design.adoc)。
 
 系统按下面的授权关系计算有效权限：
 
@@ -204,15 +205,12 @@ $env:PERMISSION_BACKEND_STRATEGY = 'ddd'
 
 ## API、数据库与设计材料
 
-- [`docs/first-review/api-design.md`](docs/first-review/api-design.md)：接口用途、资源关系、请求参数和设计理由。
-- [`docs/first-review/openapi.json`](docs/first-review/openapi.json)：可导入 Apifox 的机器可读接口描述。
-- [`docs/first-review/database-design.md`](docs/first-review/database-design.md)：实体、属性、关系、约束和索引。
-- [物理 ER 图](docs/design/images/er-physical.png) · [概念 ER 图](docs/design/images/er-core.png)。
-- [`docs/design/README.md`](docs/design/README.md)：类图、顺序图、结构图、ER 图及可编辑来源。
-- [`docs/second-review/01-requirements.adoc`](docs/second-review/01-requirements.adoc)：需求规格与功能/非功能需求。
-- [`docs/second-review/03-detailed-design.adoc`](docs/second-review/03-detailed-design.adoc)：架构、模块、类图和实现说明。
-- [`docs/second-review/04-test-traceability.adoc`](docs/second-review/04-test-traceability.adoc)：需求与测试追踪关系。
-- [`docs/second-review/05-deployment.adoc`](docs/second-review/05-deployment.adoc)：部署与环境配置说明。
+- [`docs/third-review/01-requirements.adoc`](docs/third-review/01-requirements.adoc)：第三轮需求规格（FR-01～FR-51、NFR-01～NFR-12）。
+- [`docs/third-review/02-database-design.adoc`](docs/third-review/02-database-design.adoc)：MySQL 14 张业务表 + 读缓存版本表 `sys_data_version`、MongoDB 与 Redis 存储边界。
+- [`docs/third-review/03-detailed-design.adoc`](docs/third-review/03-detailed-design.adoc)：系统体系结构、统一领域模型、四种设计对比（含三方类图/顺序图）、七大设计原则与 Spring 技术栈。
+- [`docs/third-review/04-test-traceability.adoc`](docs/third-review/04-test-traceability.adoc)：需求与测试追踪矩阵、错误码契约与覆盖率入口。
+- [`docs/third-review/05-deployment.adoc`](docs/third-review/05-deployment.adoc)：Docker Swarm 双栈编排、增量升级与线上验证。
+- [`docs/first-review/api-design.md`](docs/first-review/api-design.md) · [`docs/first-review/openapi.json`](docs/first-review/openapi.json) · [物理 ER 图](docs/design/images/er-physical.png) · [概念 ER 图](docs/design/images/er-core.png) · [`docs/second-review/README.adoc`](docs/second-review/README.adoc)（第一、二轮历史材料归档）。
 
 ## 测试与验证
 
@@ -225,15 +223,15 @@ mvn -B -f third-party/clonefactory/pom.xml install -Dmaven.test.skip=true
 mvn -B clean verify
 ```
 
-| 验证项 | 结果（2026-11-21） |
+| 验证项 | 结果（2026-12-20） |
 |---|---|
-| 后端测试（真实 MySQL 8.4） | 321 个，0 失败、0 错误、0 跳过；两种设计路线运行同一组测试；每条功能需求都有等价类、边界值、异常三类测试 |
-| 错误码与不存在的 id | 53 个业务错误码全部有契约测试；40 个按 id 操作的请求组合覆盖不存在的 id |
-| JaCoCo | 指令 98.3%、分支 89.3%、行 98.7%、方法 97.9%（含 CloneFactory 生成代码） |
-| 前端 | 两个前端的 TypeScript 检查与 Vite 生产构建通过；权限台账 8 个浏览器测试、原管理控制台 5 组浏览器测试，两种设计路线各自通过（2026-11-22） |
-| 跨系统联调 | 与老师课程系统联调（2026-11-22 按老师的部署通知更新：后端用老师发布的镜像，前端按 master `990cea2` 编译，一万名员工都是测试账号），两种模式与公网部署各 45/45 项通过，13 张走查截图 |
+| 后端测试（真实 MySQL 8.4 + MongoDB + Redis） | 主工程 572 项、响应式模块 23 项，0 失败、0 错误、0 跳过；结构化与 DDD 两条路线运行同一组测试；FR-01～FR-51 全部具备等价类、边界值、异常三类独立测试 |
+| 错误码与不存在的 id | 全部业务错误码均有契约测试；按 id 操作的请求组合覆盖不存在的 id，未匹配的 `/api/**` 路径返回统一 404 错误体 |
+| JaCoCo | 主工程行覆盖率 98.09%（4,011 / 4,089）、分支覆盖率 89.44%（1,491 / 1,667） |
+| 前端 | 权限台账（`frontend-access-registry`）TypeScript 检查与 Vite 生产构建通过；结构化与 DDD 两条路线浏览器 E2E 各 26 项（共 52 项）全部通过 |
+| 跨系统联调与线上核验 | Swarm 集群线上运行 `ae4da4e`，与老师课程系统公网联调 50/50 项通过、本轮整改线上核对 12/12 项通过，`/auth/me` 平均耗时 200.6 → 2.6 ms |
 
-需求与测试的对应见[需求—测试追踪](docs/second-review/04-test-traceability.adoc)。完整 JaCoCo 报告在构建后生成到 `target/site/jacoco/index.html`；2026-11-24 这次运行的报告存档在 [docs/second-review/evidence/jacoco/index.html](docs/second-review/evidence/jacoco/index.html)（下载仓库后用浏览器打开）。
+需求与测试的对应见[需求—测试追踪](docs/third-review/04-test-traceability.adoc)。完整 JaCoCo 报告在构建后生成到 `target/site/jacoco/index.html`；2026-12-20 本次运行的报告存档在 [docs/third-review/evidence/jacoco/index.html](docs/third-review/evidence/jacoco/index.html)（下载仓库后用浏览器打开）。
 
 ## 技术栈
 

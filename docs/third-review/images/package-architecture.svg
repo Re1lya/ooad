@@ -34,10 +34,10 @@
 <polygon points="1317.0,510.0 1323.4,523.6 1310.6,523.6" fill="white" stroke="#3d5a76" stroke-width="2"/>
 <rect x="80" y="158" width="965" height="76" rx="6" ry="6" fill="#f6f9fc" stroke="#3d5a76" stroke-width="2"/>
 <text x="562.5" y="184.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="16" font-weight="700" text-anchor="middle">接口层：controller.* · dto.* · vo.* · config</text>
-<text x="562.5" y="209.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" text-anchor="middle">HTTP 契约、Bean Validation、DTO/VO 映射（CloneFactory）、SecurityConfig / ApiAccessConfig</text>
+<text x="562.5" y="209.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" text-anchor="middle">HTTP 契约、Bean Validation、DTO/VO 映射（CloneFactory）、SecurityConfig 过滤链（认证 + ApiAccessManager）</text>
 <rect x="80" y="276" width="965" height="74" rx="6" ry="6" fill="#e7f2ff" stroke="#3d5a76" stroke-width="2"/>
 <text x="562.5" y="302.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="16" font-weight="700" text-anchor="middle">共享用例端口：service.port.{auth,user,role,permission,resource,rbac,identity,directory,audit}</text>
-<text x="562.5" y="327.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" text-anchor="middle">11 个业务 UseCase + DutyUseCase + IntegrityUseCase + OperationalLogUseCase（零 JPA 依赖）</text>
+<text x="562.5" y="327.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" text-anchor="middle">12 个双实现业务 UseCase + RoleGraphUseCase + IntegrityUseCase + OperationalLogUseCase（零 JPA 依赖）</text>
 <rect x="80" y="400" width="315" height="112" rx="6" ry="6" fill="#f6f9fc" stroke="#3d5a76" stroke-width="2"/>
 <text x="237.5" y="426.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="16" font-weight="700" text-anchor="middle">结构化实现（structured）</text>
 <text x="237.5" y="451.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" text-anchor="middle">service.{auth,user,role,rbac,</text>
@@ -54,7 +54,7 @@
 <rect x="760" y="400" width="285" height="112" rx="6" ry="6" fill="#eef7f4" stroke="#3d5a76" stroke-width="2"/>
 <text x="902.5" y="426.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="16" font-weight="700" text-anchor="middle">第三轮横切基础设施</text>
 <text x="902.5" y="451.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" text-anchor="middle">infrastructure.integrity (AES/HMAC)</text>
-<text x="902.5" y="472.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" text-anchor="middle">infrastructure.cache (Redis)</text>
+<text x="902.5" y="472.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" text-anchor="middle">infrastructure.cache (Redis 版本表)</text>
 <text x="902.5" y="493.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" text-anchor="middle">infrastructure.logging.mongo</text>
 <rect x="80" y="658" width="315" height="84" rx="6" ry="6" fill="#f6f9fc" stroke="#3d5a76" stroke-width="2"/>
 <text x="237.5" y="684.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="16" font-weight="700" text-anchor="middle">Spring Data JPA 仓储</text>
@@ -63,11 +63,11 @@
 <rect x="425" y="658" width="305" height="84" rx="6" ry="6" fill="#f6f9fc" stroke="#3d5a76" stroke-width="2"/>
 <text x="577.5" y="684.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="16" font-weight="700" text-anchor="middle">DDD 持久化适配器</text>
 <text x="577.5" y="709.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" text-anchor="middle">infrastructure.persistence</text>
-<text x="577.5" y="730.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" text-anchor="middle">7 个 Jpa*Adapter（CloneFactory）</text>
+<text x="577.5" y="730.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" text-anchor="middle">8 个 Jpa*Adapter（CloneFactory）</text>
 <rect x="760" y="658" width="285" height="84" rx="6" ry="6" fill="#f6f9fc" stroke="#3d5a76" stroke-width="2"/>
 <text x="902.5" y="684.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="16" font-weight="700" text-anchor="middle">JPA 实体与共享真值</text>
-<text x="902.5" y="709.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" text-anchor="middle">entity.*</text>
-<text x="902.5" y="730.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" text-anchor="middle">14 张 MySQL 表（含 SignatureListener）</text>
+<text x="902.5" y="709.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" text-anchor="middle">entity.*（14 业务表 + SignatureListener）</text>
+<text x="902.5" y="730.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" text-anchor="middle">sys_data_version（39 触发器）</text>
 <rect x="1165" y="175" width="305" height="96" rx="6" ry="6" fill="#f6f9fc" stroke="#3d5a76" stroke-width="2"/>
 <text x="1317.5" y="201.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="16" font-weight="700" text-anchor="middle">响应式路由与安全层</text>
 <text x="1317.5" y="226.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" text-anchor="middle">reactive.api.IdentityRoutes</text>

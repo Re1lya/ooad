@@ -8,13 +8,11 @@ link:01-requirements.adoc[需求规格] · link:03-detailed-design.adoc[详细�
 
 在主工程和响应式模块执行 `verify` 后运行 `python scripts/build-test-traceability.py`。每项功能的三个测试标识各不相同，优先使用以该需求编号命名的测试，浏览器用例显示文件和完整测试名。测试类计数来自 Surefire，方法表来自源码。JaCoCo 报告在 link:evidence/jacoco/index.html[覆盖率报告]。
 
-== 本轮实测（2026-12-14）
+== 本轮实测（2026-12-20）
 
-主工程在隔离 MySQL 8.4.8、MongoDB 7 和 Redis 7 上执行 `verify`，517 项通过。响应式模块使用隔离 MySQL 通过 23 项。浏览器通过真实 HTTP 请求访问各自的隔离 H2 实例，结构化和 DDD 每条路线均通过原控制台 12 项、权限台账 15 项。两套 Vue 的生产构建均已通过。
+主工程在隔离 MySQL 8.4（已开启触发器维护 `sys_data_version`）、MongoDB 7 和 Redis 7 上执行 `verify`，**572 项全部通过**（0 失败、0 错误、0 跳过；结构化与 DDD 两条路线运行同一组测试，含 Spring Security 过滤链、RBAC2 双路线、错误码契约与 Mongo/Redis 读缓存测试）。响应式模块连接隔离 MySQL 通过 **23 项**。浏览器验收通过真实 HTTP 请求分别访问结构化与 DDD 两条路线的隔离实例，权限台账各通过 **26 项**（合计 **52 项**），前端 TypeScript 检查与 Vite 生产构建通过。
 
-2026-12-15 增加 FR-51（全部后端权限码）后，在隔离 MySQL 8.4 上重跑主工程：MongoDB、Redis 两个测试类与响应式模块未重跑，其余 399 项通过；表中这三处沿用 12-14 的计数，主工程合计 523 项。覆盖率报告仍为 12-14 的结果。
-
-主工程 line 为 3,580 / 3,787（94.53%），branch 为 1,244 / 1,424（87.36%）。为记录 `-DforkCount=0` 的执行数据，将 JaCoCo agent 挂载到 Maven JVM，退出后再生成并归档 link:evidence/jacoco/index.html[覆盖率报告]。
+主工程 JaCoCo 行覆盖率为 **4,011 / 4,089（98.09%）**，分支覆盖率为 **1,491 / 1,667（89.44%）**。为完整采集 `-DforkCount=0` 执行数据，将 JaCoCo agent 挂载到 Maven JVM，测试退出后生成并归档至 link:evidence/jacoco/index.html[覆盖率报告]。
 
 == 验收矩阵
 

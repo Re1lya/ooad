@@ -20,7 +20,7 @@ try {
 
 == 新建与升级二选一
 
-* 空库：执行 link:../first-review/database-mysql.sql[完整建表脚本]，共 14 张表。普通启动会登记内置目录，正常业务写入自动加密、签名。
+* 空库：执行 link:../first-review/database-mysql.sql[完整建表脚本]，共 14 张业务与约束表 + 1 张触发器维护的读缓存版本表 `sys_data_version`（含 39 个触发器；MySQL 开启 binlog 时建触发器需 `root`/具备 `SUPER` 权限，或实例开启 `log_bin_trust_function_creators=1`）。普通启动会登记内置目录，正常业务写入自动加密、签名。
 * 第二轮 12 表旧库：按下面的离线流程操作。先在备份副本演练。旧数据本身没有签名，必须先从可信来源核对账号、人员、两类授权和记录数，确认停服且无其他写入。
 
 . 备份数据库和原版本应用。在目标库执行一次 link:migrate-third-review.sql[增量 DDL]。MySQL 的 DDL 会隐式提交；发生错误时按备份还原，不能直接重复执行整份 SQL。
@@ -36,3 +36,12 @@ java -jar target/nified-permission-system-0.0.1-SNAPSHOT.jar --upgrade-reviewed-
 == 日常维护
 
 GET /api/integrity 只显示表名和记录编号。核实原始资料后，有重签权限的管理员可以逐条调用 POST /api/integrity/{table}/{id}/resign。密文损坏须先从可信备份恢复。按登录名或工号查询人员；随机 IV 使同名密文不同，不支持姓名模糊检索。
+
+== 2026-12-20 线上增量升级脚本
+
+已上线运行第三轮初版（14 表）的数据库在切换至 `ae4da4e` 及之后镜像前，按文件名顺序执行 `deploy/permission/upgrade/` 下四个幂等增量脚本（均兼容旧镜像，先执行脚本再换镜像）：
+
+. `2026-12-20-console-entry.sql`：将内置 `rbac` 应用入口由已移除的 `/ui/` 更新为 `/access-registry/`。
+. `2026-12-20-duty-threshold.sql`：将存量 `SSD` 规则的 `maximum` 置为 `NULL`（按默认两两互斥 `1` 解释）。
+. `2026-12-20-read-cache-version.sql`：使用 MySQL `root` 执行，创建 `sys_data_version`（13 行）并重建 13 张授权相关表的 39 个触发器，同时确认应用读账号具有 `sys_data_version` 的 `SELECT` 权限。
+. `2026-12-20-workbench-built-in.sql`：删除不再作为菜单权限的 `rbac.overview` 及不再登记的 `GET /api/system-info` 资源绑定（工作台改为所有登录用户自带）。
