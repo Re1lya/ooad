@@ -214,6 +214,7 @@ test('FR-21 在台账界面给角色配菜单、把菜单绑定接口、给人�
 
   await inBrowser(async ({ page }) => {
     await s.login(page, person.username, PASSWORD);
+    await toMine(page);
     const entry = myPermission(page, menu.name);
     await entry.waitFor();
     assert.match(await entry.innerText(), new RegExp(`角色「${role.name}」直接持有`));
