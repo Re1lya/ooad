@@ -20,7 +20,7 @@
             <th>姓名</th>
             <th>部门</th>
             <th>角色</th>
-            <th>身份</th>
+            <th>人员类型</th>
             <th>有效期至</th>
             <th>状态</th>
             <th style="width: 220px; text-align: right">操作</th>
@@ -84,7 +84,7 @@
           <input v-model="editor.form.password" class="input" type="password" placeholder="符合密码策略" />
         </div>
         <div class="field">
-          <label>身份类型</label>
+          <label>人员类型</label>
           <select v-model="editor.form.personType" class="select" @change="onTypeChange">
             <option v-for="t in PERSON_TYPES" :key="t.value" :value="t.value">{{ t.label }}</option>
           </select>
@@ -181,7 +181,7 @@
               </span>
             </div>
             <div class="detail-item">
-              <span class="detail-item__label">身份类型</span>
+              <span class="detail-item__label">人员类型</span>
               <span class="detail-item__value">{{ personTypeText(profile.user.personType) }}</span>
             </div>
             <div class="detail-item">

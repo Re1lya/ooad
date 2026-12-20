@@ -16,7 +16,7 @@
           </div>
           <div class="me-rows small">
             <div class="me-row">
-              <span class="muted">身份</span>
+              <span class="muted">人员类型</span>
               <span>{{ personTypeText(me?.personType ?? null) }}</span>
             </div>
             <div class="me-row"><span class="muted">单位</span><span>{{ me?.companyName ?? '—' }}</span></div>
