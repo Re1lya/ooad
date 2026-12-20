@@ -27,7 +27,7 @@ services:
       PERMISSION_JWT_EXPIRATION_SECONDS: ${RBAC_JWT_EXPIRATION_SECONDS:-1800}
       PERMISSION_LOG_LEVEL: ${RBAC_LOG_LEVEL:-INFO}
       PERMISSION_LOG_LEVEL_INFRASTRUCTURE: ${RBAC_LOG_LEVEL_INFRASTRUCTURE:-INFO}
-      JAVA_TOOL_OPTIONS: ${RBAC_JAVA_TOOL_OPTIONS:--XX:MaxRAMPercentage=70}
+      JAVA_TOOL_OPTIONS: ${RBAC_JAVA_TOOL_OPTIONS:--XX:MaxRAMPercentage=60}
     secrets:
       - source: rbac_db_password
         target: spring.datasource.password
@@ -67,7 +67,7 @@ services:
         max_attempts: 5
       resources:
         limits:
-          memory: ${RBAC_BACKEND_MEMORY_LIMIT:-640M}
+          memory: ${RBAC_BACKEND_MEMORY_LIMIT:-768M}
         reservations:
           memory: 256M
     logging: *default-logging
