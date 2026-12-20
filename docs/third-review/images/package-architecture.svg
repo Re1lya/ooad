@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1540" height="820" viewBox="0 0 1540 820">
+<rect width="1540" height="820" fill="white"/>
+<text x="770.0" y="50.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="30" font-weight="700" text-anchor="middle">代码分层与三种后端实现包图</text>
+<text x="770.0" y="78.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="16" font-weight="400" text-anchor="middle">主工程通过 app.backend-strategy 切换 structured / ddd；独立模块 reactive-identity-service 以满血模型提供高频只读接口</text>
+<rect x="35" y="108" width="1060" height="660" fill="#fafcff" stroke="none"/>
+<polyline points="35.0,108.0 1095.0,108.0 1095.0,768.0 35.0,768.0 35.0,108.0" fill="none" stroke="#7f9bb5" stroke-width="2" stroke-dasharray="7 7"/>
+<text x="52.0" y="131.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="700" text-anchor="start">主工程：nified-permission-system（Spring MVC + JPA + MongoDB + Redis + Security）</text>
+<rect x="1130" y="108" width="375" height="660" fill="#f7fbf9" stroke="none"/>
+<polyline points="1130.0,108.0 1505.0,108.0 1505.0,768.0 1130.0,768.0 1130.0,108.0" fill="none" stroke="#6fa08e" stroke-width="2" stroke-dasharray="7 7"/>
+<text x="1144.0" y="129.0" fill="#235d4c" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="12" font-weight="700" text-anchor="start">独立模块：reactive-identity-service（WebFlux+R2DBC）</text>
+<polyline points="560.0,234.0 560.0,276.0" fill="none" stroke="#3d5a76" stroke-width="2" stroke-dasharray="7 7"/>
+<polyline points="555.1,265.0 560.0,276.0 564.9,265.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<polyline points="237.0,400.0 237.0,350.0" fill="none" stroke="#3d5a76" stroke-width="2" stroke-dasharray="7 7"/>
+<polygon points="237.0,350.0 243.4,363.6 230.6,363.6" fill="white" stroke="#3d5a76" stroke-width="2"/>
+<polyline points="577.0,400.0 577.0,350.0" fill="none" stroke="#3d5a76" stroke-width="2" stroke-dasharray="7 7"/>
+<polygon points="577.0,350.0 583.4,363.6 570.6,363.6" fill="white" stroke="#3d5a76" stroke-width="2"/>
+<polyline points="902.0,400.0 902.0,350.0" fill="none" stroke="#3d5a76" stroke-width="2" stroke-dasharray="7 7"/>
+<polygon points="902.0,350.0 908.4,363.6 895.6,363.6" fill="white" stroke="#3d5a76" stroke-width="2"/>
+<polyline points="577.0,492.0 577.0,532.0" fill="none" stroke="#3d5a76" stroke-width="2" stroke-dasharray="7 7"/>
+<polyline points="572.1,521.0 577.0,532.0 581.9,521.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<polyline points="237.0,512.0 237.0,658.0" fill="none" stroke="#3d5a76" stroke-width="2" stroke-dasharray="7 7"/>
+<polyline points="232.1,647.0 237.0,658.0 241.9,647.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<polyline points="577.0,658.0 577.0,624.0" fill="none" stroke="#3d5a76" stroke-width="2" stroke-dasharray="7 7"/>
+<polygon points="577.0,624.0 583.4,637.6 570.6,637.6" fill="white" stroke="#3d5a76" stroke-width="2"/>
+<polyline points="425.0,700.0 395.0,700.0" fill="none" stroke="#3d5a76" stroke-width="2" stroke-dasharray="7 7"/>
+<polyline points="406.0,695.1 395.0,700.0 406.0,704.9" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<polyline points="730.0,700.0 760.0,700.0" fill="none" stroke="#3d5a76" stroke-width="2" stroke-dasharray="7 7"/>
+<polyline points="749.0,704.9 760.0,700.0 749.0,695.1" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<polyline points="902.0,512.0 902.0,658.0" fill="none" stroke="#3d5a76" stroke-width="2" stroke-dasharray="7 7"/>
+<polyline points="897.1,647.0 902.0,658.0 906.9,647.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<polyline points="1317.0,271.0 1317.0,360.0" fill="none" stroke="#3d5a76" stroke-width="2" stroke-dasharray="7 7"/>
+<polyline points="1312.1,349.0 1317.0,360.0 1321.9,349.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<polyline points="1317.0,598.0 1317.0,510.0" fill="none" stroke="#3d5a76" stroke-width="2" stroke-dasharray="7 7"/>
+<polygon points="1317.0,510.0 1323.4,523.6 1310.6,523.6" fill="white" stroke="#3d5a76" stroke-width="2"/>
+<rect x="80" y="158" width="965" height="76" rx="6" ry="6" fill="#f6f9fc" stroke="#3d5a76" stroke-width="2"/>
+<text x="562.5" y="184.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="16" font-weight="700" text-anchor="middle">接口层：controller.* · dto.* · vo.* · config</text>
+<text x="562.5" y="209.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" text-anchor="middle">HTTP 契约、Bean Validation、DTO/VO 映射（CloneFactory）、SecurityConfig / ApiAccessConfig</text>
+<rect x="80" y="276" width="965" height="74" rx="6" ry="6" fill="#e7f2ff" stroke="#3d5a76" stroke-width="2"/>
+<text x="562.5" y="302.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="16" font-weight="700" text-anchor="middle">共享用例端口：service.port.{auth,user,role,permission,resource,rbac,identity,directory,audit}</text>
+<text x="562.5" y="327.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" text-anchor="middle">11 个业务 UseCase + DutyUseCase + IntegrityUseCase + OperationalLogUseCase（零 JPA 依赖）</text>
+<rect x="80" y="400" width="315" height="112" rx="6" ry="6" fill="#f6f9fc" stroke="#3d5a76" stroke-width="2"/>
+<text x="237.5" y="426.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="16" font-weight="700" text-anchor="middle">结构化实现（structured）</text>
+<text x="237.5" y="451.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" text-anchor="middle">service.{auth,user,role,rbac,</text>
+<text x="237.5" y="472.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" text-anchor="middle">identity,directory,...}</text>
+<text x="237.5" y="493.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" text-anchor="middle">service.structured.rbac</text>
+<rect x="425" y="400" width="305" height="92" rx="6" ry="6" fill="#f6f9fc" stroke="#3d5a76" stroke-width="2"/>
+<text x="577.5" y="426.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="16" font-weight="700" text-anchor="middle">DDD 应用层（ddd）</text>
+<text x="577.5" y="451.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" text-anchor="middle">service.ddd.application.*</text>
+<text x="577.5" y="472.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" text-anchor="middle">用例编排、事务边界</text>
+<rect x="425" y="532" width="305" height="92" rx="6" ry="6" fill="#e7f2ff" stroke="#3d5a76" stroke-width="2"/>
+<text x="577.5" y="558.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="16" font-weight="700" text-anchor="middle">DDD 领域层（ddd）</text>
+<text x="577.5" y="583.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" text-anchor="middle">service.ddd.domain.model</text>
+<text x="577.5" y="604.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" text-anchor="middle">service.ddd.domain.repository</text>
+<rect x="760" y="400" width="285" height="112" rx="6" ry="6" fill="#eef7f4" stroke="#3d5a76" stroke-width="2"/>
+<text x="902.5" y="426.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="16" font-weight="700" text-anchor="middle">第三轮横切基础设施</text>
+<text x="902.5" y="451.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" text-anchor="middle">infrastructure.integrity (AES/HMAC)</text>
+<text x="902.5" y="472.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" text-anchor="middle">infrastructure.cache (Redis)</text>
+<text x="902.5" y="493.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" text-anchor="middle">infrastructure.logging.mongo</text>
+<rect x="80" y="658" width="315" height="84" rx="6" ry="6" fill="#f6f9fc" stroke="#3d5a76" stroke-width="2"/>
+<text x="237.5" y="684.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="16" font-weight="700" text-anchor="middle">Spring Data JPA 仓储</text>
+<text x="237.5" y="709.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" text-anchor="middle">repository.*</text>
+<text x="237.5" y="730.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" text-anchor="middle">12 个 JpaRepository</text>
+<rect x="425" y="658" width="305" height="84" rx="6" ry="6" fill="#f6f9fc" stroke="#3d5a76" stroke-width="2"/>
+<text x="577.5" y="684.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="16" font-weight="700" text-anchor="middle">DDD 持久化适配器</text>
+<text x="577.5" y="709.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" text-anchor="middle">infrastructure.persistence</text>
+<text x="577.5" y="730.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" text-anchor="middle">7 个 Jpa*Adapter（CloneFactory）</text>
+<rect x="760" y="658" width="285" height="84" rx="6" ry="6" fill="#f6f9fc" stroke="#3d5a76" stroke-width="2"/>
+<text x="902.5" y="684.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="16" font-weight="700" text-anchor="middle">JPA 实体与共享真值</text>
+<text x="902.5" y="709.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" text-anchor="middle">entity.*</text>
+<text x="902.5" y="730.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" text-anchor="middle">14 张 MySQL 表（含 SignatureListener）</text>
+<rect x="1165" y="175" width="305" height="96" rx="6" ry="6" fill="#f6f9fc" stroke="#3d5a76" stroke-width="2"/>
+<text x="1317.5" y="201.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="16" font-weight="700" text-anchor="middle">响应式路由与安全层</text>
+<text x="1317.5" y="226.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" text-anchor="middle">reactive.api.IdentityRoutes</text>
+<text x="1317.5" y="247.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" text-anchor="middle">ReactiveIdentityConfiguration</text>
+<text x="1317.5" y="268.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" text-anchor="middle">AuthenticationWebFilter</text>
+<rect x="1165" y="360" width="305" height="150" rx="6" ry="6" fill="#e7f2ff" stroke="#3d5a76" stroke-width="2"/>
+<text x="1317.5" y="386.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="16" font-weight="700" text-anchor="middle">满血领域层（FullPower）</text>
+<text x="1317.5" y="411.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" text-anchor="middle">RichAccount · RichApplication</text>
+<text x="1317.5" y="432.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" text-anchor="middle">RichRoleGraph</text>
+<text x="1317.5" y="453.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" text-anchor="middle">IdentityRepository · Integrity</text>
+<rect x="1165" y="598" width="305" height="126" rx="6" ry="6" fill="#eef7f4" stroke="#3d5a76" stroke-width="2"/>
+<text x="1317.5" y="624.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="16" font-weight="700" text-anchor="middle">R2DBC 基础设施层</text>
+<text x="1317.5" y="649.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" text-anchor="middle">MysqlIdentityRepository</text>
+<text x="1317.5" y="670.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" text-anchor="middle">SharedIntegrity (AES/HMAC)</text>
+<text x="1317.5" y="691.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="400" text-anchor="middle">Spring Data R2DBC DatabaseClient</text>
+<text x="770.0" y="796.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="middle">边界守护：DualDesignBoundaryTests 强制禁止 controller 依赖实现、禁止 ddd.application/domain 依赖 JPA；RichRoleGraphTest 禁止阻塞调用。</text>
+</svg>

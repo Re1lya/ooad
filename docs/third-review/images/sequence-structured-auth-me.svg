@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2084" height="1064" viewBox="0 0 2084 1064">
+<rect width="2084" height="1064" fill="white"/>
+<text x="1042.0" y="50.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="30" font-weight="700" text-anchor="middle">GET /auth/me 结构化顺序图</text>
+<text x="1042.0" y="78.0" fill="#4a6075" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="16" font-weight="400" text-anchor="middle">服务方法按步骤顺序调用 JPA 仓储；未捕获异常由抛出点直接返回调用者，每条可信用户角色在 loop 内展开继承</text>
+<rect x="15" y="104" width="234" height="62" fill="#f6f9fc" stroke="#3d5a76" stroke-width="2"/>
+<text x="132.0" y="139.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="15" font-weight="700" text-anchor="middle">obj: 调用者</text>
+<polyline points="132.0,166.0 132.0,1036.0" fill="none" stroke="#6d859c" stroke-width="2" stroke-dasharray="7 7"/>
+<rect x="275" y="104" width="234" height="62" fill="#f6f9fc" stroke="#3d5a76" stroke-width="2"/>
+<text x="392.0" y="138.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="700" text-anchor="middle">svc: ApplicationIdentityService</text>
+<polyline points="392.0,166.0 392.0,1036.0" fill="none" stroke="#6d859c" stroke-width="2" stroke-dasharray="7 7"/>
+<rect x="535" y="104" width="234" height="62" fill="#f6f9fc" stroke="#3d5a76" stroke-width="2"/>
+<text x="652.0" y="136.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="12" font-weight="700" text-anchor="middle">systems: BusinessSystemRepository</text>
+<polyline points="652.0,166.0 652.0,1036.0" fill="none" stroke="#6d859c" stroke-width="2" stroke-dasharray="7 7"/>
+<rect x="795" y="104" width="234" height="62" fill="#f6f9fc" stroke="#3d5a76" stroke-width="2"/>
+<text x="912.0" y="138.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="700" text-anchor="middle">users: UserAccountRepository</text>
+<polyline points="912.0,166.0 912.0,1036.0" fill="none" stroke="#6d859c" stroke-width="2" stroke-dasharray="7 7"/>
+<rect x="1055" y="104" width="234" height="62" fill="#f6f9fc" stroke="#3d5a76" stroke-width="2"/>
+<text x="1172.0" y="138.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="700" text-anchor="middle">userRoles: UserRoleRepository</text>
+<polyline points="1172.0,166.0 1172.0,1036.0" fill="none" stroke="#6d859c" stroke-width="2" stroke-dasharray="7 7"/>
+<rect x="1315" y="104" width="234" height="62" fill="#f6f9fc" stroke="#3d5a76" stroke-width="2"/>
+<text x="1432.0" y="137.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="13" font-weight="700" text-anchor="middle">hierarchy: RoleHierarchyService</text>
+<polyline points="1432.0,166.0 1432.0,1036.0" fill="none" stroke="#6d859c" stroke-width="2" stroke-dasharray="7 7"/>
+<rect x="1575" y="104" width="234" height="62" fill="#f6f9fc" stroke="#3d5a76" stroke-width="2"/>
+<text x="1692.0" y="135.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="11" font-weight="700" text-anchor="middle">rolePerms: RolePermissionRepository</text>
+<polyline points="1692.0,166.0 1692.0,1036.0" fill="none" stroke="#6d859c" stroke-width="2" stroke-dasharray="7 7"/>
+<rect x="1835" y="104" width="234" height="62" fill="#f6f9fc" stroke="#3d5a76" stroke-width="2"/>
+<text x="1952.0" y="136.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="12" font-weight="700" text-anchor="middle">bindings: PermissionApiRepository</text>
+<polyline points="1952.0,166.0 1952.0,1036.0" fill="none" stroke="#6d859c" stroke-width="2" stroke-dasharray="7 7"/>
+<rect x="36" y="308" width="425" height="74" fill="#fbfdff" stroke="#6d859c" stroke-width="2"/>
+<rect x="36" y="308" width="68" height="26" fill="#e7f2ff" stroke="#6d859c" stroke-width="2"/>
+<text x="70.0" y="326.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="700" text-anchor="middle">opt</text>
+<text x="152.0" y="326.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="700" text-anchor="start">[应用不存在]</text>
+<rect x="280" y="472" width="1748" height="466" fill="#fbfdff" stroke="#6d859c" stroke-width="2"/>
+<rect x="280" y="472" width="70" height="26" fill="#e7f2ff" stroke="#6d859c" stroke-width="2"/>
+<text x="315.0" y="490.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="700" text-anchor="middle">opt</text>
+<text x="410.0" y="490.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="700" text-anchor="start">[app.getEnabled() &amp;&amp; user.usable(now)]</text>
+<rect x="296" y="616" width="1200" height="108" fill="#fbfdff" stroke="#6d859c" stroke-width="2"/>
+<rect x="296" y="616" width="74" height="26" fill="#e7f2ff" stroke="#6d859c" stroke-width="2"/>
+<text x="333.0" y="634.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="700" text-anchor="middle">loop</text>
+<text x="410.0" y="634.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="700" text-anchor="start">[每条可信 UserRole (trusted == true)]</text>
+<rect x="125" y="196" width="14" height="832" fill="#e7f2ff" stroke="#3d5a76" stroke-width="2"/>
+<rect x="385" y="214" width="14" height="798" fill="#e7f2ff" stroke="#3d5a76" stroke-width="2"/>
+<rect x="645" y="255" width="14" height="40" fill="#e7f2ff" stroke="#3d5a76" stroke-width="2"/>
+<rect x="905" y="416" width="14" height="40" fill="#e7f2ff" stroke="#3d5a76" stroke-width="2"/>
+<rect x="1165" y="562" width="14" height="40" fill="#e7f2ff" stroke="#3d5a76" stroke-width="2"/>
+<rect x="1425" y="516" width="14" height="32" fill="#e7f2ff" stroke="#3d5a76" stroke-width="2"/>
+<rect x="1425" y="664" width="14" height="36" fill="#e7f2ff" stroke="#3d5a76" stroke-width="2"/>
+<rect x="1685" y="768" width="14" height="40" fill="#e7f2ff" stroke="#3d5a76" stroke-width="2"/>
+<rect x="1945" y="854" width="14" height="40" fill="#e7f2ff" stroke="#3d5a76" stroke-width="2"/>
+<polyline points="139.0,214.0 385.0,214.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<polygon points="385.0,214.0 374.0,218.9 374.0,209.1" fill="#3d5a76" stroke="#3d5a76" stroke-width="2"/>
+<text x="262.0" y="206.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="middle">1 current(userId, systemCode)</text>
+<polyline points="399.0,255.0 645.0,255.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<polygon points="645.0,255.0 634.0,259.9 634.0,250.1" fill="#3d5a76" stroke="#3d5a76" stroke-width="2"/>
+<text x="522.0" y="247.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="middle">2 app = findByCode(systemCode)</text>
+<polyline points="385.0,356.0 139.0,356.0" fill="none" stroke="#3d5a76" stroke-width="2" stroke-dasharray="7 7"/>
+<polyline points="150.0,351.1 139.0,356.0 150.0,360.9" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<text x="262.0" y="348.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="middle">抛出 404 SYSTEM_NOT_FOUND</text>
+<polyline points="399.0,416.0 905.0,416.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<polygon points="905.0,416.0 894.0,420.9 894.0,411.1" fill="#3d5a76" stroke="#3d5a76" stroke-width="2"/>
+<text x="522.0" y="408.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="middle">3 user = findById(userId)</text>
+<polyline points="399.0,516.0 1425.0,516.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<polygon points="1425.0,516.0 1414.0,520.9 1414.0,511.1" fill="#3d5a76" stroke="#3d5a76" stroke-width="2"/>
+<text x="782.0" y="508.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="middle">4 graph = graph()</text>
+<polyline points="399.0,562.0 1165.0,562.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<polygon points="1165.0,562.0 1154.0,566.9 1154.0,557.1" fill="#3d5a76" stroke="#3d5a76" stroke-width="2"/>
+<text x="782.0" y="554.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="middle">5 grants = findAllByUser_Id(userId)</text>
+<polyline points="399.0,664.0 1425.0,664.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<polygon points="1425.0,664.0 1414.0,668.9 1414.0,659.1" fill="#3d5a76" stroke="#3d5a76" stroke-width="2"/>
+<text x="782.0" y="656.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="middle">6 resolved = resolve(grant.getRole(), graph)</text>
+<polyline points="399.0,768.0 1685.0,768.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<polygon points="1685.0,768.0 1674.0,772.9 1674.0,763.1" fill="#3d5a76" stroke="#3d5a76" stroke-width="2"/>
+<text x="1042.0" y="760.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="middle">7 perms = findAllByRole_IdInAndPermission_System_IdOrderById(...)</text>
+<polyline points="399.0,854.0 1945.0,854.0" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<polygon points="1945.0,854.0 1934.0,858.9 1934.0,849.1" fill="#3d5a76" stroke="#3d5a76" stroke-width="2"/>
+<text x="1042.0" y="846.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="middle">8 res = findBoundResources(appId, permIds)</text>
+<polyline points="385.0,988.0 139.0,988.0" fill="none" stroke="#3d5a76" stroke-width="2" stroke-dasharray="7 7"/>
+<polyline points="150.0,983.1 139.0,988.0 150.0,992.9" fill="none" stroke="#3d5a76" stroke-width="2"/>
+<text x="262.0" y="980.0" fill="#152d45" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="400" text-anchor="middle">IdentityData.Current</text>
+</svg>
