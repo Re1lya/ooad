@@ -70,15 +70,34 @@ import com.cdwy.permission.service.port.error.InvalidDataException;
 <span class="fc" id="L70">      throw new com.cdwy.permission.service.port.error.ConflictException(&quot;PERMISSION_IN_USE&quot;, &quot;仍有子节点、角色授权或 API 绑定&quot;);</span>
 <span class="fc" id="L71">  }</span>
 
+  /**
+   * 内置菜单与按钮的结构（类型、菜单地址、上级）不可改，只许改名；与原值相同的提交照常放行。
+   * 改掉路径或类型会让前端路由与菜单对不上，全体（含管理员）会被锁在控制台外，抛 {@code CONSOLE_BUILT_IN}（409）。
+   *
+   * @param builtIn 是否为控制台的内置菜单或按钮，由应用服务按内置目录判断
+   * @param type 提交的类型
+   * @param path 提交的菜单地址，空白视为未填
+   * @param parent 提交的上级标识
+   */
+  public void assertBuiltInStructureUnchanged(boolean builtIn, String type, String path, Long parent) {
+<span class="fc bfc" id="L83" title="All 2 branches covered.">    if (!builtIn) return;</span>
+<span class="pc bpc" id="L84" title="1 of 4 branches missed.">    String normalized = path == null || path.isBlank() ? null : path;</span>
+<span class="fc bfc" id="L85" title="All 2 branches covered.">    if (!java.util.Objects.equals(kind, type)</span>
+<span class="fc bfc" id="L86" title="All 2 branches covered.">        || !java.util.Objects.equals(menuPath, normalized)</span>
+<span class="fc bfc" id="L87" title="All 2 branches covered.">        || !java.util.Objects.equals(parentId, parent))</span>
+<span class="fc" id="L88">      throw new com.cdwy.permission.service.port.error.ConflictException(</span>
+          &quot;CONSOLE_BUILT_IN&quot;, &quot;权限管理系统的内置菜单与按钮只能改名，类型、父级与菜单路径不能修改&quot;);
+<span class="fc" id="L90">  }</span>
+
   private static void assertNotBuiltIn(boolean builtIn) {
-<span class="fc bfc" id="L74" title="All 2 branches covered.">    if (builtIn)</span>
-<span class="fc" id="L75">      throw new com.cdwy.permission.service.port.error.ConflictException(&quot;CONSOLE_BUILT_IN&quot;, &quot;权限管理系统的内置菜单与按钮不能停用或删除&quot;);</span>
-<span class="fc" id="L76">  }</span>
+<span class="fc bfc" id="L93" title="All 2 branches covered.">    if (builtIn)</span>
+<span class="fc" id="L94">      throw new com.cdwy.permission.service.port.error.ConflictException(&quot;CONSOLE_BUILT_IN&quot;, &quot;权限管理系统的内置菜单与按钮不能停用或删除&quot;);</span>
+<span class="fc" id="L95">  }</span>
 
   /** 同一业务系统内才允许绑定前端权限和 API 资源。 */
   public void assertBindable(ProtectedResource resource) {
-<span class="fc bfc" id="L80" title="All 2 branches covered.">    if (!java.util.Objects.equals(systemId, resource.getSystemId()))</span>
-<span class="fc" id="L81">      throw new InvalidDataException(&quot;BINDING_SYSTEM_MISMATCH&quot;, &quot;前端权限与 API 资源必须属于同一应用&quot;);</span>
-<span class="fc" id="L82">  }</span>
+<span class="fc bfc" id="L99" title="All 2 branches covered.">    if (!java.util.Objects.equals(systemId, resource.getSystemId()))</span>
+<span class="fc" id="L100">      throw new InvalidDataException(&quot;BINDING_SYSTEM_MISMATCH&quot;, &quot;前端权限与 API 资源必须属于同一应用&quot;);</span>
+<span class="fc" id="L101">  }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

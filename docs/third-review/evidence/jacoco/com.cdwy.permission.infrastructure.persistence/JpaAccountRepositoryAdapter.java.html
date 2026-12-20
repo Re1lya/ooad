@@ -53,7 +53,7 @@ public class JpaAccountRepositoryAdapter implements AccountRepository {
                     () -&gt;
 <span class="nc" id="L54">                        new com.cdwy.permission.service.port.error.ResourceNotFoundException(</span>
                             &quot;USER_NOT_FOUND&quot;, &quot;用户不存在&quot;));
-<span class="pc bpc" id="L56" title="1 of 2 branches missed.">    if (!e.getTrusted()) throw new com.cdwy.permission.service.port.error.ConflictException(&quot;INTEGRITY_INVALID&quot;, &quot;人员数据异常&quot;);</span>
+<span class="fc bfc" id="L56" title="All 2 branches covered.">    if (!e.getTrusted()) throw new com.cdwy.permission.service.port.error.ConflictException(&quot;INTEGRITY_INVALID&quot;, &quot;人员数据异常&quot;);</span>
 <span class="fc" id="L57">    CloneFactory.copy(e, v);</span>
 <span class="fc" id="L58">    e.setPersonType(com.cdwy.permission.service.port.data.PersonType.valueOf(v.getKind()));</span>
 <span class="fc" id="L59">    e.setDepartment(</span>
@@ -74,11 +74,11 @@ public class JpaAccountRepositoryAdapter implements AccountRepository {
 <span class="fc" id="L74">    List&lt;UserAccount&gt; entities = new java.util.ArrayList&lt;&gt;();</span>
 <span class="fc bfc" id="L75" title="All 2 branches covered.">    for (Account v : values) {</span>
 <span class="fc bfc" id="L76" title="All 2 branches covered.">      UserAccount e = v.getId() == null ? new UserAccount() : current.get(v.getId());</span>
-<span class="pc bpc" id="L77" title="1 of 2 branches missed.">      if (!e.getTrusted()) throw new com.cdwy.permission.service.port.error.ConflictException(&quot;INTEGRITY_INVALID&quot;, &quot;人员数据异常&quot;);</span>
+<span class="fc bfc" id="L77" title="All 2 branches covered.">      if (!e.getTrusted()) throw new com.cdwy.permission.service.port.error.ConflictException(&quot;INTEGRITY_INVALID&quot;, &quot;人员数据异常&quot;);</span>
 <span class="fc" id="L78">    CloneFactory.copy(e, v);</span>
 <span class="fc" id="L79">      e.setPersonType(com.cdwy.permission.service.port.data.PersonType.valueOf(v.getKind()));</span>
 <span class="fc" id="L80">      e.setDepartment(</span>
-<span class="pc bpc" id="L81" title="1 of 2 branches missed.">          v.getDepartmentId() == null ? null : departments.getReferenceById(v.getDepartmentId()));</span>
+<span class="fc bfc" id="L81" title="All 2 branches covered.">          v.getDepartmentId() == null ? null : departments.getReferenceById(v.getDepartmentId()));</span>
 <span class="fc" id="L82">      entities.add(e);</span>
 <span class="fc" id="L83">    }</span>
     try {

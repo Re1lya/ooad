@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ApiAuthenticationFilter.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">nified-permission-system</a> &gt; <a href="index.source.html" class="el_package">com.cdwy.permission.config</a> &gt; <span class="el_source">ApiAuthenticationFilter.java</span></div><h1>ApiAuthenticationFilter.java</h1><pre class="source lang-java linenums">package com.cdwy.permission.config;
+
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import org.slf4j.MDC;
+import org.springframework.http.HttpHeaders;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.core.context.SecurityContext;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.context.SecurityContextHolderStrategy;
+import org.springframework.security.web.AuthenticationEntryPoint;
+import org.springframework.web.filter.OncePerRequestFilter;
+
+/**
+ * 接口认证过滤器：Spring Security 过滤链中的 Bearer 令牌认证，作用于登录接口以外的 /api 请求。
+ *
+ * &lt;ul&gt;
+ *   &lt;li&gt;响应一律加 {@code Cache-Control: no-store}；
+ *   &lt;li&gt;带 {@code Authorization} 头时交给 {@link AuthenticationManager} 校验令牌、令牌面向的系统（aud）、账号状态与凭证版本。
+ *       成功后把 {@link CurrentUser} 写入 SecurityContext 和请求属性，把用户 ID 写入日志 MDC（RequestLoggingFilter
+ *       在请求结束时清空）；失败时清空 SecurityContext，由 {@link AuthenticationEntryPoint} 返回 401；
+ *   &lt;li&gt;不带令牌时按匿名继续，是否需要登录由授权规则（{@link ApiAccessManager}）决定。
+ * &lt;/ul&gt;
+ */
+final class ApiAuthenticationFilter extends OncePerRequestFilter {
+  private final AuthenticationManager authentication;
+  private final AuthenticationEntryPoint unauthorized;
+<span class="fc" id="L34">  private final SecurityContextHolderStrategy contexts =</span>
+<span class="fc" id="L35">      SecurityContextHolder.getContextHolderStrategy();</span>
+
+  ApiAuthenticationFilter(
+<span class="fc" id="L38">      AuthenticationManager authentication, AuthenticationEntryPoint unauthorized) {</span>
+<span class="fc" id="L39">    this.authentication = authentication;</span>
+<span class="fc" id="L40">    this.unauthorized = unauthorized;</span>
+<span class="fc" id="L41">  }</span>
+
+  /**
+   * 待认证的凭证。
+   *
+   * @param header 请求的 {@code Authorization} 头
+   * @param audience 令牌应当面向的系统
+   */
+<span class="fc" id="L49">  record Bearer(String header, String audience) {}</span>
+
+  /** 只处理接口请求；登录接口不检查令牌。 */
+  @Override
+  protected boolean shouldNotFilter(HttpServletRequest request) {
+<span class="fc bfc" id="L54" title="All 4 branches covered.">    return !ApiRoutes.API.matches(request) || ApiRoutes.LOGIN.matches(request);</span>
+  }
+
+  @Override
+  protected void doFilterInternal(
+      HttpServletRequest request, HttpServletResponse response, FilterChain chain)
+      throws ServletException, IOException {
+<span class="fc" id="L61">    response.setHeader(HttpHeaders.CACHE_CONTROL, &quot;no-store&quot;);</span>
+<span class="fc" id="L62">    String header = request.getHeader(HttpHeaders.AUTHORIZATION);</span>
+<span class="fc bfc" id="L63" title="All 2 branches covered.">    if (header != null) {</span>
+      Authentication result;
+      try {
+<span class="fc" id="L66">        Bearer bearer = new Bearer(header, ApiRoutes.audience(ApiRoutes.path(request)));</span>
+<span class="fc" id="L67">        result =</span>
+<span class="fc" id="L68">            authentication.authenticate(</span>
+<span class="fc" id="L69">                UsernamePasswordAuthenticationToken.unauthenticated(bearer, null));</span>
+<span class="fc" id="L70">      } catch (AuthenticationException failure) {</span>
+<span class="fc" id="L71">        contexts.clearContext();</span>
+<span class="fc" id="L72">        unauthorized.commence(request, response, failure);</span>
+<span class="fc" id="L73">        return;</span>
+<span class="fc" id="L74">      }</span>
+<span class="fc" id="L75">      SecurityContext context = contexts.createEmptyContext();</span>
+<span class="fc" id="L76">      context.setAuthentication(result);</span>
+<span class="fc" id="L77">      contexts.setContext(context);</span>
+<span class="fc" id="L78">      CurrentUser user = (CurrentUser) result.getPrincipal();</span>
+<span class="fc" id="L79">      request.setAttribute(CurrentUser.class.getName(), user);</span>
+<span class="fc" id="L80">      MDC.put(&quot;userId&quot;, String.valueOf(user.id()));</span>
+    }
+<span class="fc" id="L82">    chain.doFilter(request, response);</span>
+<span class="fc" id="L83">  }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

@@ -6,11 +6,22 @@ import java.util.List;
 public interface DutyUseCase {
 <span class="fc" id="L7">  record Input(String kind, String scope, Integer maximum, List&lt;Long&gt; members) {}</span>
 <span class="fc" id="L8">  record View(Long id, String kind, String scope, Integer maximum, List&lt;Long&gt; members, boolean enabled) {}</span>
+
+  /** 实际装载的设计路线：structured 或 ddd。 */
+  String strategy();
+
   List&lt;View&gt; list();
+
   View create(Input input);
+
   void status(Long id, boolean enabled);
+
   void delete(Long id);
+
+  /** 按固定顺序锁定全部角色，授权写入前调用，与职责校验串行。 */
   void lock();
+
+  /** 在当前事务中对变更后的授权检查全部启用的规则。 */
   void validate();
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

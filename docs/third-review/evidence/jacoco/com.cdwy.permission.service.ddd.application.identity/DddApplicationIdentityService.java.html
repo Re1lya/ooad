@@ -138,136 +138,152 @@ public class DddApplicationIdentityService implements ApplicationIdentityUseCase
 <span class="fc" id="L138">    return new IdentityData.ApiCheck(operationId, allowed);</span>
   }
 
+  /** 领域快照算出本应用的有效菜单与按钮，再由所绑定的资源自己给出可用的后端权限码。 */
+  @Override
+  public List&lt;String&gt; apiPermissions(Long userId, String systemCode) {
+<span class="fc" id="L144">    ManagedSystem app = system(systemCode);</span>
+<span class="fc" id="L145">    Account account = account(userId);</span>
+<span class="fc bfc" id="L146" title="All 2 branches covered.">    if (!usable(app, account)) return List.of();</span>
+<span class="fc" id="L147">    List&lt;Long&gt; grantedIds =</span>
+<span class="fc" id="L148">        granted(app, roleContext(userId)).stream().map(PermissionData.View::id).toList();</span>
+<span class="fc bfc" id="L149" title="All 2 branches covered.">    if (grantedIds.isEmpty()) return List.of();</span>
+<span class="fc" id="L150">    Set&lt;String&gt; codes = new LinkedHashSet&lt;&gt;();</span>
+<span class="fc bfc" id="L151" title="All 2 branches covered.">    for (ProtectedResource resource : resources.boundTo(app.getId(), grantedIds)) {</span>
+<span class="fc" id="L152">      resource.authorityCode().ifPresent(codes::add);</span>
+<span class="fc" id="L153">    }</span>
+<span class="fc" id="L154">    return List.copyOf(codes);</span>
+  }
+
   /** 一层部门经端口分页读取，再批量判断是否有子部门。 */
   @Override
   public IdentityData.Page&lt;IdentityData.Department&gt; departments(
       String systemCode, Long parentId, IdentityData.Query query) {
-<span class="fc" id="L145">    system(systemCode);</span>
-<span class="fc bfc" id="L146" title="All 4 branches covered.">    if (parentId != null &amp;&amp; departments.find(parentId).isEmpty()) throw missingDepartment();</span>
-<span class="fc" id="L147">    UserData.Page&lt;DepartmentNode&gt; rows =</span>
-<span class="fc" id="L148">        departments.level(parentId, query.keyword(), query.page(), query.pageSize());</span>
-<span class="fc" id="L149">    Set&lt;Long&gt; parents =</span>
-<span class="fc" id="L150">        departments.withChildren(rows.items().stream().map(DepartmentNode::getId).toList());</span>
-<span class="fc" id="L151">    return new IdentityData.Page&lt;&gt;(</span>
-<span class="fc" id="L152">        query.page(),</span>
-<span class="fc" id="L153">        query.pageSize(),</span>
-<span class="fc" id="L154">        rows.total(),</span>
-<span class="fc" id="L155">        rows.items().stream()</span>
-<span class="fc" id="L156">            .map(</span>
+<span class="fc" id="L161">    system(systemCode);</span>
+<span class="fc bfc" id="L162" title="All 4 branches covered.">    if (parentId != null &amp;&amp; departments.find(parentId).isEmpty()) throw missingDepartment();</span>
+<span class="fc" id="L163">    UserData.Page&lt;DepartmentNode&gt; rows =</span>
+<span class="fc" id="L164">        departments.level(parentId, query.keyword(), query.page(), query.pageSize());</span>
+<span class="fc" id="L165">    Set&lt;Long&gt; parents =</span>
+<span class="fc" id="L166">        departments.withChildren(rows.items().stream().map(DepartmentNode::getId).toList());</span>
+<span class="fc" id="L167">    return new IdentityData.Page&lt;&gt;(</span>
+<span class="fc" id="L168">        query.page(),</span>
+<span class="fc" id="L169">        query.pageSize(),</span>
+<span class="fc" id="L170">        rows.total(),</span>
+<span class="fc" id="L171">        rows.items().stream()</span>
+<span class="fc" id="L172">            .map(</span>
                 n -&gt;
-<span class="fc" id="L158">                    new IdentityData.Department(</span>
-<span class="fc" id="L159">                        n.getId(),</span>
-<span class="fc" id="L160">                        n.getCode(),</span>
-<span class="fc" id="L161">                        n.getName(),</span>
-<span class="fc" id="L162">                        n.getParentId(),</span>
-<span class="fc" id="L163">                        parents.contains(n.getId())))</span>
-<span class="fc" id="L164">            .toList());</span>
+<span class="fc" id="L174">                    new IdentityData.Department(</span>
+<span class="fc" id="L175">                        n.getId(),</span>
+<span class="fc" id="L176">                        n.getCode(),</span>
+<span class="fc" id="L177">                        n.getName(),</span>
+<span class="fc" id="L178">                        n.getParentId(),</span>
+<span class="fc" id="L179">                        parents.contains(n.getId())))</span>
+<span class="fc" id="L180">            .toList());</span>
   }
 
   /** 部门存在时经端口分页读取成员。 */
   @Override
   public IdentityData.Page&lt;IdentityData.DepartmentUser&gt; departmentUsers(
       String systemCode, Long departmentId, IdentityData.Query query) {
-<span class="fc" id="L171">    system(systemCode);</span>
-<span class="fc" id="L172">    DepartmentNode department = departments.find(departmentId).orElseThrow(this::missingDepartment);</span>
-<span class="fc" id="L173">    UserData.Page&lt;Account&gt; rows =</span>
-<span class="fc" id="L174">        accounts.members(departmentId, query.keyword(), query.page(), query.pageSize());</span>
-<span class="fc" id="L175">    return new IdentityData.Page&lt;&gt;(</span>
-<span class="fc" id="L176">        query.page(),</span>
-<span class="fc" id="L177">        query.pageSize(),</span>
-<span class="fc" id="L178">        rows.total(),</span>
-<span class="fc" id="L179">        rows.items().stream()</span>
-<span class="fc" id="L180">            .map(</span>
+<span class="fc" id="L187">    system(systemCode);</span>
+<span class="fc" id="L188">    DepartmentNode department = departments.find(departmentId).orElseThrow(this::missingDepartment);</span>
+<span class="fc" id="L189">    UserData.Page&lt;Account&gt; rows =</span>
+<span class="fc" id="L190">        accounts.members(departmentId, query.keyword(), query.page(), query.pageSize());</span>
+<span class="fc" id="L191">    return new IdentityData.Page&lt;&gt;(</span>
+<span class="fc" id="L192">        query.page(),</span>
+<span class="fc" id="L193">        query.pageSize(),</span>
+<span class="fc" id="L194">        rows.total(),</span>
+<span class="fc" id="L195">        rows.items().stream()</span>
+<span class="fc" id="L196">            .map(</span>
                 a -&gt;
-<span class="fc" id="L182">                    new IdentityData.DepartmentUser(</span>
-<span class="fc" id="L183">                        a.getUsername(),</span>
-<span class="fc" id="L184">                        a.getUsername(),</span>
-<span class="fc" id="L185">                        a.getDisplayName(),</span>
-<span class="fc" id="L186">                        department.getId(),</span>
-<span class="fc" id="L187">                        department.getName()))</span>
-<span class="fc" id="L188">            .toList());</span>
+<span class="fc" id="L198">                    new IdentityData.DepartmentUser(</span>
+<span class="fc" id="L199">                        a.getUsername(),</span>
+<span class="fc" id="L200">                        a.getUsername(),</span>
+<span class="fc" id="L201">                        a.getDisplayName(),</span>
+<span class="fc" id="L202">                        department.getId(),</span>
+<span class="fc" id="L203">                        department.getName()))</span>
+<span class="fc" id="L204">            .toList());</span>
   }
 
   /** 按当前用户的角色和应用读取权限，保留权限树祖先以校验启用状态。 */
   private AuthorizationSnapshot snapshot(ManagedSystem app, RoleContext context) {
-<span class="fc" id="L193">    List&lt;Long&gt; roleIds = context.roles().stream().map(AccessRole::getId).toList();</span>
-<span class="fc" id="L194">    return new AuthorizationSnapshot(</span>
-<span class="fc" id="L195">        context.roles(),</span>
-<span class="fc bfc" id="L196" title="All 2 branches covered.">        roleIds.isEmpty() ? List.of() : permissions.forSystem(app.getId()),</span>
-<span class="fc" id="L197">        List.of(app),</span>
-<span class="fc" id="L198">        context.edges(),</span>
-<span class="fc" id="L199">        assignments.rolePermissionsFor(roleIds, app.getId()));</span>
+<span class="fc" id="L209">    List&lt;Long&gt; roleIds = context.roles().stream().map(AccessRole::getId).toList();</span>
+<span class="fc" id="L210">    return new AuthorizationSnapshot(</span>
+<span class="fc" id="L211">        context.roles(),</span>
+<span class="fc bfc" id="L212" title="All 2 branches covered.">        roleIds.isEmpty() ? List.of() : permissions.forSystem(app.getId()),</span>
+<span class="fc" id="L213">        List.of(app),</span>
+<span class="fc" id="L214">        context.edges(),</span>
+<span class="fc" id="L215">        assignments.rolePermissionsFor(roleIds, app.getId()));</span>
   }
 
   /** 从本次请求的领域快照计算当前应用的有效权限。 */
   private List&lt;PermissionData.View&gt; granted(ManagedSystem app, RoleContext context) {
-<span class="fc" id="L204">    return snapshot(app, context).grantedIn(app.getId(), context.assigned());</span>
+<span class="fc" id="L220">    return snapshot(app, context).grantedIn(app.getId(), context.assigned());</span>
   }
 
   /** 从直接角色出发按层批量加载继承边；停用角色不会扩大下一层加载范围。 */
   private RoleContext roleContext(Long userId) {
-<span class="fc" id="L209">    List&lt;Long&gt; assigned = assignments.rolesOf(userId);</span>
-<span class="fc" id="L210">    List&lt;AccessRole&gt; loaded = new ArrayList&lt;&gt;();</span>
-<span class="fc" id="L211">    List&lt;Link&gt; edges = new ArrayList&lt;&gt;();</span>
-<span class="fc" id="L212">    Set&lt;Long&gt; visited = new HashSet&lt;&gt;();</span>
-<span class="fc" id="L213">    List&lt;Long&gt; frontier = assigned;</span>
-<span class="fc bfc" id="L214" title="All 2 branches covered.">    while (!frontier.isEmpty()) {</span>
-<span class="fc" id="L215">      List&lt;Long&gt; pending = frontier.stream().filter(visited::add).toList();</span>
-<span class="pc bpc" id="L216" title="1 of 2 branches missed.">      if (pending.isEmpty()) break;</span>
-<span class="fc" id="L217">      List&lt;AccessRole&gt; batch = roles.findAll(pending);</span>
-<span class="fc" id="L218">      loaded.addAll(batch);</span>
-<span class="fc" id="L219">      List&lt;Long&gt; enabled = batch.stream().filter(AccessRole::getEnabled).map(AccessRole::getId).toList();</span>
-<span class="fc" id="L220">      List&lt;Link&gt; outgoing = assignments.hierarchyFrom(enabled);</span>
-<span class="fc" id="L221">      edges.addAll(outgoing);</span>
-<span class="fc" id="L222">      frontier = outgoing.stream().map(Link::right).toList();</span>
-<span class="fc" id="L223">    }</span>
-<span class="fc" id="L224">    return new RoleContext(assigned, loaded, edges);</span>
+<span class="fc" id="L225">    List&lt;Long&gt; assigned = assignments.rolesOf(userId);</span>
+<span class="fc" id="L226">    List&lt;AccessRole&gt; loaded = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L227">    List&lt;Link&gt; edges = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L228">    Set&lt;Long&gt; visited = new HashSet&lt;&gt;();</span>
+<span class="fc" id="L229">    List&lt;Long&gt; frontier = assigned;</span>
+<span class="fc bfc" id="L230" title="All 2 branches covered.">    while (!frontier.isEmpty()) {</span>
+<span class="fc" id="L231">      List&lt;Long&gt; pending = frontier.stream().filter(visited::add).toList();</span>
+<span class="pc bpc" id="L232" title="1 of 2 branches missed.">      if (pending.isEmpty()) break;</span>
+<span class="fc" id="L233">      List&lt;AccessRole&gt; batch = roles.findAll(pending);</span>
+<span class="fc" id="L234">      loaded.addAll(batch);</span>
+<span class="fc" id="L235">      List&lt;Long&gt; enabled = batch.stream().filter(AccessRole::getEnabled).map(AccessRole::getId).toList();</span>
+<span class="fc" id="L236">      List&lt;Link&gt; outgoing = assignments.hierarchyFrom(enabled);</span>
+<span class="fc" id="L237">      edges.addAll(outgoing);</span>
+<span class="fc" id="L238">      frontier = outgoing.stream().map(Link::right).toList();</span>
+<span class="fc" id="L239">    }</span>
+<span class="fc" id="L240">    return new RoleContext(assigned, loaded, edges);</span>
   }
 
   /** 持久化端口为本次请求加载的角色子图。 */
-<span class="fc" id="L228">  private record RoleContext(List&lt;Long&gt; assigned, List&lt;AccessRole&gt; roles, List&lt;Link&gt; edges) {}</span>
+<span class="fc" id="L244">  private record RoleContext(List&lt;Long&gt; assigned, List&lt;AccessRole&gt; roles, List&lt;Link&gt; edges) {}</span>
 
   /** 应用启用且账号可用（启用、未过期）时，用户在该应用内才有任何角色与权限。 */
   private boolean usable(ManagedSystem app, Account account) {
-<span class="pc bpc" id="L232" title="1 of 4 branches missed.">    return app.getEnabled() &amp;&amp; account.usable(credentials.now());</span>
+<span class="pc bpc" id="L248" title="1 of 4 branches missed.">    return app.getEnabled() &amp;&amp; account.usable(credentials.now());</span>
   }
 
   /** 以当前有效的控制台管理员角色或本应用授权判定审计查询资格。 */
   @Override
   public AuditData.Page auditLogs(Long userId, String systemCode, AuditData.Query query) {
-<span class="fc" id="L238">    ManagedSystem app = system(systemCode);</span>
-<span class="fc" id="L239">    Account account = account(userId);</span>
-<span class="pc bpc" id="L240" title="1 of 2 branches missed.">    if (!account.usable(credentials.now()))</span>
-<span class="nc" id="L241">      throw new ForbiddenException(&quot;当前用户在该应用内没有任何有效权限，不能查看审计日志&quot;);</span>
-<span class="fc" id="L242">    RoleContext context = roleContext(userId);</span>
-<span class="fc" id="L243">    AuthorizationSnapshot snapshot = snapshot(app, context);</span>
-<span class="fc" id="L244">    boolean administrator = snapshot.effectiveRoles(context.assigned()).stream()</span>
-<span class="fc" id="L245">        .map(AccessRole::getCode).anyMatch(ConsoleCatalog::isAdminRole);</span>
-<span class="pc bpc" id="L246" title="1 of 6 branches missed.">    if (!administrator &amp;&amp; (!app.getEnabled() || snapshot.grantedIn(app.getId(), context.assigned()).isEmpty()))</span>
-<span class="fc" id="L247">      throw new ForbiddenException(&quot;当前用户在该应用内没有任何有效权限，不能查看审计日志&quot;);</span>
-<span class="fc" id="L248">    return audit.query(systemCode, query);</span>
+<span class="fc" id="L254">    ManagedSystem app = system(systemCode);</span>
+<span class="fc" id="L255">    Account account = account(userId);</span>
+<span class="pc bpc" id="L256" title="1 of 2 branches missed.">    if (!account.usable(credentials.now()))</span>
+<span class="nc" id="L257">      throw new ForbiddenException(&quot;当前用户在该应用内没有任何有效权限，不能查看审计日志&quot;);</span>
+<span class="fc" id="L258">    RoleContext context = roleContext(userId);</span>
+<span class="fc" id="L259">    AuthorizationSnapshot snapshot = snapshot(app, context);</span>
+<span class="fc" id="L260">    boolean administrator = snapshot.effectiveRoles(context.assigned()).stream()</span>
+<span class="fc" id="L261">        .map(AccessRole::getCode).anyMatch(ConsoleCatalog::isAdminRole);</span>
+<span class="pc bpc" id="L262" title="1 of 6 branches missed.">    if (!administrator &amp;&amp; (!app.getEnabled() || snapshot.grantedIn(app.getId(), context.assigned()).isEmpty()))</span>
+<span class="fc" id="L263">      throw new ForbiddenException(&quot;当前用户在该应用内没有任何有效权限，不能查看审计日志&quot;);</span>
+<span class="fc" id="L264">    return audit.query(systemCode, query);</span>
   }
 
   /** 应用存在 → 账号存在 → 写入（操作人快照由审计服务记录）。 */
   @Override
   @Transactional
   public AuditData.Entry writeAuditLog(Long userId, String systemCode, AuditData.Write write) {
-<span class="fc" id="L255">    system(systemCode);</span>
-<span class="fc" id="L256">    account(userId);</span>
-<span class="fc" id="L257">    return audit.write(systemCode, userId, write);</span>
+<span class="fc" id="L271">    system(systemCode);</span>
+<span class="fc" id="L272">    account(userId);</span>
+<span class="fc" id="L273">    return audit.write(systemCode, userId, write);</span>
   }
 
   private Account account(Long id) {
-<span class="pc" id="L261">    return accounts.find(id).orElseThrow(() -&gt; new ResourceNotFoundException(&quot;USER_NOT_FOUND&quot;, &quot;用户不存在&quot;));</span>
+<span class="pc" id="L277">    return accounts.find(id).orElseThrow(() -&gt; new ResourceNotFoundException(&quot;USER_NOT_FOUND&quot;, &quot;用户不存在&quot;));</span>
   }
 
   private ManagedSystem system(String code) {
-<span class="fc" id="L265">    return systems.findByCode(code)</span>
-<span class="pc" id="L266">        .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;SYSTEM_NOT_FOUND&quot;, &quot;接入应用不存在&quot;));</span>
+<span class="fc" id="L281">    return systems.findByCode(code)</span>
+<span class="pc" id="L282">        .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;SYSTEM_NOT_FOUND&quot;, &quot;接入应用不存在&quot;));</span>
   }
 
   private ResourceNotFoundException missingDepartment() {
-<span class="fc" id="L270">    return new ResourceNotFoundException(&quot;IDENTITY_DEPARTMENT_NOT_FOUND&quot;, &quot;部门不存在&quot;);</span>
+<span class="fc" id="L286">    return new ResourceNotFoundException(&quot;IDENTITY_DEPARTMENT_NOT_FOUND&quot;, &quot;部门不存在&quot;);</span>
   }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

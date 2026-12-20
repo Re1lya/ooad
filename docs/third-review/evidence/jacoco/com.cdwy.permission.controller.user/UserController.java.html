@@ -8,6 +8,7 @@ import com.cdwy.permission.dto.user.UserCreateDTO;
 import com.cdwy.permission.dto.user.UserUpdateDTO;
 import com.cdwy.permission.service.port.user.UserUseCase;
 import com.cdwy.permission.vo.common.PageVO;
+import com.cdwy.permission.vo.user.BulkStatusVO;
 import com.cdwy.permission.vo.user.UserVO;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -40,7 +41,7 @@ public class UserController {
   @PostMapping
   @ResponseStatus(HttpStatus.CREATED)
   public UserVO create(@Valid @RequestBody UserCreateDTO input) {
-<span class="fc" id="L43">    return mapper.toVO(service.create(mapper.toCommand(input)));</span>
+<span class="fc" id="L44">    return mapper.toVO(service.create(mapper.toCommand(input)));</span>
   }
 
   /** 按工号、学号或姓名分页检索人员，页码从 1 开始。 */
@@ -53,40 +54,50 @@ public class UserController {
           int pageSize,
       @RequestParam(required = false) @Size(max = 100, message = &quot;最长 100 个字符&quot;)
           String keyword) {
-<span class="fc" id="L56">    return mapper.toPageVO(service.list(page, pageSize, keyword));</span>
+<span class="fc" id="L57">    return mapper.toPageVO(service.list(page, pageSize, keyword));</span>
   }
 
   /** 人员详情。 */
   @GetMapping(&quot;/{id}&quot;)
   public UserVO get(@PathVariable Long id) {
-<span class="fc" id="L62">    return mapper.toVO(service.get(id));</span>
+<span class="fc" id="L63">    return mapper.toVO(service.get(id));</span>
   }
 
   /** 修改姓名、部门、人员类型与有效期。 */
   @PutMapping(&quot;/{id}&quot;)
   public UserVO update(@PathVariable Long id, @Valid @RequestBody UserUpdateDTO input) {
-<span class="fc" id="L68">    return mapper.toVO(service.update(id, mapper.toCommand(input)));</span>
+<span class="fc" id="L69">    return mapper.toVO(service.update(id, mapper.toCommand(input)));</span>
   }
 
   /** 启用或停用；不能停用自己。 */
   @PutMapping(&quot;/{id}/status&quot;)
   public UserVO status(
       HttpServletRequest request, @PathVariable Long id, @Valid @RequestBody StatusDTO input) {
-<span class="fc" id="L75">    return mapper.toVO(service.status(CurrentUser.from(request).id(), id, input.enabled()));</span>
+<span class="fc" id="L76">    return mapper.toVO(service.status(CurrentUser.from(request).id(), id, input.enabled()));</span>
+  }
+
+  /** 批量启用或停用所有非管理员、非本人账号。 */
+  @PutMapping(&quot;/status&quot;)
+  public BulkStatusVO statusAll(
+      HttpServletRequest request,
+      @Valid
+      @RequestBody
+      StatusDTO input) {
+<span class="fc" id="L86">    return new BulkStatusVO(service.statusAll(CurrentUser.from(request).id(), input.enabled()));</span>
   }
 
   /** 管理员重置密码。 */
   @PutMapping(&quot;/{id}/password&quot;)
   @ResponseStatus(HttpStatus.NO_CONTENT)
   public void password(@PathVariable Long id, @Valid @RequestBody PasswordResetDTO input) {
-<span class="fc" id="L82">    service.password(id, input.password());</span>
-<span class="fc" id="L83">  }</span>
+<span class="fc" id="L93">    service.password(id, input.password());</span>
+<span class="fc" id="L94">  }</span>
 
   /** 删除人员；不能删除自己。 */
   @DeleteMapping(&quot;/{id}&quot;)
   @ResponseStatus(HttpStatus.NO_CONTENT)
   public void delete(HttpServletRequest request, @PathVariable Long id) {
-<span class="fc" id="L89">    service.delete(CurrentUser.from(request).id(), id);</span>
-<span class="fc" id="L90">  }</span>
+<span class="fc" id="L100">    service.delete(CurrentUser.from(request).id(), id);</span>
+<span class="fc" id="L101">  }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

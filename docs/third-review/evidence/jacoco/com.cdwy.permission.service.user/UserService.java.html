@@ -145,6 +145,21 @@ public class UserService implements UserUseCase {
 <span class="fc" id="L145">    return UserViews.view(user);</span>
   }
 
+  /** 批量启用或停用所有非管理员、非本人账号，返回实际变更的账号数。 */
+  @Transactional
+  public int statusAll(Long actor, boolean enabled) {
+<span class="fc" id="L151">    int changed = 0;</span>
+<span class="fc bfc" id="L152" title="All 2 branches covered.">    for (UserAccount user : users.findAll()) {</span>
+<span class="fc bfc" id="L153" title="All 4 branches covered.">      if (actor.equals(user.getId()) || Boolean.TRUE.equals(user.getAdministrator())) continue;</span>
+<span class="fc bfc" id="L154" title="All 2 branches covered.">      if (!Boolean.valueOf(enabled).equals(user.getEnabled())) {</span>
+<span class="fc" id="L155">        user.setEnabled(enabled);</span>
+<span class="fc" id="L156">        user.setCredentialVersion(user.getCredentialVersion() + 1);</span>
+<span class="fc" id="L157">        changed++;</span>
+      }
+<span class="fc" id="L159">    }</span>
+<span class="fc" id="L160">    return changed;</span>
+  }
+
   /**
    * 设置新密码，管理员重置与本人改密共用（本人改密由认证服务先核对原密码）。先校验密码策略
    * （{@code PASSWORD_POLICY_VIOLATION}），再加写锁读取账号（{@code USER_NOT_FOUND}）；凭证版本加一，
@@ -152,11 +167,11 @@ public class UserService implements UserUseCase {
    */
   @Transactional
   public void password(Long id, String password) {
-<span class="fc" id="L155">    PasswordPolicy.validate(password);</span>
-<span class="fc" id="L156">    UserAccount user = lock(id);</span>
-<span class="fc" id="L157">    user.setPasswordHash(encoder.encode(password));</span>
-<span class="fc" id="L158">    user.setCredentialVersion(user.getCredentialVersion() + 1);</span>
-<span class="fc" id="L159">  }</span>
+<span class="fc" id="L170">    PasswordPolicy.validate(password);</span>
+<span class="fc" id="L171">    UserAccount user = lock(id);</span>
+<span class="fc" id="L172">    user.setPasswordHash(encoder.encode(password));</span>
+<span class="fc" id="L173">    user.setCredentialVersion(user.getCredentialVersion() + 1);</span>
+<span class="fc" id="L174">  }</span>
 
   /**
    * 删除账号，{@code actor} 为当前操作人：账号加写锁（{@code USER_NOT_FOUND}），不能删除本人或管理员
@@ -165,10 +180,10 @@ public class UserService implements UserUseCase {
    */
   @Transactional
   public void delete(Long actor, Long id) {
-<span class="fc" id="L168">    UserAccount user = lock(id);</span>
-<span class="pc bpc" id="L169" title="1 of 4 branches missed.">    if (actor.equals(id) || user.getAdministrator()) throw new ForbiddenException(&quot;不能删除本人或管理员&quot;);</span>
-<span class="fc" id="L170">    grants.deleteAllByUser_Id(id);</span>
-<span class="fc" id="L171">    users.delete(user);</span>
-<span class="fc" id="L172">  }</span>
+<span class="fc" id="L183">    UserAccount user = lock(id);</span>
+<span class="pc bpc" id="L184" title="1 of 4 branches missed.">    if (actor.equals(id) || user.getAdministrator()) throw new ForbiddenException(&quot;不能删除本人或管理员&quot;);</span>
+<span class="fc" id="L185">    grants.deleteAllByUser_Id(id);</span>
+<span class="fc" id="L186">    users.delete(user);</span>
+<span class="fc" id="L187">  }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

@@ -18,7 +18,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** RBAC1 角色继承与权限来源；管理身份由 API 拦截器统一校验，本人来源只取当前身份。 */
+/** RBAC1 角色继承与权限来源；管理身份由 Spring Security 过滤链统一校验，本人来源只取当前身份。 */
 @RestController
 @BusinessAccess(BusinessAccess.CONSOLE)
 @RequiredArgsConstructor

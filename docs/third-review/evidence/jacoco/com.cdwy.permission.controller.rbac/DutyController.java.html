@@ -2,14 +2,19 @@
 
 import com.cdwy.permission.config.BusinessAccess;
 import com.cdwy.permission.config.CurrentUser;
-import com.cdwy.permission.service.port.rbac.*;
+import com.cdwy.permission.dto.common.StatusDTO;
+import com.cdwy.permission.dto.rbac.DutyRuleCreateDTO;
 import com.cdwy.permission.service.port.error.ForbiddenException;
+import com.cdwy.permission.service.port.rbac.*;
+import com.cdwy.permission.vo.rbac.DutyRuleVO;
+import com.cdwy.permission.vo.rbac.IntegrityAlertVO;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
-/** 控制台职责分离与完整性维护入口。 */
+/** 控制台职责约束与完整性维护入口。 */
 @RestController
 @BusinessAccess(BusinessAccess.CONSOLE)
 @lombok.RequiredArgsConstructor
@@ -17,41 +22,41 @@ import org.springframework.web.bind.annotation.*;
 public class DutyController {
   private final DutyUseCase duties;
   private final IntegrityUseCase integrity;
-<span class="fc" id="L20">  public record Switch(@jakarta.validation.constraints.NotNull Boolean enabled) {}</span>
+  private final DutyVoMapper mapper;
 
   @GetMapping(&quot;/constraints&quot;)
-  public List&lt;DutyUseCase.View&gt; list() {
-<span class="fc" id="L24">    return duties.list();</span>
+  public List&lt;DutyRuleVO&gt; list() {
+<span class="fc" id="L29">    return duties.list().stream().map(mapper::toVO).toList();</span>
   }
 
   @PostMapping(&quot;/constraints&quot;)
   @ResponseStatus(HttpStatus.CREATED)
-  public DutyUseCase.View create(@RequestBody DutyUseCase.Input input) {
-<span class="fc" id="L30">    return duties.create(input);</span>
+  public DutyRuleVO create(@RequestBody DutyRuleCreateDTO input) {
+<span class="fc" id="L35">    return mapper.toVO(duties.create(mapper.toCommand(input)));</span>
   }
 
   @PutMapping(&quot;/constraints/{id}/status&quot;)
   @ResponseStatus(HttpStatus.NO_CONTENT)
-  public void status(@PathVariable Long id, @jakarta.validation.Valid @RequestBody Switch input) {
-<span class="fc" id="L36">    duties.status(id, input.enabled());</span>
-<span class="fc" id="L37">  }</span>
+  public void status(@PathVariable Long id, @Valid @RequestBody StatusDTO input) {
+<span class="fc" id="L41">    duties.status(id, input.enabled());</span>
+<span class="fc" id="L42">  }</span>
 
   @DeleteMapping(&quot;/constraints/{id}&quot;)
   @ResponseStatus(HttpStatus.NO_CONTENT)
   public void delete(@PathVariable Long id) {
-<span class="fc" id="L42">    duties.delete(id);</span>
-<span class="fc" id="L43">  }</span>
+<span class="fc" id="L47">    duties.delete(id);</span>
+<span class="fc" id="L48">  }</span>
 
   @GetMapping(&quot;/integrity&quot;)
-  public List&lt;IntegrityUseCase.Alert&gt; alerts() {
-<span class="fc" id="L47">    return integrity.alerts();</span>
+  public List&lt;IntegrityAlertVO&gt; alerts() {
+<span class="fc" id="L52">    return integrity.alerts().stream().map(mapper::toVO).toList();</span>
   }
 
   @PostMapping(&quot;/integrity/{table}/{id}/resign&quot;)
   @ResponseStatus(HttpStatus.NO_CONTENT)
   public void resign(@PathVariable String table, @PathVariable Long id, HttpServletRequest request) {
-<span class="pc bpc" id="L53" title="1 of 2 branches missed.">    if (!CurrentUser.from(request).administrator()) throw new ForbiddenException(&quot;仅管理员可重签&quot;);</span>
-<span class="fc" id="L54">    integrity.resign(table, id);</span>
-<span class="fc" id="L55">  }</span>
+<span class="pc bpc" id="L58" title="1 of 2 branches missed.">    if (!CurrentUser.from(request).administrator()) throw new ForbiddenException(&quot;仅管理员可重签&quot;);</span>
+<span class="fc" id="L59">    integrity.resign(table, id);</span>
+<span class="fc" id="L60">  }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

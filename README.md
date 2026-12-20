@@ -18,7 +18,7 @@
 | **RBAC2 职责约束（开闭原则）** | 抽取统一约束策略接口，在结构化与 DDD 两条 MVC 路线上共享实现 **基数（Cardinality）**、**互斥（Mutex）** 与 **共现/先决（Prerequisite）** 三种约束；新增约束类型只需扩展策略实现，无需修改调用方主流程。 |
 | **密码加密、敏感字段加解密与防篡改签名** | 用户密码采用 **BCrypt**；用户姓名、电话号码采用 **AES-GCM** 加解密；用户信息、用户-角色关系、角色-权限关系使用 **HMAC-SHA256** 签名防篡改，并在校验异常时提供可控检测与修复入口。 |
 | **MongoDB 审计日志** | 接入 **Spring Data MongoDB** 实现操作与请求日志落库及分页检索，记录菜单维度（`X-Client-Menu`）与接入应用审计事件。 |
-| **Redis 读缓存** | 通过 `ReadCacheAspect` + `ReadSnapshot` 接入 **Spring Cache / Redis**，对高频身份与权限查询（`/auth/me`、`/auth/permissions/*`、`/auth/api-permissions/*`、`/auth/departments`、`menu`）提供读缓存，基于 SQL 版本摘要保证变更即失效。 |
+| **Redis 读缓存** | 通过 `ReadCacheAspect` + `ReadSnapshot` 接入 **Spring Cache / Redis**，对高频身份与权限查询（`/auth/me`、`/auth/permissions/*`、`/auth/api-permissions/*`、`/auth/departments`、`menu`）提供读缓存：缓存键包含由触发器维护的数据版本表（`sys_data_version`），读写事务提交后清空缓存，数据一变即失效。 |
 | **WebFlux + R2DBC 响应式高频接口** | 在独立模块 `reactive-identity-service` 中基于 **Spring WebFlux + Spring Data R2DBC**（满血模型 `RichApplication` / `RichRoleGraph` / `RichAccount`）实现高频只读鉴权与身份查询接口。 |
 | **完整测试与文档体系** | 补充正常空间/异常空间等价类与边界值用例、结构化/DDD/满血/函数式设计对比文档、Docker Swarm 第三轮部署编排（[deploy/stack.yml](deploy/stack.yml)）。 |
 
@@ -26,18 +26,18 @@
 
 - **全新企业级界面风格**：基于 `frontend-access-registry`（Vue 3 + TypeScript + Vite）重构视觉体系，采用深岩灰侧栏 + 翠青主色、清晰表格排版与响应式布局。
 - **「用户」中心三合一整合**：移除左侧栏中冗余的「用户授权」和「权限来源」独立菜单，将其与人员档案统一整合到「用户」页：
-  - 点击任意人员的 **账号** 或 **姓名**，弹出宽版详情弹窗，默认展示 **详细信息**（工号、姓名、状态、身份类型、所属部门、分公司/单位、来源部门、岗位、电话号码、有效期至、已分配角色及编辑/重置密码快捷入口）。
+  - 点击任意人员的 **账号** 或 **姓名**，弹出宽版详情弹窗，默认展示 **详细信息**（工号、姓名、状态、人员类型、所属部门、分公司/单位、来源部门、岗位、电话号码、有效期至、已分配角色及编辑/重置密码快捷入口）。
   - 弹窗内可直接切换至 **用户授权** 页签，支持按应用视角筛选角色、勾选暂存变更（标注 `已分配` / `待授予` / `待收回` / `未分配`），并通过 **确认授权 / 重置** 按钮批量提交生效。
   - 弹窗内可直接切换至 **权限来源** 页签，按应用筛选并展开该用户的有效权限列表及每条直接/继承授权链。
 - **全库批量启停**：在「用户」页顶部新增 **全部启用 / 全部停用** 按钮，对接后端新增的全局批量接口 `PUT /api/users/status`（`UserService` 与 `DddUserService` 双实现同步支持，已在 `ConsoleCatalog` 登记接口权限），在单事务内批量更新全库所有非管理员、非本人账号状态并递增凭证版本。
 
 | 本轮本地验收 | 结果 |
 | --- | --- |
-| 主工程（Java 21 / Spring Boot 4.0.8） | 509 项通过，0 失败、0 跳过 |
+| 主工程（Java 21 / Spring Boot 4.0.8） | 570 项通过，0 失败、0 错误、0 跳过；含 Mongo/Redis 读缓存测试，两种设计路线运行同一组测试 |
 | 响应式服务（WebFlux + R2DBC） | 23 项通过，0 失败、0 跳过 |
-| 两套 Vue 前端 E2E | 结构化与 DDD 各 26 项通过，共 52 项 |
-| 主工程 JaCoCo | 行覆盖率 94.53%（3,580 / 3,787），分支覆盖率 87.36%（1,244 / 1,424），见[本轮报告](docs/third-review/evidence/jacoco/index.html) |
-| Swarm | Compose 配置和本地打包输入已校验，第三轮远端切换见[部署说明](docs/third-review/05-deployment.adoc) |
+| 权限台账浏览器 E2E | 结构化与 DDD 各 25 项通过，共 50 项 |
+| 主工程 JaCoCo | 行覆盖率 98.08%（3,985 / 4,063），分支覆盖率 89.16%（1,448 / 1,624），见[本轮报告](docs/third-review/evidence/jacoco/index.html) |
+| Swarm | 2026-12-20 线上换到 `178101a`，公网联调 50/50 通过；读缓存接口平均耗时 `/auth/me` 200.6 → 2.6 ms，见[部署证据](docs/third-review/evidence/deployment/README.md) |
 
 ## 前端界面展示
 

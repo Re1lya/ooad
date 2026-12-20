@@ -25,8 +25,8 @@ public class SignatureListener {
   @PostPersist
   @PreUpdate
   public void sign(SignedRow row) {
-<span class="pc bpc" id="L28" title="2 of 4 branches missed.">    if (!row.getTrusted() || java.util.Arrays.asList(row.signedFields()).contains(EncryptedText.BROKEN))</span>
-<span class="nc" id="L29">      throw new ConflictException(&quot;INTEGRITY_INVALID&quot;, &quot;请先核实并恢复异常记录&quot;);</span>
+<span class="pc bpc" id="L28" title="1 of 4 branches missed.">    if (!row.getTrusted() || java.util.Arrays.asList(row.signedFields()).contains(EncryptedText.BROKEN))</span>
+<span class="fc" id="L29">      throw new ConflictException(&quot;INTEGRITY_INVALID&quot;, &quot;请先核实并恢复异常记录&quot;);</span>
 <span class="fc" id="L30">    row.setSignature(crypto.sign(row.signedFields()));</span>
 <span class="fc" id="L31">  }</span>
 }

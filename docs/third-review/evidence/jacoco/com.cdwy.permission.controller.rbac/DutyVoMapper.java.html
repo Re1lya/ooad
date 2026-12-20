@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DutyVoMapper.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">nified-permission-system</a> &gt; <a href="index.source.html" class="el_package">com.cdwy.permission.controller.rbac</a> &gt; <span class="el_source">DutyVoMapper.java</span></div><h1>DutyVoMapper.java</h1><pre class="source lang-java linenums">package com.cdwy.permission.controller.rbac;
+
+import com.cdwy.permission.dto.rbac.DutyRuleCreateDTO;
+import com.cdwy.permission.service.port.rbac.DutyUseCase;
+import com.cdwy.permission.service.port.rbac.IntegrityUseCase;
+import com.cdwy.permission.vo.rbac.DutyRuleVO;
+import com.cdwy.permission.vo.rbac.IntegrityAlertVO;
+import org.springframework.stereotype.Component;
+
+/** 职责约束与完整性维护的 DTO → 命令、结果 → VO 映射。 */
+@Component
+<span class="fc" id="L12">public class DutyVoMapper {</span>
+  /** 新建规则请求转为命令。 */
+  public DutyUseCase.Input toCommand(DutyRuleCreateDTO dto) {
+<span class="fc" id="L15">    return new DutyUseCase.Input(dto.kind(), dto.scope(), dto.maximum(), dto.members());</span>
+  }
+
+  /** 规则结果转为 VO。 */
+  public DutyRuleVO toVO(DutyUseCase.View view) {
+<span class="fc" id="L20">    return new DutyRuleVO(</span>
+<span class="fc" id="L21">        view.id(), view.kind(), view.scope(), view.maximum(), view.members(), view.enabled());</span>
+  }
+
+  /** 完整性异常转为 VO。 */
+  public IntegrityAlertVO toVO(IntegrityUseCase.Alert alert) {
+<span class="fc" id="L26">    return new IntegrityAlertVO(alert.table(), alert.id());</span>
+  }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

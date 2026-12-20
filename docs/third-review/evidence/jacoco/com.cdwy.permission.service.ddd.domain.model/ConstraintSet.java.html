@@ -1,63 +1,74 @@
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ConstraintSet.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">nified-permission-system</a> &gt; <a href="index.source.html" class="el_package">com.cdwy.permission.service.ddd.domain.model</a> &gt; <span class="el_source">ConstraintSet.java</span></div><h1>ConstraintSet.java</h1><pre class="source lang-java linenums">package com.cdwy.permission.service.ddd.domain.model;
 
 import java.util.*;
+import java.util.stream.Stream;
 
-/** 事务内的授权快照。直接授权用于计数，有效集合通过可用的继承路径展开。 */
-<span class="fc" id="L6">public final class ConstraintSet {</span>
-<span class="fc" id="L7">  private final Map&lt;Long, Set&lt;Long&gt;&gt; users = new HashMap&lt;&gt;();</span>
-<span class="fc" id="L8">  private final Map&lt;Long, Set&lt;Long&gt;&gt; permissions = new HashMap&lt;&gt;();</span>
-<span class="fc" id="L9">  private final Map&lt;Long, Set&lt;Long&gt;&gt; edges = new HashMap&lt;&gt;();</span>
-<span class="fc" id="L10">  private final Set&lt;Long&gt; active = new HashSet&lt;&gt;();</span>
-<span class="fc" id="L11">  private final Set&lt;Long&gt; usable = new HashSet&lt;&gt;();</span>
+/** 事务内的授权快照。直接关系用于计数，有效集合通过启用角色的继承路径展开。 */
+<span class="fc" id="L7">public final class ConstraintSet {</span>
+<span class="fc" id="L8">  private final Map&lt;Long, Set&lt;Long&gt;&gt; users = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L9">  private final Map&lt;Long, Set&lt;Long&gt;&gt; permissions = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L10">  private final Map&lt;Long, Set&lt;Long&gt;&gt; edges = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L11">  private final Set&lt;Long&gt; active = new HashSet&lt;&gt;();</span>
+<span class="fc" id="L12">  private final Set&lt;Long&gt; usable = new HashSet&lt;&gt;();</span>
 
   public void role(Long id, boolean enabled) {
-<span class="fc" id="L14">    permissions.put(id, new HashSet&lt;&gt;());</span>
-<span class="pc bpc" id="L15" title="1 of 2 branches missed.">    if (enabled) active.add(id);</span>
-<span class="fc" id="L16">  }</span>
+<span class="fc" id="L15">    permissions.put(id, new HashSet&lt;&gt;());</span>
+<span class="pc bpc" id="L16" title="1 of 2 branches missed.">    if (enabled) active.add(id);</span>
+<span class="fc" id="L17">  }</span>
 
   public void inherit(Long senior, Long junior) {
-<span class="fc" id="L19">    edges.computeIfAbsent(senior, k -&gt; new HashSet&lt;&gt;()).add(junior);</span>
-<span class="fc" id="L20">  }</span>
+<span class="fc" id="L20">    edges.computeIfAbsent(senior, k -&gt; new HashSet&lt;&gt;()).add(junior);</span>
+<span class="fc" id="L21">  }</span>
 
   public void assign(Long user, Long role) {
-<span class="fc" id="L23">    users.computeIfAbsent(user, k -&gt; new HashSet&lt;&gt;()).add(role);</span>
-<span class="fc" id="L24">  }</span>
+<span class="fc" id="L24">    users.computeIfAbsent(user, k -&gt; new HashSet&lt;&gt;()).add(role);</span>
+<span class="fc" id="L25">  }</span>
 
   public void grant(Long role, Long permission, boolean enabled) {
-<span class="fc" id="L27">    permissions.get(role).add(permission);</span>
-<span class="fc bfc" id="L28" title="All 2 branches covered.">    if (enabled) usable.add(permission);</span>
-<span class="fc" id="L29">  }</span>
+<span class="fc" id="L28">    permissions.get(role).add(permission);</span>
+<span class="fc bfc" id="L29" title="All 2 branches covered.">    if (enabled) usable.add(permission);</span>
+<span class="fc" id="L30">  }</span>
 
-  /** 直接关系重复写入不增加基数。 */
-  public long maximum(String scope, List&lt;Long&gt; members) {
-<span class="fc bfc" id="L33" title="All 2 branches covered.">    if (scope.equals(&quot;USERS&quot;))</span>
-<span class="fc" id="L34">      return users.values().stream().filter(ids -&gt; ids.contains(members.getFirst())).count();</span>
-<span class="fc bfc" id="L35" title="All 2 branches covered.">    if (scope.equals(&quot;PERMISSION&quot;)) return permissions.get(members.getFirst()).size();</span>
-<span class="fc" id="L36">    return users.values().stream().mapToInt(Set::size).max().orElse(0);</span>
+  /** 直接关系数：按角色的用户计该角色的用户数，按角色的权限计该角色的权限数，按用户的角色计各用户角色数的最大值。 */
+  public long directCount(String scope, List&lt;Long&gt; members) {
+<span class="fc bfc" id="L34" title="All 2 branches covered.">    if (scope.equals(&quot;USERS&quot;))</span>
+<span class="fc" id="L35">      return users.values().stream().filter(ids -&gt; ids.contains(members.getFirst())).count();</span>
+<span class="fc bfc" id="L36" title="All 2 branches covered.">    if (scope.equals(&quot;PERMISSION&quot;)) return permissions.get(members.getFirst()).size();</span>
+<span class="fc" id="L37">    return users.values().stream().mapToInt(Set::size).max().orElse(0);</span>
   }
 
+  /** 沿继承边展开；停用的角色及只经它到达的下级不计入。 */
   private Set&lt;Long&gt; expand(Collection&lt;Long&gt; roots) {
-<span class="fc" id="L40">    Set&lt;Long&gt; result = new HashSet&lt;&gt;();</span>
-<span class="fc" id="L41">    Deque&lt;Long&gt; queue = new ArrayDeque&lt;&gt;(roots);</span>
-<span class="fc bfc" id="L42" title="All 2 branches covered.">    while (!queue.isEmpty()) {</span>
-<span class="fc" id="L43">      Long id = queue.removeFirst();</span>
-<span class="pc bpc" id="L44" title="2 of 4 branches missed.">      if (active.contains(id) &amp;&amp; result.add(id)) queue.addAll(edges.getOrDefault(id, Set.of()));</span>
-<span class="fc" id="L45">    }</span>
-<span class="fc" id="L46">    return result;</span>
+<span class="fc" id="L42">    Set&lt;Long&gt; result = new HashSet&lt;&gt;();</span>
+<span class="fc" id="L43">    Deque&lt;Long&gt; queue = new ArrayDeque&lt;&gt;(roots);</span>
+<span class="fc bfc" id="L44" title="All 2 branches covered.">    while (!queue.isEmpty()) {</span>
+<span class="fc" id="L45">      Long id = queue.removeFirst();</span>
+<span class="pc bpc" id="L46" title="2 of 4 branches missed.">      if (active.contains(id) &amp;&amp; result.add(id)) queue.addAll(edges.getOrDefault(id, Set.of()));</span>
+<span class="fc" id="L47">    }</span>
+<span class="fc" id="L48">    return result;</span>
   }
 
-  /** 同一用户的多条角色路径先合并；权限按每个角色分别展开。 */
-  public void inspect(String scope, java.util.function.Consumer&lt;Set&lt;Long&gt;&gt; check) {
-<span class="fc bfc" id="L51" title="All 2 branches covered.">    if (scope.equals(&quot;ROLE&quot;)) {</span>
-<span class="fc" id="L52">      users.values().forEach(ids -&gt; check.accept(expand(ids)));</span>
-<span class="fc" id="L53">      return;</span>
-    }
-<span class="fc bfc" id="L55" title="All 2 branches covered.">    for (Long id : active) {</span>
-<span class="fc" id="L56">      Set&lt;Long&gt; effective = new HashSet&lt;&gt;();</span>
-<span class="fc bfc" id="L57" title="All 2 branches covered.">      for (Long source : expand(List.of(id))) effective.addAll(permissions.get(source));</span>
-<span class="fc" id="L58">      effective.retainAll(usable);</span>
-<span class="fc" id="L59">      check.accept(effective);</span>
-<span class="fc" id="L60">    }</span>
-<span class="fc" id="L61">  }</span>
+  /** 给定角色展开后的可用权限。 */
+  private Set&lt;Long&gt; permissionsOf(Collection&lt;Long&gt; roots) {
+<span class="fc" id="L53">    Set&lt;Long&gt; effective = new HashSet&lt;&gt;();</span>
+<span class="fc bfc" id="L54" title="All 2 branches covered.">    for (Long source : expand(roots)) effective.addAll(permissions.get(source));</span>
+<span class="fc" id="L55">    effective.retainAll(usable);</span>
+<span class="fc" id="L56">    return effective;</span>
+  }
+
+  /** 每个用户的有效角色：同一用户的多条角色路径先合并。 */
+  public Stream&lt;Set&lt;Long&gt;&gt; rolesOfUsers() {
+<span class="fc" id="L61">    return users.values().stream().map(this::expand);</span>
+  }
+
+  /** 每个启用角色的有效权限，含继承所得。 */
+  public Stream&lt;Set&lt;Long&gt;&gt; permissionsOfRoles() {
+<span class="fc" id="L66">    return active.stream().map(id -&gt; permissionsOf(List.of(id)));</span>
+  }
+
+  /** 每个用户全部角色合并后的有效权限。 */
+  public Stream&lt;Set&lt;Long&gt;&gt; permissionsOfUsers() {
+<span class="fc" id="L71">    return users.values().stream().map(this::permissionsOf);</span>
+  }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

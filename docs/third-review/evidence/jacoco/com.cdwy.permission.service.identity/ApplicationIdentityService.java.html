@@ -150,125 +150,140 @@ public class ApplicationIdentityService implements ApplicationIdentityUseCase {
 <span class="fc" id="L150">    return new IdentityData.ApiCheck(operationId, allowed);</span>
   }
 
+  /** 步骤：应用 → 用户 → 有效角色 → 应用内有效菜单与按钮 → 绑定的启用接口上登记的后端权限码。 */
+  @Override
+  public List&lt;String&gt; apiPermissions(Long userId, String systemCode) {
+<span class="fc" id="L156">    BusinessSystem app = requireSystem(systemCode);</span>
+<span class="fc" id="L157">    UserAccount user = requireUser(userId);</span>
+<span class="fc bfc" id="L158" title="All 2 branches covered.">    if (!usable(app, user)) return List.of();</span>
+<span class="fc" id="L159">    List&lt;Long&gt; granted = granted(effectiveRoles(userId), app).stream().map(Permission::getId).toList();</span>
+<span class="fc bfc" id="L160" title="All 2 branches covered.">    if (granted.isEmpty()) return List.of();</span>
+<span class="fc" id="L161">    Set&lt;String&gt; codes = new LinkedHashSet&lt;&gt;();</span>
+<span class="fc bfc" id="L162" title="All 2 branches covered.">    for (ApiResource resource : bindings.findBoundResources(app.getId(), granted)) {</span>
+<span class="fc bfc" id="L163" title="All 4 branches covered.">      if (resource.getActive() &amp;&amp; resource.getCode() != null) codes.add(resource.getCode());</span>
+<span class="fc" id="L164">    }</span>
+<span class="fc" id="L165">    return List.copyOf(codes);</span>
+  }
+
   /** 步骤：上级存在 → 数据库分页取一层 → 批量判断是否有子部门。 */
   @Override
   public IdentityData.Page&lt;IdentityData.Department&gt; departments(
       String systemCode, Long parentId, IdentityData.Query query) {
-<span class="fc" id="L157">    requireSystem(systemCode);</span>
-<span class="fc bfc" id="L158" title="All 4 branches covered.">    if (parentId != null &amp;&amp; !departments.existsById(parentId)) throw missingDepartment();</span>
-<span class="fc" id="L159">    Page&lt;Department&gt; rows =</span>
-<span class="fc" id="L160">        departments.level(</span>
+<span class="fc" id="L172">    requireSystem(systemCode);</span>
+<span class="fc bfc" id="L173" title="All 4 branches covered.">    if (parentId != null &amp;&amp; !departments.existsById(parentId)) throw missingDepartment();</span>
+<span class="fc" id="L174">    Page&lt;Department&gt; rows =</span>
+<span class="fc" id="L175">        departments.level(</span>
             parentId,
-<span class="fc" id="L162">            LikePattern.of(query.keyword()),</span>
-<span class="fc" id="L163">            PageRequest.of(query.page() - 1, query.pageSize(), Sort.by(&quot;code&quot;, &quot;id&quot;)));</span>
-<span class="fc" id="L164">    List&lt;Long&gt; ids = rows.map(Department::getId).getContent();</span>
-<span class="fc bfc" id="L165" title="All 2 branches covered.">    Set&lt;Long&gt; parents = ids.isEmpty() ? Set.of() : new HashSet&lt;&gt;(departments.parentsAmong(ids));</span>
-<span class="fc" id="L166">    return new IdentityData.Page&lt;&gt;(</span>
-<span class="fc" id="L167">        query.page(),</span>
-<span class="fc" id="L168">        query.pageSize(),</span>
-<span class="fc" id="L169">        rows.getTotalElements(),</span>
-<span class="fc" id="L170">        rows.map(</span>
+<span class="fc" id="L177">            LikePattern.of(query.keyword()),</span>
+<span class="fc" id="L178">            PageRequest.of(query.page() - 1, query.pageSize(), Sort.by(&quot;code&quot;, &quot;id&quot;)));</span>
+<span class="fc" id="L179">    List&lt;Long&gt; ids = rows.map(Department::getId).getContent();</span>
+<span class="fc bfc" id="L180" title="All 2 branches covered.">    Set&lt;Long&gt; parents = ids.isEmpty() ? Set.of() : new HashSet&lt;&gt;(departments.parentsAmong(ids));</span>
+<span class="fc" id="L181">    return new IdentityData.Page&lt;&gt;(</span>
+<span class="fc" id="L182">        query.page(),</span>
+<span class="fc" id="L183">        query.pageSize(),</span>
+<span class="fc" id="L184">        rows.getTotalElements(),</span>
+<span class="fc" id="L185">        rows.map(</span>
                 d -&gt;
-<span class="fc" id="L172">                    new IdentityData.Department(</span>
-<span class="fc" id="L173">                        d.getId(),</span>
-<span class="fc" id="L174">                        d.getCode(),</span>
-<span class="fc" id="L175">                        d.getName(),</span>
-<span class="fc bfc" id="L176" title="All 2 branches covered.">                        d.getParent() == null ? null : d.getParent().getId(),</span>
-<span class="fc" id="L177">                        parents.contains(d.getId())))</span>
-<span class="fc" id="L178">            .getContent());</span>
+<span class="fc" id="L187">                    new IdentityData.Department(</span>
+<span class="fc" id="L188">                        d.getId(),</span>
+<span class="fc" id="L189">                        d.getCode(),</span>
+<span class="fc" id="L190">                        d.getName(),</span>
+<span class="fc bfc" id="L191" title="All 2 branches covered.">                        d.getParent() == null ? null : d.getParent().getId(),</span>
+<span class="fc" id="L192">                        parents.contains(d.getId())))</span>
+<span class="fc" id="L193">            .getContent());</span>
   }
 
   /** 步骤：部门存在 → 数据库分页取该部门用户（按工号排序）。 */
   @Override
   public IdentityData.Page&lt;IdentityData.DepartmentUser&gt; departmentUsers(
       String systemCode, Long departmentId, IdentityData.Query query) {
-<span class="fc" id="L185">    requireSystem(systemCode);</span>
-<span class="fc" id="L186">    Department department = departments.findById(departmentId).orElseThrow(this::missingDepartment);</span>
-<span class="fc" id="L187">    Page&lt;UserAccount&gt; rows =</span>
-<span class="fc" id="L188">        users.members(</span>
+<span class="fc" id="L200">    requireSystem(systemCode);</span>
+<span class="fc" id="L201">    Department department = departments.findById(departmentId).orElseThrow(this::missingDepartment);</span>
+<span class="fc" id="L202">    Page&lt;UserAccount&gt; rows =</span>
+<span class="fc" id="L203">        users.members(</span>
             departmentId,
-<span class="fc" id="L190">            LikePattern.of(query.keyword()),</span>
-<span class="fc" id="L191">            PageRequest.of(query.page() - 1, query.pageSize(), Sort.by(&quot;username&quot;)));</span>
-<span class="fc" id="L192">    return new IdentityData.Page&lt;&gt;(</span>
-<span class="fc" id="L193">        query.page(),</span>
-<span class="fc" id="L194">        query.pageSize(),</span>
-<span class="fc" id="L195">        rows.getTotalElements(),</span>
-<span class="fc" id="L196">        rows.map(</span>
+<span class="fc" id="L205">            LikePattern.of(query.keyword()),</span>
+<span class="fc" id="L206">            PageRequest.of(query.page() - 1, query.pageSize(), Sort.by(&quot;username&quot;)));</span>
+<span class="fc" id="L207">    return new IdentityData.Page&lt;&gt;(</span>
+<span class="fc" id="L208">        query.page(),</span>
+<span class="fc" id="L209">        query.pageSize(),</span>
+<span class="fc" id="L210">        rows.getTotalElements(),</span>
+<span class="fc" id="L211">        rows.map(</span>
                 u -&gt;
-<span class="fc" id="L198">                    new IdentityData.DepartmentUser(</span>
-<span class="fc" id="L199">                        u.getUsername(),</span>
-<span class="fc" id="L200">                        u.getUsername(),</span>
-<span class="fc" id="L201">                        u.getDisplayName(),</span>
-<span class="fc" id="L202">                        department.getId(),</span>
-<span class="fc" id="L203">                        department.getName()))</span>
-<span class="fc" id="L204">            .getContent());</span>
+<span class="fc" id="L213">                    new IdentityData.DepartmentUser(</span>
+<span class="fc" id="L214">                        u.getUsername(),</span>
+<span class="fc" id="L215">                        u.getUsername(),</span>
+<span class="fc" id="L216">                        u.getDisplayName(),</span>
+<span class="fc" id="L217">                        department.getId(),</span>
+<span class="fc" id="L218">                        department.getName()))</span>
+<span class="fc" id="L219">            .getContent());</span>
   }
 
   /** 应用启用且账号可用时才有任何授权。 */
   private static boolean usable(BusinessSystem app, UserAccount user) {
-<span class="pc bpc" id="L209" title="1 of 4 branches missed.">    return app.getEnabled() &amp;&amp; user.usable(Instant.now());</span>
+<span class="pc bpc" id="L224" title="1 of 4 branches missed.">    return app.getEnabled() &amp;&amp; user.usable(Instant.now());</span>
   }
 
   /** 用户在该应用内的有效前端权限（菜单与按钮）。 */
   private List&lt;Permission&gt; granted(List&lt;Role&gt; effective, BusinessSystem app) {
-<span class="fc bfc" id="L214" title="All 2 branches covered.">    if (effective.isEmpty()) return List.of();</span>
-<span class="fc" id="L215">    List&lt;Long&gt; roleIds = effective.stream().map(Role::getId).toList();</span>
-<span class="fc" id="L216">    Map&lt;Long, Permission&gt; granted = new LinkedHashMap&lt;&gt;();</span>
-<span class="fc bfc" id="L217" title="All 2 branches covered.">    for (RolePermission assignment : rolePermissions.findAllByRole_IdInAndPermission_System_IdOrderById(</span>
-<span class="fc" id="L218">        roleIds, app.getId())) {</span>
-<span class="fc bfc" id="L219" title="All 2 branches covered.">      if (!assignment.getTrusted()) continue;</span>
-<span class="fc" id="L220">      Permission permission = assignment.getPermission();</span>
-<span class="pc bpc" id="L221" title="1 of 2 branches missed.">      if (PermissionService.usable(permission)) granted.putIfAbsent(permission.getId(), permission);</span>
-<span class="fc" id="L222">    }</span>
-<span class="fc" id="L223">    return List.copyOf(granted.values());</span>
+<span class="fc bfc" id="L229" title="All 2 branches covered.">    if (effective.isEmpty()) return List.of();</span>
+<span class="fc" id="L230">    List&lt;Long&gt; roleIds = effective.stream().map(Role::getId).toList();</span>
+<span class="fc" id="L231">    Map&lt;Long, Permission&gt; granted = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc bfc" id="L232" title="All 2 branches covered.">    for (RolePermission assignment : rolePermissions.findAllByRole_IdInAndPermission_System_IdOrderById(</span>
+<span class="fc" id="L233">        roleIds, app.getId())) {</span>
+<span class="fc bfc" id="L234" title="All 2 branches covered.">      if (!assignment.getTrusted()) continue;</span>
+<span class="fc" id="L235">      Permission permission = assignment.getPermission();</span>
+<span class="pc bpc" id="L236" title="1 of 2 branches missed.">      if (PermissionService.usable(permission)) granted.putIfAbsent(permission.getId(), permission);</span>
+<span class="fc" id="L237">    }</span>
+<span class="fc" id="L238">    return List.copyOf(granted.values());</span>
   }
 
   /** 按继承图展开当前用户的启用角色，保留遍历顺序。 */
   private List&lt;Role&gt; effectiveRoles(Long userId) {
-<span class="fc" id="L228">    Map&lt;Long, List&lt;Role&gt;&gt; graph = hierarchy.graph();</span>
-<span class="fc" id="L229">    Map&lt;Long, Role&gt; resolved = new LinkedHashMap&lt;&gt;();</span>
-<span class="fc bfc" id="L230" title="All 2 branches covered.">    for (UserRole grant : userRoles.findAllByUser_Id(userId)) {</span>
-<span class="pc bpc" id="L231" title="1 of 2 branches missed.">      if (!grant.getTrusted()) continue;</span>
-<span class="fc bfc" id="L232" title="All 2 branches covered.">      for (ResolvedRole role : hierarchy.resolve(grant.getRole(), graph)) {</span>
-<span class="fc" id="L233">        resolved.putIfAbsent(role.role().getId(), role.role());</span>
-<span class="fc" id="L234">      }</span>
-<span class="fc" id="L235">    }</span>
-<span class="fc" id="L236">    return List.copyOf(resolved.values());</span>
+<span class="fc" id="L243">    Map&lt;Long, List&lt;Role&gt;&gt; graph = hierarchy.graph();</span>
+<span class="fc" id="L244">    Map&lt;Long, Role&gt; resolved = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc bfc" id="L245" title="All 2 branches covered.">    for (UserRole grant : userRoles.findAllByUser_Id(userId)) {</span>
+<span class="pc bpc" id="L246" title="1 of 2 branches missed.">      if (!grant.getTrusted()) continue;</span>
+<span class="fc bfc" id="L247" title="All 2 branches covered.">      for (ResolvedRole role : hierarchy.resolve(grant.getRole(), graph)) {</span>
+<span class="fc" id="L248">        resolved.putIfAbsent(role.role().getId(), role.role());</span>
+<span class="fc" id="L249">      }</span>
+<span class="fc" id="L250">    }</span>
+<span class="fc" id="L251">    return List.copyOf(resolved.values());</span>
   }
 
   /** 以当前有效的控制台管理员角色或本应用授权判定审计查询资格。 */
   @Override
   public AuditData.Page auditLogs(Long userId, String systemCode, AuditData.Query query) {
-<span class="fc" id="L242">    BusinessSystem app = requireSystem(systemCode);</span>
-<span class="fc" id="L243">    UserAccount user = requireUser(userId);</span>
-<span class="pc bpc" id="L244" title="1 of 2 branches missed.">    List&lt;Role&gt; effective = user.usable(Instant.now()) ? effectiveRoles(userId) : List.of();</span>
-<span class="fc" id="L245">    boolean administrator = effective.stream().map(Role::getCode).anyMatch(ConsoleCatalog::isAdminRole);</span>
-<span class="pc bpc" id="L246" title="1 of 6 branches missed.">    if (!administrator &amp;&amp; (!app.getEnabled() || granted(effective, app).isEmpty()))</span>
-<span class="fc" id="L247">      throw new ForbiddenException(&quot;当前用户在该应用内没有任何有效权限，不能查看审计日志&quot;);</span>
-<span class="fc" id="L248">    return audit.query(systemCode, query);</span>
+<span class="fc" id="L257">    BusinessSystem app = requireSystem(systemCode);</span>
+<span class="fc" id="L258">    UserAccount user = requireUser(userId);</span>
+<span class="pc bpc" id="L259" title="1 of 2 branches missed.">    List&lt;Role&gt; effective = user.usable(Instant.now()) ? effectiveRoles(userId) : List.of();</span>
+<span class="fc" id="L260">    boolean administrator = effective.stream().map(Role::getCode).anyMatch(ConsoleCatalog::isAdminRole);</span>
+<span class="pc bpc" id="L261" title="1 of 6 branches missed.">    if (!administrator &amp;&amp; (!app.getEnabled() || granted(effective, app).isEmpty()))</span>
+<span class="fc" id="L262">      throw new ForbiddenException(&quot;当前用户在该应用内没有任何有效权限，不能查看审计日志&quot;);</span>
+<span class="fc" id="L263">    return audit.query(systemCode, query);</span>
   }
 
   /** 步骤：应用存在 → 账号存在 → 写入（操作人快照由审计服务记录）。 */
   @Override
   @Transactional
   public AuditData.Entry writeAuditLog(Long userId, String systemCode, AuditData.Write write) {
-<span class="fc" id="L255">    requireSystem(systemCode);</span>
-<span class="fc" id="L256">    requireUser(userId);</span>
-<span class="fc" id="L257">    return audit.write(systemCode, userId, write);</span>
+<span class="fc" id="L270">    requireSystem(systemCode);</span>
+<span class="fc" id="L271">    requireUser(userId);</span>
+<span class="fc" id="L272">    return audit.write(systemCode, userId, write);</span>
   }
 
   private UserAccount requireUser(Long id) {
-<span class="pc" id="L261">    return users.findById(id).orElseThrow(() -&gt; new ResourceNotFoundException(&quot;USER_NOT_FOUND&quot;, &quot;用户不存在&quot;));</span>
+<span class="pc" id="L276">    return users.findById(id).orElseThrow(() -&gt; new ResourceNotFoundException(&quot;USER_NOT_FOUND&quot;, &quot;用户不存在&quot;));</span>
   }
 
   private BusinessSystem requireSystem(String code) {
-<span class="fc" id="L265">    return systems</span>
-<span class="fc" id="L266">        .findByCode(code)</span>
-<span class="pc" id="L267">        .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;SYSTEM_NOT_FOUND&quot;, &quot;接入应用不存在&quot;));</span>
+<span class="fc" id="L280">    return systems</span>
+<span class="fc" id="L281">        .findByCode(code)</span>
+<span class="pc" id="L282">        .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;SYSTEM_NOT_FOUND&quot;, &quot;接入应用不存在&quot;));</span>
   }
 
   private ResourceNotFoundException missingDepartment() {
-<span class="fc" id="L271">    return new ResourceNotFoundException(&quot;IDENTITY_DEPARTMENT_NOT_FOUND&quot;, &quot;部门不存在&quot;);</span>
+<span class="fc" id="L286">    return new ResourceNotFoundException(&quot;IDENTITY_DEPARTMENT_NOT_FOUND&quot;, &quot;部门不存在&quot;);</span>
   }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

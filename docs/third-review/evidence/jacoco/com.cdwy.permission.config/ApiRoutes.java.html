@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ApiRoutes.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">nified-permission-system</a> &gt; <a href="index.source.html" class="el_package">com.cdwy.permission.config</a> &gt; <span class="el_source">ApiRoutes.java</span></div><h1>ApiRoutes.java</h1><pre class="source lang-java linenums">package com.cdwy.permission.config;
+
+import static org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher.pathPattern;
+
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.security.web.util.matcher.OrRequestMatcher;
+import org.springframework.security.web.util.matcher.RequestMatcher;
+
+/** 接口路由约定：哪些请求是接口、哪些是登录接口，令牌面向的系统，以及只需登录即可访问的接口。 */
+final class ApiRoutes {
+  /** 全部接口请求。 */
+<span class="fc" id="L12">  static final RequestMatcher API = pathPattern(&quot;/api/**&quot;);</span>
+
+  /** 控制台登录与接入应用登录，不需要令牌。 */
+<span class="fc" id="L15">  static final RequestMatcher LOGIN =</span>
+<span class="fc" id="L16">      new OrRequestMatcher(pathPattern(&quot;/api/auth/login&quot;), pathPattern(&quot;/api/apps/*/auth/login&quot;));</span>
+
+  private ApiRoutes() {}
+
+  /** 去掉上下文路径后的请求路径，与 API 资源登记的路径同一形式。 */
+  static String path(HttpServletRequest request) {
+<span class="fc" id="L22">    return request.getRequestURI().substring(request.getContextPath().length());</span>
+  }
+
+  /** 令牌面向的系统：/api/apps/{应用编码}/... 为该应用，其余接口为权限系统自身（{@link BusinessAccess#CONSOLE}）。 */
+  static String audience(String route) {
+<span class="fc bfc" id="L27" title="All 2 branches covered.">    if (!route.startsWith(&quot;/api/apps/&quot;)) return BusinessAccess.CONSOLE;</span>
+<span class="fc" id="L28">    String rest = route.substring(&quot;/api/apps/&quot;.length());</span>
+<span class="fc" id="L29">    int slash = rest.indexOf('/');</span>
+<span class="pc bpc" id="L30" title="1 of 2 branches missed.">    return slash &lt; 0 ? rest : rest.substring(0, slash);</span>
+  }
+
+  /** 只需登录即可访问的个人接口与接入应用接口。 */
+  static boolean selfService(String route) {
+<span class="fc bfc" id="L35" title="All 6 branches covered.">    return route.equals(&quot;/api/me&quot;) || route.startsWith(&quot;/api/me/&quot;) || route.startsWith(&quot;/api/apps/&quot;);</span>
+  }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

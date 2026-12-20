@@ -109,14 +109,16 @@ public class PermissionService implements PermissionUseCase {
 
   /**
    * 修改名称、类型、菜单地址与上级，编码、所属应用和生效状态不变；不存在抛 {@code PERMISSION_NOT_FOUND}，
-   * 结构规则见 {@code apply}。已有角色授权和 API 绑定保留；改动在事务提交时由脏检查写回，不写审计日志。
+   * 结构规则见 {@code apply}。内置菜单与按钮只许改名：改类型、菜单地址或上级抛 {@code CONSOLE_BUILT_IN}（409），
+   * 否则前端路由与菜单路径对不上，全体（含管理员）会被锁在控制台外。已有角色授权和 API 绑定保留；改动在事务提交时由脏检查写回，不写审计日志。
    */
   @Transactional
   public PermissionData.View update(Long id, PermissionData.Update input) {
-<span class="fc" id="L116">    Permission p = require(id);</span>
-<span class="fc" id="L117">    apply(</span>
-<span class="fc" id="L118">        p, input.name(), PermissionType.valueOf(input.type()), input.menuPath(), input.parentId());</span>
-<span class="fc" id="L119">    return view(p);</span>
+<span class="fc" id="L117">    Permission p = require(id);</span>
+<span class="fc" id="L118">    protectBuiltInStructure(p, input);</span>
+<span class="fc" id="L119">    apply(</span>
+<span class="fc" id="L120">        p, input.name(), PermissionType.valueOf(input.type()), input.menuPath(), input.parentId());</span>
+<span class="fc" id="L121">    return view(p);</span>
   }
 
   /**
@@ -126,13 +128,13 @@ public class PermissionService implements PermissionUseCase {
    */
   @Transactional
   public PermissionData.View status(Long id, boolean active) {
-<span class="fc" id="L129">    duties.lock();</span>
-<span class="fc" id="L130">    Permission p = require(id);</span>
-<span class="fc bfc" id="L131" title="All 2 branches covered.">    if (!active) protectBuiltIn(p);</span>
-<span class="fc" id="L132">    p.setActive(active);</span>
-<span class="fc" id="L133">    var result = view(p);</span>
-<span class="fc" id="L134">    duties.validate();</span>
-<span class="fc" id="L135">    return result;</span>
+<span class="fc" id="L131">    duties.lock();</span>
+<span class="fc" id="L132">    Permission p = require(id);</span>
+<span class="fc bfc" id="L133" title="All 2 branches covered.">    if (!active) protectBuiltIn(p);</span>
+<span class="fc" id="L134">    p.setActive(active);</span>
+<span class="fc" id="L135">    var result = view(p);</span>
+<span class="fc" id="L136">    duties.validate();</span>
+<span class="fc" id="L137">    return result;</span>
   }
 
   /**
@@ -141,13 +143,13 @@ public class PermissionService implements PermissionUseCase {
    */
   @Transactional
   public void delete(Long id) {
-<span class="fc" id="L144">    Permission p = require(id);</span>
-<span class="fc" id="L145">    protectBuiltIn(p);</span>
-<span class="fc bfc" id="L146" title="All 2 branches covered.">    if (permissions.existsByParent_Id(id)</span>
-<span class="fc bfc" id="L147" title="All 2 branches covered.">        || grants.existsByPermission_Id(id)</span>
-<span class="pc bpc" id="L148" title="1 of 2 branches missed.">        || bindings.existsByPermission_Id(id)) throw new ConflictException(&quot;PERMISSION_IN_USE&quot;, &quot;仍有子节点、角色授权或 API 绑定&quot;);</span>
-<span class="fc" id="L149">    permissions.delete(p);</span>
-<span class="fc" id="L150">  }</span>
+<span class="fc" id="L146">    Permission p = require(id);</span>
+<span class="fc" id="L147">    protectBuiltIn(p);</span>
+<span class="fc bfc" id="L148" title="All 2 branches covered.">    if (permissions.existsByParent_Id(id)</span>
+<span class="fc bfc" id="L149" title="All 2 branches covered.">        || grants.existsByPermission_Id(id)</span>
+<span class="pc bpc" id="L150" title="1 of 2 branches missed.">        || bindings.existsByPermission_Id(id)) throw new ConflictException(&quot;PERMISSION_IN_USE&quot;, &quot;仍有子节点、角色授权或 API 绑定&quot;);</span>
+<span class="fc" id="L151">    permissions.delete(p);</span>
+<span class="fc" id="L152">  }</span>
 
   /**
    * 把 API 资源绑定到菜单或按钮：两端须存在（{@code PERMISSION_NOT_FOUND}、{@code API_RESOURCE_NOT_FOUND}）
@@ -156,13 +158,13 @@ public class PermissionService implements PermissionUseCase {
    */
   @Transactional
   public void bind(Long permissionId, Long resourceId) {
-<span class="fc" id="L159">    Permission permission = require(permissionId);</span>
-<span class="fc" id="L160">    com.cdwy.permission.entity.resource.ApiResource resource = resources.require(resourceId);</span>
-<span class="fc bfc" id="L161" title="All 2 branches covered.">    if (!permission.getSystem().getId().equals(resource.getSystem().getId()))</span>
-<span class="fc" id="L162">      throw new InvalidDataException(&quot;BINDING_SYSTEM_MISMATCH&quot;, &quot;前端权限与 API 资源必须属于同一应用&quot;);</span>
-<span class="fc bfc" id="L163" title="All 2 branches covered.">    if (!bindings.existsByPermission_IdAndResource_Id(permissionId, resourceId))</span>
-<span class="fc" id="L164">      bindings.save(new PermissionApi(permission, resource));</span>
-<span class="fc" id="L165">  }</span>
+<span class="fc" id="L161">    Permission permission = require(permissionId);</span>
+<span class="fc" id="L162">    com.cdwy.permission.entity.resource.ApiResource resource = resources.require(resourceId);</span>
+<span class="fc bfc" id="L163" title="All 2 branches covered.">    if (!permission.getSystem().getId().equals(resource.getSystem().getId()))</span>
+<span class="fc" id="L164">      throw new InvalidDataException(&quot;BINDING_SYSTEM_MISMATCH&quot;, &quot;前端权限与 API 资源必须属于同一应用&quot;);</span>
+<span class="fc bfc" id="L165" title="All 2 branches covered.">    if (!bindings.existsByPermission_IdAndResource_Id(permissionId, resourceId))</span>
+<span class="fc" id="L166">      bindings.save(new PermissionApi(permission, resource));</span>
+<span class="fc" id="L167">  }</span>
 
   /**
    * 解除绑定，保留 API 资源登记：两端须存在（{@code PERMISSION_NOT_FOUND}、{@code API_RESOURCE_NOT_FOUND}），
@@ -170,24 +172,24 @@ public class PermissionService implements PermissionUseCase {
    */
   @Transactional
   public void unbind(Long permissionId, Long resourceId) {
-<span class="fc" id="L173">    require(permissionId);</span>
-<span class="fc" id="L174">    resources.require(resourceId);</span>
-<span class="fc" id="L175">    bindings.deleteByPermission_IdAndResource_Id(permissionId, resourceId);</span>
-<span class="fc" id="L176">  }</span>
+<span class="fc" id="L175">    require(permissionId);</span>
+<span class="fc" id="L176">    resources.require(resourceId);</span>
+<span class="fc" id="L177">    bindings.deleteByPermission_IdAndResource_Id(permissionId, resourceId);</span>
+<span class="fc" id="L178">  }</span>
 
   /** 该权限绑定的 API 资源，含已停用的；权限不存在抛 {@code PERMISSION_NOT_FOUND}。 */
   public List&lt;ResourceData.View&gt; resources(Long permissionId) {
-<span class="fc" id="L180">    require(permissionId);</span>
-<span class="fc" id="L181">    return bindings.findAllByPermission_Id(permissionId).stream()</span>
-<span class="fc" id="L182">        .map(b -&gt; ApiResourceService.view(b.getResource()))</span>
-<span class="fc" id="L183">        .toList();</span>
+<span class="fc" id="L182">    require(permissionId);</span>
+<span class="fc" id="L183">    return bindings.findAllByPermission_Id(permissionId).stream()</span>
+<span class="fc" id="L184">        .map(b -&gt; ApiResourceService.view(b.getResource()))</span>
+<span class="fc" id="L185">        .toList();</span>
   }
 
   /** 自身及每一级上级都生效且所属应用启用才算可用；授予与有效权限计算都以此为准，祖先失效会屏蔽整棵子树。 */
   public static boolean usable(Permission p) {
-<span class="fc bfc" id="L188" title="All 2 branches covered.">    for (Permission n = p; n != null; n = n.getParent())</span>
-<span class="fc bfc" id="L189" title="All 4 branches covered.">      if (!n.getActive() || !n.getSystem().getEnabled()) return false;</span>
-<span class="fc" id="L190">    return true;</span>
+<span class="fc bfc" id="L190" title="All 2 branches covered.">    for (Permission n = p; n != null; n = n.getParent())</span>
+<span class="fc bfc" id="L191" title="All 4 branches covered.">      if (!n.getActive() || !n.getSystem().getEnabled()) return false;</span>
+<span class="fc" id="L192">    return true;</span>
   }
 
   /**
@@ -196,28 +198,28 @@ public class PermissionService implements PermissionUseCase {
    * 不随授权来源的遍历顺序变化。
    */
   public static List&lt;PermissionData.Tree&gt; tree(Collection&lt;Permission&gt; granted) {
-<span class="fc" id="L199">    Map&lt;Long, Permission&gt; nodes = new TreeMap&lt;&gt;();</span>
-<span class="fc" id="L200">    Set&lt;Long&gt; exact = new HashSet&lt;&gt;();</span>
-<span class="fc bfc" id="L201" title="All 2 branches covered.">    for (Permission p : granted) {</span>
-<span class="fc" id="L202">      exact.add(p.getId());</span>
-<span class="fc bfc" id="L203" title="All 2 branches covered.">      for (Permission n = p; n != null; n = n.getParent()) nodes.putIfAbsent(n.getId(), n);</span>
-<span class="fc" id="L204">    }</span>
-<span class="fc" id="L205">    return nodes.values().stream()</span>
-<span class="fc bfc" id="L206" title="All 2 branches covered.">        .filter(p -&gt; p.getParent() == null)</span>
-<span class="fc" id="L207">        .map(p -&gt; branch(p, nodes.values(), exact))</span>
-<span class="fc" id="L208">        .toList();</span>
+<span class="fc" id="L201">    Map&lt;Long, Permission&gt; nodes = new TreeMap&lt;&gt;();</span>
+<span class="fc" id="L202">    Set&lt;Long&gt; exact = new HashSet&lt;&gt;();</span>
+<span class="fc bfc" id="L203" title="All 2 branches covered.">    for (Permission p : granted) {</span>
+<span class="fc" id="L204">      exact.add(p.getId());</span>
+<span class="fc bfc" id="L205" title="All 2 branches covered.">      for (Permission n = p; n != null; n = n.getParent()) nodes.putIfAbsent(n.getId(), n);</span>
+<span class="fc" id="L206">    }</span>
+<span class="fc" id="L207">    return nodes.values().stream()</span>
+<span class="fc bfc" id="L208" title="All 2 branches covered.">        .filter(p -&gt; p.getParent() == null)</span>
+<span class="fc" id="L209">        .map(p -&gt; branch(p, nodes.values(), exact))</span>
+<span class="fc" id="L210">        .toList();</span>
   }
 
   /** 递归构造以 {@code p} 为根的子树；下级沿用 {@code nodes} 的标识升序。 */
   private static PermissionData.Tree branch(
       Permission p, Collection&lt;Permission&gt; nodes, Set&lt;Long&gt; exact) {
-<span class="fc" id="L214">    return new PermissionData.Tree(</span>
-<span class="fc" id="L215">        view(p),</span>
-<span class="fc" id="L216">        exact.contains(p.getId()),</span>
-<span class="fc" id="L217">        nodes.stream()</span>
-<span class="fc bfc" id="L218" title="All 4 branches covered.">            .filter(n -&gt; n.getParent() != null &amp;&amp; n.getParent().getId().equals(p.getId()))</span>
-<span class="fc" id="L219">            .map(n -&gt; branch(n, nodes, exact))</span>
-<span class="fc" id="L220">            .toList());</span>
+<span class="fc" id="L216">    return new PermissionData.Tree(</span>
+<span class="fc" id="L217">        view(p),</span>
+<span class="fc" id="L218">        exact.contains(p.getId()),</span>
+<span class="fc" id="L219">        nodes.stream()</span>
+<span class="fc bfc" id="L220" title="All 4 branches covered.">            .filter(n -&gt; n.getParent() != null &amp;&amp; n.getParent().getId().equals(p.getId()))</span>
+<span class="fc" id="L221">            .map(n -&gt; branch(n, nodes, exact))</span>
+<span class="fc" id="L222">            .toList());</span>
   }
 
   /**
@@ -225,16 +227,28 @@ public class PermissionService implements PermissionUseCase {
    * {@code systemId} 为空时返回全部应用，不校验应用是否存在。
    */
   public List&lt;PermissionData.Tree&gt; tree(Long systemId) {
-<span class="fc" id="L228">    return tree(</span>
-<span class="fc bfc" id="L229" title="All 2 branches covered.">        (systemId == null</span>
-<span class="fc" id="L230">            ? permissions.findAll(org.springframework.data.domain.Sort.by(&quot;id&quot;))</span>
-<span class="fc" id="L231">            : permissions.findAllBySystem_IdOrderById(systemId)));</span>
+<span class="fc" id="L230">    return tree(</span>
+<span class="fc bfc" id="L231" title="All 2 branches covered.">        (systemId == null</span>
+<span class="fc" id="L232">            ? permissions.findAll(org.springframework.data.domain.Sort.by(&quot;id&quot;))</span>
+<span class="fc" id="L233">            : permissions.findAllBySystem_IdOrderById(systemId)));</span>
   }
+
+  /** 内置菜单与按钮的结构（类型、菜单地址、上级）不可改，只许改名；与原值相同的提交照常放行。 */
+  private static void protectBuiltInStructure(Permission p, PermissionData.Update input) {
+<span class="fc bfc" id="L238" title="All 2 branches covered.">    if (!ConsoleCatalog.isEntry(p.getCode())) return;</span>
+<span class="pc bpc" id="L239" title="1 of 4 branches missed.">    String path = input.menuPath() == null || input.menuPath().isBlank() ? null : input.menuPath();</span>
+<span class="pc bpc" id="L240" title="1 of 2 branches missed.">    Long parentId = p.getParent() == null ? null : p.getParent().getId();</span>
+<span class="fc bfc" id="L241" title="All 2 branches covered.">    if (!p.getType().name().equals(input.type())</span>
+<span class="fc bfc" id="L242" title="All 2 branches covered.">        || !Objects.equals(p.getMenuPath(), path)</span>
+<span class="fc bfc" id="L243" title="All 2 branches covered.">        || !Objects.equals(parentId, input.parentId()))</span>
+<span class="fc" id="L244">      throw new ConflictException(</span>
+          &quot;CONSOLE_BUILT_IN&quot;, &quot;权限管理系统的内置菜单与按钮只能改名，类型、父级与菜单路径不能修改&quot;);
+<span class="fc" id="L246">  }</span>
 
   /** 控制台的内置菜单与按钮：停用或删除后所有人（包括管理员）都用不了对应页面，可能连恢复它的页面也打不开，抛 {@code CONSOLE_BUILT_IN}（409）。 */
   private static void protectBuiltIn(Permission p) {
-<span class="fc bfc" id="L236" title="All 2 branches covered.">    if (ConsoleCatalog.isEntry(p.getCode()))</span>
-<span class="fc" id="L237">      throw new ConflictException(&quot;CONSOLE_BUILT_IN&quot;, &quot;权限管理系统的内置菜单与按钮不能停用或删除&quot;);</span>
-<span class="fc" id="L238">  }</span>
+<span class="fc bfc" id="L250" title="All 2 branches covered.">    if (ConsoleCatalog.isEntry(p.getCode()))</span>
+<span class="fc" id="L251">      throw new ConflictException(&quot;CONSOLE_BUILT_IN&quot;, &quot;权限管理系统的内置菜单与按钮不能停用或删除&quot;);</span>
+<span class="fc" id="L252">  }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

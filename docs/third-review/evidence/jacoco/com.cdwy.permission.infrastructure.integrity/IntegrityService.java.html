@@ -30,9 +30,9 @@ public class IntegrityService implements IntegrityUseCase {
   public void resign(String table, Long id) {
 <span class="fc" id="L31">    duties.lock();</span>
 <span class="fc" id="L32">    Class&lt;? extends SignedRow&gt; type = TYPES.get(table);</span>
-<span class="pc bpc" id="L33" title="1 of 2 branches missed.">    SignedRow row = type == null ? null : em.find(type, id, LockModeType.PESSIMISTIC_WRITE);</span>
-<span class="pc bpc" id="L34" title="1 of 2 branches missed.">    if (row == null) throw new ResourceNotFoundException(&quot;ROW_NOT_FOUND&quot;, &quot;记录不存在&quot;);</span>
-<span class="pc bpc" id="L35" title="1 of 2 branches missed.">    if (row.getTrusted()) return;</span>
+<span class="fc bfc" id="L33" title="All 2 branches covered.">    SignedRow row = type == null ? null : em.find(type, id, LockModeType.PESSIMISTIC_WRITE);</span>
+<span class="fc bfc" id="L34" title="All 2 branches covered.">    if (row == null) throw new ResourceNotFoundException(&quot;ROW_NOT_FOUND&quot;, &quot;记录不存在&quot;);</span>
+<span class="fc bfc" id="L35" title="All 2 branches covered.">    if (row.getTrusted()) return;</span>
 <span class="fc" id="L36">    row.setTrusted(true);</span>
 <span class="fc" id="L37">    listener.sign(row);</span>
 <span class="fc" id="L38">    duties.validate();</span>

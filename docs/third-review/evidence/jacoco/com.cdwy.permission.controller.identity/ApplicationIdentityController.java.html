@@ -10,6 +10,7 @@ import com.cdwy.permission.service.port.data.IdentityData;
 import com.cdwy.permission.service.port.identity.ApplicationIdentityUseCase;
 import com.cdwy.permission.vo.common.PageVO;
 import com.cdwy.permission.vo.identity.ApiAuthorityCheckVO;
+import com.cdwy.permission.vo.identity.ApiAuthorityListVO;
 import com.cdwy.permission.vo.identity.IdentityAuditLogVO;
 import com.cdwy.permission.vo.identity.IdentityCurrentUserVO;
 import com.cdwy.permission.vo.identity.IdentityDepartmentUserVO;
@@ -57,20 +58,20 @@ public class ApplicationIdentityController {
   /** 用学号或工号与密码登录；密码只用于校验，不落日志。 */
   @PostMapping(&quot;/auth/login&quot;)
   public LoginVO login(@PathVariable String systemCode, @Valid @RequestBody IdentityLoginDTO body) {
-<span class="fc" id="L60">    return mapper.toVO(auth.loginTo(mapper.toCommand(body, systemCode)));</span>
+<span class="fc" id="L61">    return mapper.toVO(auth.loginTo(mapper.toCommand(body, systemCode)));</span>
   }
 
   /** 退出登录：本人已签发的令牌全部失效（本系统不保存令牌，靠凭证版本实现）。 */
   @PostMapping(&quot;/auth/logout&quot;)
   @ResponseStatus(HttpStatus.NO_CONTENT)
   public void logout(HttpServletRequest request) {
-<span class="fc" id="L67">    auth.logout(CurrentUser.from(request).id());</span>
-<span class="fc" id="L68">  }</span>
+<span class="fc" id="L68">    auth.logout(CurrentUser.from(request).id());</span>
+<span class="fc" id="L69">  }</span>
 
   /** 当前用户在该应用内的有效角色与权限码；授权变更在下一次调用立即体现。 */
   @GetMapping(&quot;/auth/me&quot;)
   public IdentityCurrentUserVO me(@PathVariable String systemCode, HttpServletRequest request) {
-<span class="fc" id="L73">    return mapper.toVO(identity.current(CurrentUser.from(request).id(), systemCode));</span>
+<span class="fc" id="L74">    return mapper.toVO(identity.current(CurrentUser.from(request).id(), systemCode));</span>
   }
 
   /** 是否拥有指定的前端菜单或按钮权限码；接入应用前端每次切换路由都会调用。 */
@@ -79,8 +80,15 @@ public class ApplicationIdentityController {
       @PathVariable String systemCode,
       @PathVariable @Size(max = 128, message = &quot;最长 128 个字符&quot;) String permission,
       HttpServletRequest request) {
-<span class="fc" id="L82">    return mapper.toPermissionCheckVO(</span>
-<span class="fc" id="L83">        identity.permitted(CurrentUser.from(request).id(), systemCode, permission));</span>
+<span class="fc" id="L83">    return mapper.toPermissionCheckVO(</span>
+<span class="fc" id="L84">        identity.permitted(CurrentUser.from(request).id(), systemCode, permission));</span>
+  }
+
+  /** 本人在该应用内可调用的全部后端 API 权限码；课程系统教师登录后用新令牌载入一次。 */
+  @GetMapping(&quot;/auth/api-permissions&quot;)
+  public ApiAuthorityListVO apis(@PathVariable String systemCode, HttpServletRequest request) {
+<span class="fc" id="L90">    return mapper.toApiAuthorityListVO(</span>
+<span class="fc" id="L91">        identity.apiPermissions(CurrentUser.from(request).id(), systemCode));</span>
   }
 
   /** 能否调用 operationId 对应的接口。 */
@@ -89,8 +97,8 @@ public class ApplicationIdentityController {
       @PathVariable String systemCode,
       @PathVariable @Size(max = 128, message = &quot;最长 128 个字符&quot;) String operationId,
       HttpServletRequest request) {
-<span class="fc" id="L92">    return mapper.toVO(</span>
-<span class="fc" id="L93">        identity.apiPermission(CurrentUser.from(request).id(), systemCode, operationId));</span>
+<span class="fc" id="L100">    return mapper.toVO(</span>
+<span class="fc" id="L101">        identity.apiPermission(CurrentUser.from(request).id(), systemCode, operationId));</span>
   }
 
   /** 逐层查询部门（不传 parentId 为根部门）。 */
@@ -105,8 +113,8 @@ public class ApplicationIdentityController {
           @Min(value = 1, message = &quot;须在 1 到 100 之间&quot;)
           @Max(value = 100, message = &quot;须在 1 到 100 之间&quot;)
           int pageSize) {
-<span class="fc" id="L108">    return mapper.toDepartmentPageVO(</span>
-<span class="fc" id="L109">        identity.departments(systemCode, parentId, new IdentityData.Query(keyword, page, pageSize)));</span>
+<span class="fc" id="L116">    return mapper.toDepartmentPageVO(</span>
+<span class="fc" id="L117">        identity.departments(systemCode, parentId, new IdentityData.Query(keyword, page, pageSize)));</span>
   }
 
   /** 查询部门下的用户（按工号、学号或姓名）。 */
@@ -121,8 +129,8 @@ public class ApplicationIdentityController {
           @Min(value = 1, message = &quot;须在 1 到 100 之间&quot;)
           @Max(value = 100, message = &quot;须在 1 到 100 之间&quot;)
           int pageSize) {
-<span class="fc" id="L124">    return mapper.toDepartmentUserPageVO(</span>
-<span class="fc" id="L125">        identity.departmentUsers(</span>
+<span class="fc" id="L132">    return mapper.toDepartmentUserPageVO(</span>
+<span class="fc" id="L133">        identity.departmentUsers(</span>
             systemCode, departmentId, new IdentityData.Query(keyword, page, pageSize)));
   }
 
@@ -132,7 +140,7 @@ public class ApplicationIdentityController {
   public IdentityUserVO user(
       @PathVariable String systemCode,
       @PathVariable @Size(max = 64, message = &quot;最长 64 个字符&quot;) String userId) {
-<span class="fc" id="L135">    return mapper.toVO(identity.lookup(systemCode, userId));</span>
+<span class="fc" id="L143">    return mapper.toVO(identity.lookup(systemCode, userId));</span>
   }
 
   /** 查询该应用的审计记录；调用者须为管理员或在该应用内至少拥有一项有效权限。 */
@@ -152,10 +160,10 @@ public class ApplicationIdentityController {
           @Max(value = 100, message = &quot;须在 1 到 100 之间&quot;)
           int pageSize,
       HttpServletRequest request) {
-<span class="fc" id="L155">    CurrentUser user = CurrentUser.from(request);</span>
-<span class="fc" id="L156">    return mapper.toVO(</span>
-<span class="fc" id="L157">        identity.auditLogs(</span>
-<span class="fc" id="L158">            user.id(),</span>
+<span class="fc" id="L163">    CurrentUser user = CurrentUser.from(request);</span>
+<span class="fc" id="L164">    return mapper.toVO(</span>
+<span class="fc" id="L165">        identity.auditLogs(</span>
+<span class="fc" id="L166">            user.id(),</span>
             systemCode,
             new AuditData.Query(actor, actorId, target, from, to, page, pageSize)));
   }
@@ -167,8 +175,8 @@ public class ApplicationIdentityController {
       @PathVariable String systemCode,
       @Valid @RequestBody IdentityAuditWriteDTO body,
       HttpServletRequest request) {
-<span class="fc" id="L170">    return mapper.toVO(</span>
-<span class="fc" id="L171">        identity.writeAuditLog(CurrentUser.from(request).id(), systemCode, mapper.toCommand(body)));</span>
+<span class="fc" id="L178">    return mapper.toVO(</span>
+<span class="fc" id="L179">        identity.writeAuditLog(CurrentUser.from(request).id(), systemCode, mapper.toCommand(body)));</span>
   }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

@@ -71,7 +71,7 @@ public class JwtTokenService {
    * {@code cv}、非空 {@code aud} 和不晚于当前时间的签发时间。只校验令牌本身，账号状态与目标系统由调用方检查；任何不符都抛同一个 401 提示。
    */
   public Identity verify(String header) {
-<span class="pc bpc" id="L74" title="1 of 4 branches missed.">    if (header == null || !header.regionMatches(true, 0, &quot;Bearer &quot;, 0, 7)) throw invalid();</span>
+<span class="fc bfc" id="L74" title="All 4 branches covered.">    if (header == null || !header.regionMatches(true, 0, &quot;Bearer &quot;, 0, 7)) throw invalid();</span>
     try {
       Claims claims =
 <span class="fc" id="L77">          Jwts.parser()</span>

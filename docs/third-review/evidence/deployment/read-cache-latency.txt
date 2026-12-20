@@ -1,0 +1,19 @@
+读缓存接口耗时：上线前后对比（2026-12-20）
+
+来源：权限系统 Mongo 请求日志 permission_logs.request_events，只统计 2xx 响应；
+接口按路径归类（/api/apps/{应用编码}/auth/...），elapsedMs 为后端记录的处理耗时。
+上线前 = 2026-12-15 03:00Z ~ 2026-12-20 13:55:42Z（镜像 94985a0：读缓存前对 13 张表全量读取并计算 HMAC 作为版本）
+上线后 = 2026-12-20 13:55:42Z 起（镜像 178101a：版本取自触发器维护的 sys_data_version，13 行）
+
+== 上线前
+auth/api-permissions                n=383   avg=4.0ms    p50=0ms  p90=11ms
+auth/api-permissions/{operationId}  n=1074  avg=167.8ms  p50=0ms  p90=555ms
+auth/me                             n=1651  avg=200.6ms  p50=0ms  p90=679ms
+
+== 上线后（课程系统登记脚本与公网联调产生的请求）
+auth/api-permissions                n=126   avg=2.1ms    p50=0ms  p90=9ms
+auth/api-permissions/{operationId}  n=396   avg=2.0ms    p50=0ms  p90=5ms
+auth/me                             n=562   avg=2.6ms    p50=0ms  p90=6ms
+
+auth/api-permissions 不走读缓存，作对照。
+本机同一接口在 1 万用户数据量下的命中耗时：中位 134.57 ms → 3.70 ms，p90 140.35 ms → 4.28 ms。

@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ApiAccessManager.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">nified-permission-system</a> &gt; <a href="index.source.html" class="el_package">com.cdwy.permission.config</a> &gt; <span class="el_source">ApiAccessManager.java</span></div><h1>ApiAccessManager.java</h1><pre class="source lang-java linenums">package com.cdwy.permission.config;
+
+import com.cdwy.permission.service.port.error.ForbiddenException;
+import com.cdwy.permission.service.port.rbac.AuthorizationUseCase;
+import jakarta.servlet.http.HttpServletRequest;
+import java.util.function.Supplier;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.server.RequestPath;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authorization.AuthorizationDecision;
+import org.springframework.security.authorization.AuthorizationManager;
+import org.springframework.security.authorization.AuthorizationResult;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.web.access.intercept.RequestAuthorizationContext;
+import org.springframework.web.method.HandlerMethod;
+import org.springframework.web.servlet.HandlerExecutionChain;
+import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
+import org.springframework.web.util.ServletRequestPathUtils;
+
+/**
+ * 接口授权（Spring Security {@link AuthorizationManager}）：按控制器方法登记的访问规则判断当前用户能否调用接口。
+ *
+ * &lt;ul&gt;
+ *   &lt;li&gt;路径或 HTTP 方法没有对应的控制器方法：放行给 MVC，由它返回统一的 404（或 405 等）；
+ *   &lt;li&gt;匿名请求：拒绝，由认证入口返回 401；
+ *   &lt;li&gt;标注 {@link AppAccess} 的统一身份目录接口：按被调用应用的 API 资源授权，路径去掉 {@code /api/apps/{应用编码}} 前缀；
+ *   &lt;li&gt;/api/me 与 /api/apps/{应用编码}/... 的其余接口：只要求登录；
+ *   &lt;li&gt;标注 {@link BusinessAccess}（方法上优先，其次类上）的接口：按登记应用的 API 资源和用户的有效授权链判断；
+ *   &lt;li&gt;没有登记访问规则的接口一律拒绝。
+ * &lt;/ul&gt;
+ *
+ * &lt;p&gt;拒绝时抛 {@link AccessDeniedException}，消息为用例给出的原因，由 {@link ApiSecurityErrors} 输出 403。
+ */
+final class ApiAccessManager implements AuthorizationManager&lt;RequestAuthorizationContext&gt; {
+<span class="fc" id="L36">  private static final Logger log = LoggerFactory.getLogger(ApiAccessManager.class);</span>
+<span class="fc" id="L37">  private static final AuthorizationDecision GRANTED = new AuthorizationDecision(true);</span>
+<span class="fc" id="L38">  private static final AuthorizationDecision DENIED = new AuthorizationDecision(false);</span>
+  private final AuthorizationUseCase authorization;
+  private final RequestMappingHandlerMapping handlers;
+
+<span class="fc" id="L42">  ApiAccessManager(AuthorizationUseCase authorization, RequestMappingHandlerMapping handlers) {</span>
+<span class="fc" id="L43">    this.authorization = authorization;</span>
+<span class="fc" id="L44">    this.handlers = handlers;</span>
+<span class="fc" id="L45">  }</span>
+
+  @Override
+  public AuthorizationResult authorize(
+      Supplier&lt;? extends Authentication&gt; authentication, RequestAuthorizationContext context) {
+<span class="fc" id="L50">    HttpServletRequest request = context.getRequest();</span>
+<span class="fc" id="L51">    HandlerMethod method = handler(request);</span>
+<span class="fc bfc" id="L52" title="All 2 branches covered.">    if (method == null) return GRANTED;</span>
+<span class="fc bfc" id="L53" title="All 2 branches covered.">    if (!(authentication.get().getPrincipal() instanceof CurrentUser user)) return DENIED;</span>
+    try {
+<span class="fc" id="L55">      require(user, method, request.getMethod(), ApiRoutes.path(request));</span>
+<span class="fc" id="L56">    } catch (ForbiddenException denied) {</span>
+<span class="fc" id="L57">      throw new AccessDeniedException(denied.getMessage());</span>
+<span class="fc" id="L58">    }</span>
+<span class="fc" id="L59">    return GRANTED;</span>
+  }
+
+  /** 按接口登记的访问规则授权，不通过时抛 {@link ForbiddenException}。 */
+  private void require(CurrentUser user, HandlerMethod method, String verb, String route) {
+<span class="fc bfc" id="L64" title="All 2 branches covered.">    if (method.hasMethodAnnotation(AppAccess.class)) {</span>
+<span class="fc" id="L65">      String app = ApiRoutes.audience(route);</span>
+<span class="fc" id="L66">      authorization.requireApi(</span>
+<span class="fc" id="L67">          user.id(), app, verb, route.substring((&quot;/api/apps/&quot; + app).length()));</span>
+<span class="fc" id="L68">      return;</span>
+    }
+<span class="fc bfc" id="L70" title="All 2 branches covered.">    if (ApiRoutes.selfService(route)) return;</span>
+<span class="fc" id="L71">    BusinessAccess rule = method.getMethodAnnotation(BusinessAccess.class);</span>
+<span class="pc bpc" id="L72" title="1 of 2 branches missed.">    if (rule == null) rule = method.getBeanType().getAnnotation(BusinessAccess.class);</span>
+<span class="fc bfc" id="L73" title="All 2 branches covered.">    if (rule == null) {</span>
+<span class="fc" id="L74">      log.warn(&quot;拒绝访问未登记访问规则的接口 {} {}&quot;, verb, route);</span>
+<span class="fc" id="L75">      throw new ForbiddenException(&quot;此接口未登记访问规则&quot;);</span>
+    }
+<span class="fc" id="L77">    authorization.requireApi(user.id(), rule.value(), verb, route);</span>
+<span class="fc" id="L78">  }</span>
+
+  /**
+   * 处理该请求的控制器方法；路径、HTTP 方法或媒体类型不匹配时为 {@code null}，MVC 随后会按同样的匹配结果返回 404、405 等。
+   *
+   * &lt;p&gt;映射查找需要已解析的请求路径；查找结束后恢复请求原来的解析结果，不影响 DispatcherServlet。
+   */
+  private HandlerMethod handler(HttpServletRequest request) {
+    RequestPath previous =
+<span class="pc bpc" id="L87" title="1 of 2 branches missed.">        ServletRequestPathUtils.hasParsedRequestPath(request)</span>
+<span class="fc" id="L88">            ? ServletRequestPathUtils.getParsedRequestPath(request)</span>
+<span class="pc" id="L89">            : null;</span>
+<span class="fc" id="L90">    ServletRequestPathUtils.parseAndCache(request);</span>
+    try {
+<span class="fc" id="L92">      HandlerExecutionChain chain = handlers.getHandler(request);</span>
+<span class="pc bpc" id="L93" title="1 of 4 branches missed.">      return chain != null &amp;&amp; chain.getHandler() instanceof HandlerMethod method ? method : null;</span>
+<span class="nc" id="L94">    } catch (Exception unmatched) {</span>
+<span class="nc" id="L95">      return null;</span>
+    } finally {
+<span class="fc" id="L97">      ServletRequestPathUtils.setParsedRequestPath(previous, request);</span>
+    }
+  }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

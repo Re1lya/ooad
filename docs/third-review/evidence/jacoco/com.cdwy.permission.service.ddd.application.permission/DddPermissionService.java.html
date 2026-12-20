@@ -86,88 +86,90 @@ public class DddPermissionService implements PermissionUseCase {
 <span class="fc" id="L86">    return view(permissions.save(n));</span>
   }
 
-  /** 修改父级时重新检查整条路径。 */
+  /** 修改父级时重新检查整条路径；内置菜单与按钮只许改名，改类型、父级或菜单路径抛 {@code CONSOLE_BUILT_IN}。 */
   @Transactional
   public PermissionData.View update(Long id, PermissionData.Update input) {
 <span class="fc" id="L92">    FrontendPermission n = require(id);</span>
-<span class="fc" id="L93">    n.edit(</span>
-<span class="fc" id="L94">        input.name(),</span>
-<span class="fc" id="L95">        input.type(),</span>
-<span class="fc" id="L96">        input.menuPath(),</span>
-<span class="fc" id="L97">        input.parentId(),</span>
-<span class="fc" id="L98">        nodes(),</span>
-<span class="fc" id="L99">        permissions.hasChildren(id));</span>
-<span class="fc" id="L100">    return view(permissions.save(n));</span>
+<span class="fc" id="L93">    n.assertBuiltInStructureUnchanged(</span>
+<span class="fc" id="L94">        ConsoleCatalog.isEntry(n.getCode()), input.type(), input.menuPath(), input.parentId());</span>
+<span class="fc" id="L95">    n.edit(</span>
+<span class="fc" id="L96">        input.name(),</span>
+<span class="fc" id="L97">        input.type(),</span>
+<span class="fc" id="L98">        input.menuPath(),</span>
+<span class="fc" id="L99">        input.parentId(),</span>
+<span class="fc" id="L100">        nodes(),</span>
+<span class="fc" id="L101">        permissions.hasChildren(id));</span>
+<span class="fc" id="L102">    return view(permissions.save(n));</span>
   }
 
   /** 停用权限保留来源信息。 */
   @Transactional
   public PermissionData.View status(Long id, boolean active) {
-<span class="fc" id="L106">    duties.lock();</span>
-<span class="fc" id="L107">    FrontendPermission n = require(id);</span>
-<span class="fc" id="L108">    n.changeStatus(active, ConsoleCatalog.isEntry(n.getCode()));</span>
-<span class="fc" id="L109">    var result = view(permissions.save(n));</span>
-<span class="fc" id="L110">    duties.validate();</span>
-<span class="fc" id="L111">    return result;</span>
+<span class="fc" id="L108">    duties.lock();</span>
+<span class="fc" id="L109">    FrontendPermission n = require(id);</span>
+<span class="fc" id="L110">    n.changeStatus(active, ConsoleCatalog.isEntry(n.getCode()));</span>
+<span class="fc" id="L111">    var result = view(permissions.save(n));</span>
+<span class="fc" id="L112">    duties.validate();</span>
+<span class="fc" id="L113">    return result;</span>
   }
 
   /** 先解除子节点、角色授权与 API 绑定。 */
   @Transactional
   public void delete(Long id) {
-<span class="fc" id="L117">    FrontendPermission n = require(id);</span>
-<span class="fc" id="L118">    n.assertDeletable(</span>
-<span class="fc" id="L119">        ConsoleCatalog.isEntry(n.getCode()),</span>
-<span class="fc bfc" id="L120" title="All 2 branches covered.">        permissions.hasChildren(id)</span>
-<span class="fc bfc" id="L121" title="All 2 branches covered.">            || assignments.rolePermissions().stream().anyMatch(e -&gt; e.right().equals(id))</span>
-<span class="pc bpc" id="L122" title="1 of 2 branches missed.">            || assignments.bindings().stream().anyMatch(e -&gt; e.left().equals(id)));</span>
-<span class="fc" id="L123">    permissions.delete(id);</span>
-<span class="fc" id="L124">  }</span>
+<span class="fc" id="L119">    FrontendPermission n = require(id);</span>
+<span class="fc" id="L120">    n.assertDeletable(</span>
+<span class="fc" id="L121">        ConsoleCatalog.isEntry(n.getCode()),</span>
+<span class="fc bfc" id="L122" title="All 2 branches covered.">        permissions.hasChildren(id)</span>
+<span class="fc bfc" id="L123" title="All 2 branches covered.">            || assignments.rolePermissions().stream().anyMatch(e -&gt; e.right().equals(id))</span>
+<span class="pc bpc" id="L124" title="1 of 2 branches missed.">            || assignments.bindings().stream().anyMatch(e -&gt; e.left().equals(id)));</span>
+<span class="fc" id="L125">    permissions.delete(id);</span>
+<span class="fc" id="L126">  }</span>
 
   /** 对象维护同应用绑定规则。 */
   @Transactional
   public void bind(Long permissionId, Long resourceId) {
-<span class="fc" id="L129">    FrontendPermission n = require(permissionId);</span>
-<span class="fc" id="L130">    ProtectedResource r = resource(resourceId);</span>
-<span class="fc" id="L131">    n.assertBindable(r);</span>
-<span class="fc" id="L132">    assignments.bind(permissionId, resourceId);</span>
-<span class="fc" id="L133">  }</span>
+<span class="fc" id="L131">    FrontendPermission n = require(permissionId);</span>
+<span class="fc" id="L132">    ProtectedResource r = resource(resourceId);</span>
+<span class="fc" id="L133">    n.assertBindable(r);</span>
+<span class="fc" id="L134">    assignments.bind(permissionId, resourceId);</span>
+<span class="fc" id="L135">  }</span>
 
   /** 幂等解除绑定。 */
   @Transactional
   public void unbind(Long permissionId, Long resourceId) {
-<span class="fc" id="L138">    require(permissionId);</span>
-<span class="fc" id="L139">    resource(resourceId);</span>
-<span class="fc" id="L140">    assignments.unbind(permissionId, resourceId);</span>
-<span class="fc" id="L141">  }</span>
+<span class="fc" id="L140">    require(permissionId);</span>
+<span class="fc" id="L141">    resource(resourceId);</span>
+<span class="fc" id="L142">    assignments.unbind(permissionId, resourceId);</span>
+<span class="fc" id="L143">  }</span>
 
   /** 查询已绑定 API。 */
   public List&lt;ResourceData.View&gt; resources(Long id) {
-<span class="fc" id="L145">    require(id);</span>
-<span class="fc" id="L146">    return assignments.bindings().stream()</span>
-<span class="fc" id="L147">        .filter(e -&gt; e.left().equals(id))</span>
-<span class="fc" id="L148">        .map(e -&gt; resource(e.right()))</span>
-<span class="fc" id="L149">        .map(</span>
+<span class="fc" id="L147">    require(id);</span>
+<span class="fc" id="L148">    return assignments.bindings().stream()</span>
+<span class="fc" id="L149">        .filter(e -&gt; e.left().equals(id))</span>
+<span class="fc" id="L150">        .map(e -&gt; resource(e.right()))</span>
+<span class="fc" id="L151">        .map(</span>
             n -&gt;
-<span class="fc" id="L151">                new ResourceData.View(</span>
-<span class="fc" id="L152">                    n.getId(),</span>
-<span class="fc" id="L153">                    n.getSystemId(),</span>
-<span class="fc" id="L154">                    n.getName(),</span>
-<span class="fc" id="L155">                    n.getMethod(),</span>
-<span class="fc" id="L156">                    n.getPath(),</span>
-<span class="fc" id="L157">                    n.getActive(),</span>
-<span class="fc" id="L158">                    n.getCode(),</span>
-<span class="fc" id="L159">                    n.getOperationId()))</span>
-<span class="fc" id="L160">        .toList();</span>
+<span class="fc" id="L153">                new ResourceData.View(</span>
+<span class="fc" id="L154">                    n.getId(),</span>
+<span class="fc" id="L155">                    n.getSystemId(),</span>
+<span class="fc" id="L156">                    n.getName(),</span>
+<span class="fc" id="L157">                    n.getMethod(),</span>
+<span class="fc" id="L158">                    n.getPath(),</span>
+<span class="fc" id="L159">                    n.getActive(),</span>
+<span class="fc" id="L160">                    n.getCode(),</span>
+<span class="fc" id="L161">                    n.getOperationId()))</span>
+<span class="fc" id="L162">        .toList();</span>
   }
 
   /** 管理目录展示不把未授权祖先当成实际授权。 */
   public List&lt;PermissionData.Tree&gt; tree(Long systemId) {
-<span class="fc" id="L165">    List&lt;Long&gt; ids =</span>
-<span class="fc" id="L166">        permissions.all().stream()</span>
-<span class="fc bfc" id="L167" title="All 4 branches covered.">            .filter(n -&gt; systemId == null || n.getSystemId().equals(systemId))</span>
-<span class="fc" id="L168">            .map(FrontendPermission::getId)</span>
-<span class="fc" id="L169">            .toList();</span>
-<span class="fc" id="L170">    return directory().tree(ids);</span>
+<span class="fc" id="L167">    List&lt;Long&gt; ids =</span>
+<span class="fc" id="L168">        permissions.all().stream()</span>
+<span class="fc bfc" id="L169" title="All 4 branches covered.">            .filter(n -&gt; systemId == null || n.getSystemId().equals(systemId))</span>
+<span class="fc" id="L170">            .map(FrontendPermission::getId)</span>
+<span class="fc" id="L171">            .toList();</span>
+<span class="fc" id="L172">    return directory().tree(ids);</span>
   }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

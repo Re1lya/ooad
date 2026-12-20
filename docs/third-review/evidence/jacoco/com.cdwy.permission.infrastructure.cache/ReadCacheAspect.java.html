@@ -14,7 +14,6 @@ import org.springframework.cache.Cache;
 import org.springframework.core.annotation.Order;
 import org.springframework.data.redis.cache.RedisCacheManager;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.support.*;
 import org.springframework.web.context.request.*;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -36,127 +35,69 @@ public class ReadCacheAspect {
   /** 仅缓存无副作用的五类用例，目录额外从当前请求取得用户隔离键。 */
   @Around(&quot;execution(public * com.cdwy.permission.service..*(..))&quot;)
   public Object read(ProceedingJoinPoint point) throws Throwable {
-<span class="fc" id="L39">    String method = point.getSignature().getName();</span>
-<span class="fc" id="L40">    Object target = point.getTarget();</span>
-<span class="fc bfc" id="L41" title="All 2 branches covered.">    boolean identity =</span>
+<span class="fc" id="L38">    String method = point.getSignature().getName();</span>
+<span class="fc" id="L39">    Object target = point.getTarget();</span>
+<span class="fc bfc" id="L40" title="All 2 branches covered.">    boolean identity =</span>
         target instanceof ApplicationIdentityUseCase
-<span class="fc bfc" id="L43" title="All 2 branches covered.">            &amp;&amp; Set.of(&quot;current&quot;, &quot;permitted&quot;, &quot;apiPermission&quot;, &quot;departments&quot;).contains(method);</span>
-<span class="fc bfc" id="L44" title="All 4 branches covered.">    boolean menu = target instanceof AuthorizationUseCase &amp;&amp; method.equals(&quot;menu&quot;);</span>
-<span class="fc bfc" id="L45" title="All 4 branches covered.">    if (!identity &amp;&amp; !menu) return point.proceed();</span>
+<span class="fc bfc" id="L42" title="All 2 branches covered.">            &amp;&amp; Set.of(&quot;current&quot;, &quot;permitted&quot;, &quot;apiPermission&quot;, &quot;departments&quot;).contains(method);</span>
+<span class="fc bfc" id="L43" title="All 4 branches covered.">    boolean menu = target instanceof AuthorizationUseCase &amp;&amp; method.equals(&quot;menu&quot;);</span>
+<span class="fc bfc" id="L44" title="All 4 branches covered.">    if (!identity &amp;&amp; !menu) return point.proceed();</span>
     ServletRequestAttributes request =
-<span class="pc bpc" id="L47" title="1 of 2 branches missed.">        RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes r</span>
-<span class="fc" id="L48">            ? r</span>
-<span class="pc" id="L49">            : null;</span>
-<span class="pc bpc" id="L50" title="1 of 4 branches missed.">    Long user = point.getArgs().length &gt; 0 &amp;&amp; point.getArgs()[0] instanceof Long id ? id : null;</span>
-<span class="fc bfc" id="L51" title="All 2 branches covered.">    if (method.equals(&quot;departments&quot;))</span>
+<span class="pc bpc" id="L46" title="1 of 2 branches missed.">        RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes r</span>
+<span class="fc" id="L47">            ? r</span>
+<span class="pc" id="L48">            : null;</span>
+<span class="pc bpc" id="L49" title="1 of 4 branches missed.">    Long user = point.getArgs().length &gt; 0 &amp;&amp; point.getArgs()[0] instanceof Long id ? id : null;</span>
+<span class="fc bfc" id="L50" title="All 2 branches covered.">    if (method.equals(&quot;departments&quot;))</span>
       user =
-<span class="pc bpc" id="L53" title="1 of 2 branches missed.">          request == null</span>
-<span class="nc" id="L54">              ? null</span>
-<span class="fc" id="L55">              : com.cdwy.permission.config.CurrentUser.from(request.getRequest()).id();</span>
-<span class="pc bpc" id="L56" title="1 of 2 branches missed.">    if (!snapshot.usable(user)) return point.proceed();</span>
-<span class="fc" id="L57">    String before = snapshot.version();</span>
-<span class="fc" id="L58">    String key =</span>
+<span class="pc bpc" id="L52" title="1 of 2 branches missed.">          request == null</span>
+<span class="nc" id="L53">              ? null</span>
+<span class="fc" id="L54">              : com.cdwy.permission.config.CurrentUser.from(request.getRequest()).id();</span>
+<span class="pc bpc" id="L55" title="1 of 2 branches missed.">    if (!snapshot.usable(user)) return point.proceed();</span>
+<span class="fc" id="L56">    String before = snapshot.version();</span>
+<span class="fc" id="L57">    String key =</span>
         strategy
             + &quot;:&quot;
             + user
             + &quot;:&quot;
             + method
             + &quot;:&quot;
-<span class="fc" id="L65">            + protection.sign(json.writeValueAsString(point.getArgs()))</span>
+<span class="fc" id="L64">            + protection.sign(json.writeValueAsString(point.getArgs()))</span>
             + &quot;:&quot;
             + before;
-<span class="fc" id="L68">    Cache cache = manager.getCache(&quot;permission-reads&quot;);</span>
-<span class="fc" id="L69">    String stored = null;</span>
+<span class="fc" id="L67">    Cache cache = manager.getCache(&quot;permission-reads&quot;);</span>
+<span class="fc" id="L68">    String stored = null;</span>
     try {
-<span class="fc" id="L71">      stored = cache.get(key, String.class);</span>
-<span class="nc" id="L72">    } catch (org.springframework.dao.DataAccessException unavailable) {</span>
+<span class="fc" id="L70">      stored = cache.get(key, String.class);</span>
+<span class="nc" id="L71">    } catch (org.springframework.dao.DataAccessException unavailable) {</span>
       /* Redis 故障时回到实时用例。 */
-<span class="fc" id="L74">    }</span>
-<span class="fc bfc" id="L75" title="All 2 branches covered.">    if (stored != null) {</span>
+<span class="fc" id="L73">    }</span>
+<span class="fc bfc" id="L74" title="All 2 branches covered.">    if (stored != null) {</span>
       try {
-<span class="fc" id="L77">        Object value =</span>
-<span class="fc" id="L78">            json.readValue(</span>
+<span class="fc" id="L76">        Object value =</span>
+<span class="fc" id="L77">            json.readValue(</span>
                 stored,
-<span class="fc" id="L80">                json.getTypeFactory()</span>
-<span class="fc" id="L81">                    .constructType(</span>
-<span class="fc" id="L82">                        ((MethodSignature) point.getSignature())</span>
-<span class="fc" id="L83">                            .getMethod()</span>
-<span class="fc" id="L84">                            .getGenericReturnType()));</span>
-<span class="pc bpc" id="L85" title="1 of 2 branches missed.">        if (request != null) request.getResponse().setHeader(&quot;X-Read-Cache&quot;, &quot;HIT&quot;);</span>
-<span class="fc" id="L86">        return value;</span>
-<span class="nc" id="L87">      } catch (tools.jackson.core.JacksonException invalid) {</span>
-<span class="nc" id="L88">        cache.evict(key);</span>
+<span class="fc" id="L79">                json.getTypeFactory()</span>
+<span class="fc" id="L80">                    .constructType(</span>
+<span class="fc" id="L81">                        ((MethodSignature) point.getSignature())</span>
+<span class="fc" id="L82">                            .getMethod()</span>
+<span class="fc" id="L83">                            .getGenericReturnType()));</span>
+<span class="pc bpc" id="L84" title="1 of 2 branches missed.">        if (request != null) request.getResponse().setHeader(&quot;X-Read-Cache&quot;, &quot;HIT&quot;);</span>
+<span class="fc" id="L85">        return value;</span>
+<span class="nc" id="L86">      } catch (tools.jackson.core.JacksonException invalid) {</span>
+<span class="nc" id="L87">        cache.evict(key);</span>
       }
     }
-<span class="fc" id="L91">    Object value = point.proceed();</span>
+<span class="fc" id="L90">    Object value = point.proceed();</span>
     // 数据在计算过程中改变时不回填，旧请求不能污染新版本缓存。
-<span class="pc bpc" id="L93" title="1 of 2 branches missed.">    if (before.equals(snapshot.version())) {</span>
+<span class="pc bpc" id="L92" title="1 of 2 branches missed.">    if (before.equals(snapshot.version())) {</span>
       try {
-<span class="fc" id="L95">        cache.put(key, json.writeValueAsString(value));</span>
-<span class="nc" id="L96">      } catch (org.springframework.dao.DataAccessException unavailable) {</span>
+<span class="fc" id="L94">        cache.put(key, json.writeValueAsString(value));</span>
+<span class="nc" id="L95">      } catch (org.springframework.dao.DataAccessException unavailable) {</span>
         /* 不改变业务结果。 */
-<span class="fc" id="L98">      }</span>
+<span class="fc" id="L97">      }</span>
     }
-<span class="pc bpc" id="L100" title="1 of 2 branches missed.">    if (request != null) request.getResponse().setHeader(&quot;X-Read-Cache&quot;, &quot;MISS&quot;);</span>
-<span class="fc" id="L101">    return value;</span>
+<span class="pc bpc" id="L99" title="1 of 2 branches missed.">    if (request != null) request.getResponse().setHeader(&quot;X-Read-Cache&quot;, &quot;MISS&quot;);</span>
+<span class="fc" id="L100">    return value;</span>
   }
-
-  /** 任意业务写入在最外层事务提交后清理；覆盖同步、重签、状态、授权、改密和退出。 */
-  @Around(
-      &quot;execution(public * com.cdwy.permission.service..*(..)) || execution(public *&quot;
-          + &quot; com.cdwy.permission.infrastructure.integrity.IntegrityService.resign(..))&quot;)
-  public Object invalidate(ProceedingJoinPoint point) throws Throwable {
-<span class="fc" id="L109">    String name = point.getSignature().getName();</span>
-<span class="fc" id="L110">    boolean write =</span>
-<span class="fc" id="L111">        Set.of(</span>
-                &quot;create&quot;,
-                &quot;update&quot;,
-                &quot;delete&quot;,
-                &quot;status&quot;,
-                &quot;enable&quot;,
-                &quot;disable&quot;,
-                &quot;setStatus&quot;,
-                &quot;grantRole&quot;,
-                &quot;revokeRole&quot;,
-                &quot;grantPermission&quot;,
-                &quot;revokePermission&quot;,
-                &quot;inherit&quot;,
-                &quot;removeInheritance&quot;,
-                &quot;bind&quot;,
-                &quot;unbind&quot;,
-                &quot;changePassword&quot;,
-                &quot;password&quot;,
-                &quot;resetPassword&quot;,
-                &quot;logout&quot;,
-                &quot;sync&quot;,
-                &quot;importData&quot;,
-                &quot;synchronize&quot;,
-                &quot;resign&quot;,
-                &quot;initialize&quot;,
-                &quot;commit&quot;,
-                &quot;remove&quot;)
-<span class="fc" id="L138">            .contains(name);</span>
-<span class="fc bfc" id="L139" title="All 2 branches covered.">    if (!write) return point.proceed();</span>
-<span class="fc" id="L140">    Object result = point.proceed();</span>
-<span class="fc bfc" id="L141" title="All 2 branches covered.">    if (TransactionSynchronizationManager.isSynchronizationActive()) {</span>
-<span class="fc" id="L142">      TransactionSynchronizationManager.registerSynchronization(</span>
-<span class="fc" id="L143">          new TransactionSynchronization() {</span>
-            @Override
-            public void afterCommit() {
-<span class="fc" id="L146">              clear();</span>
-<span class="fc" id="L147">            }</span>
-          });
-<span class="fc" id="L149">    } else clear();</span>
-<span class="fc" id="L150">    return result;</span>
-  }
-
-  /** 清理失败不放宽授权：下次请求仍必须核对数据库版本。 */
-  private void clear() {
-    try {
-<span class="fc" id="L156">      manager.getCache(&quot;permission-reads&quot;).invalidate();</span>
-<span class="nc" id="L157">    } catch (org.springframework.dao.DataAccessException unavailable) {</span>
-      /* TTL 回收旧版本。 */
-<span class="fc" id="L159">    }</span>
-<span class="fc" id="L160">  }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

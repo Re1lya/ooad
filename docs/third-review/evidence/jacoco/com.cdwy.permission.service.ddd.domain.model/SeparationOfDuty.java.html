@@ -1,24 +1,42 @@
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SeparationOfDuty.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">nified-permission-system</a> &gt; <a href="index.source.html" class="el_package">com.cdwy.permission.service.ddd.domain.model</a> &gt; <span class="el_source">SeparationOfDuty.java</span></div><h1>SeparationOfDuty.java</h1><pre class="source lang-java linenums">package com.cdwy.permission.service.ddd.domain.model;
 
-import com.cdwy.permission.service.port.rbac.DutyUseCase.View;
 import com.cdwy.permission.service.port.error.ConflictException;
+import java.util.Set;
+import java.util.function.Consumer;
 
-/** RBAC2 SSD 约束。 */
-@org.springframework.stereotype.Component
-<span class="fc" id="L8">public class SeparationOfDuty implements AssignmentConstraint {</span>
+/**
+ * RBAC2 静态职责分离（SSD）：持有的集合成员（含继承所得）不能超过上限 t，未填写时 t 为 1，即两两互斥。
+ * 按角色的权限计时，单个角色的有效权限、同一用户全部角色合并后的有效权限都要满足。
+ */
+<span class="fc" id="L11">public final class SeparationOfDuty implements AssignmentConstraint {</span>
+  /** 未填写上限时最多持有一个成员。 */
+  static final int EXCLUSIVE = 1;
+
   public String kind() {
-<span class="fc" id="L10">    return &quot;SSD&quot;;</span>
+<span class="fc" id="L16">    return &quot;SSD&quot;;</span>
   }
 
-  public boolean accepts(View rule) {
-<span class="pc bpc" id="L14" title="2 of 4 branches missed.">    return !rule.scope().equals(&quot;USERS&quot;) &amp;&amp; rule.members().size() &gt;= 2;</span>
+  /** 不支持按角色的用户计；至少两个成员；上限须在 1 到成员数减一之间，等于成员数时规则不起作用。 */
+  public boolean accepts(ConstraintRule rule) {
+<span class="fc" id="L21">    Integer limit = rule.getMaximum();</span>
+<span class="fc bfc" id="L22" title="All 2 branches covered.">    return !rule.getScope().equals(&quot;USERS&quot;)</span>
+<span class="fc bfc" id="L23" title="All 4 branches covered.">        &amp;&amp; rule.getMembers().size() &gt;= 2</span>
+<span class="fc bfc" id="L24" title="All 4 branches covered.">        &amp;&amp; (limit == null || (limit &gt;= 1 &amp;&amp; limit &lt; rule.getMembers().size()));</span>
   }
 
-  public void validate(View rule, ConstraintSet snapshot) {
-<span class="fc" id="L18">    snapshot.inspect(rule.scope(), ids -&gt; {</span>
-<span class="fc bfc" id="L19" title="All 2 branches covered.">      if (rule.members().stream().filter(ids::contains).limit(2).count() &gt; 1)</span>
-<span class="fc" id="L20">        throw new ConflictException(&quot;RBAC_MUTUAL_EXCLUSION&quot;, &quot;同时拥有互斥的角色或权限&quot;);</span>
-<span class="fc" id="L21">    });</span>
-<span class="fc" id="L22">  }</span>
+  public void validate(ConstraintRule rule, ConstraintSet snapshot) {
+<span class="fc bfc" id="L28" title="All 2 branches covered.">    int limit = rule.getMaximum() == null ? EXCLUSIVE : rule.getMaximum();</span>
+<span class="fc" id="L29">    Consumer&lt;Set&lt;Long&gt;&gt; check =</span>
+        held -&gt; {
+<span class="fc bfc" id="L31" title="All 2 branches covered.">          if (rule.getMembers().stream().filter(held::contains).count() &gt; limit)</span>
+<span class="fc" id="L32">            throw new ConflictException(&quot;RBAC_MUTUAL_EXCLUSION&quot;, &quot;同时拥有互斥的角色或权限&quot;);</span>
+<span class="fc" id="L33">        };</span>
+<span class="fc bfc" id="L34" title="All 2 branches covered.">    if (rule.getScope().equals(&quot;ROLE&quot;)) {</span>
+<span class="fc" id="L35">      snapshot.rolesOfUsers().forEach(check);</span>
+<span class="fc" id="L36">      return;</span>
+    }
+<span class="fc" id="L38">    snapshot.permissionsOfRoles().forEach(check);</span>
+<span class="fc" id="L39">    snapshot.permissionsOfUsers().forEach(check);</span>
+<span class="fc" id="L40">  }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

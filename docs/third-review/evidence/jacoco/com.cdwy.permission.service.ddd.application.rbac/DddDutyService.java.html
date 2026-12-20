@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DddDutyService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">nified-permission-system</a> &gt; <a href="index.source.html" class="el_package">com.cdwy.permission.service.ddd.application.rbac</a> &gt; <span class="el_source">DddDutyService.java</span></div><h1>DddDutyService.java</h1><pre class="source lang-java linenums">package com.cdwy.permission.service.ddd.application.rbac;
+
+import com.cdwy.permission.service.ddd.domain.model.*;
+import com.cdwy.permission.service.ddd.domain.repository.*;
+import com.cdwy.permission.service.port.error.ResourceNotFoundException;
+import com.cdwy.permission.service.port.rbac.DutyUseCase;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * DddDutyService 应用服务：规则聚合检查自身参数，领域服务按类型选择策略检查授权不变量；
+ * 授权写入在同一事务里调用 {@link #validate}，任一规则不满足则整次回滚。禁止依赖 JPA。
+ */
+@Service
+@RequiredArgsConstructor
+@Transactional
+@ConditionalOnProperty(name = &quot;app.backend-strategy&quot;, havingValue = &quot;ddd&quot;)
+public class DddDutyService implements DutyUseCase {
+  private final ConstraintCatalog rules;
+  private final ConstraintPolicy policy;
+  private final RoleCatalog roles;
+  private final PermissionCatalog permissions;
+  private final SystemCatalog systems;
+  private final AssignmentRepository assignments;
+
+  /** 返回实际装载模式。 */
+  @Override
+  public String strategy() {
+<span class="fc" id="L32">    return &quot;ddd&quot;;</span>
+  }
+
+  private View view(ConstraintRule rule) {
+<span class="fc" id="L36">    return new View(</span>
+<span class="fc" id="L37">        rule.getId(), rule.getKind(), rule.getScope(), rule.getMaximum(), rule.getMembers(), rule.getEnabled());</span>
+  }
+
+  @Transactional(readOnly = true)
+  public List&lt;View&gt; list() {
+<span class="fc" id="L42">    return rules.all().stream().map(this::view).toList();</span>
+  }
+
+  /** 加锁后建规则，成员须已存在，保存后按现有授权检查，冲突时规则不保存。 */
+  public View create(Input input) {
+<span class="fc" id="L47">    lock();</span>
+<span class="fc" id="L48">    ConstraintRule rule = policy.define(input.kind(), input.scope(), input.maximum(), input.members());</span>
+    boolean present =
+<span class="fc bfc" id="L50" title="All 2 branches covered.">        rule.targetsPermissions()</span>
+<span class="fc" id="L51">            ? rule.getMembers().stream().allMatch(id -&gt; permissions.find(id).isPresent())</span>
+<span class="fc bfc" id="L52" title="All 2 branches covered.">            : roles.findAll(rule.getMembers()).size() == rule.getMembers().size();</span>
+<span class="fc bfc" id="L53" title="All 2 branches covered.">    if (!present) throw ConstraintRule.invalid();</span>
+<span class="fc" id="L54">    ConstraintRule saved = rules.save(rule);</span>
+<span class="fc" id="L55">    validate();</span>
+<span class="fc" id="L56">    return view(saved);</span>
+  }
+
+  private ConstraintRule require(Long id) {
+<span class="fc" id="L60">    return rules.find(id).orElseThrow(() -&gt; new ResourceNotFoundException(&quot;RULE_NOT_FOUND&quot;, &quot;规则不存在&quot;));</span>
+  }
+
+  public void status(Long id, boolean enabled) {
+<span class="fc" id="L64">    lock();</span>
+<span class="fc" id="L65">    ConstraintRule rule = require(id);</span>
+<span class="fc" id="L66">    rule.changeStatus(enabled);</span>
+<span class="fc" id="L67">    rules.save(rule);</span>
+<span class="fc bfc" id="L68" title="All 2 branches covered.">    if (enabled) validate();</span>
+<span class="fc" id="L69">  }</span>
+
+  public void delete(Long id) {
+<span class="fc" id="L72">    lock();</span>
+<span class="fc" id="L73">    rules.delete(require(id).getId());</span>
+<span class="fc" id="L74">  }</span>
+
+  public void lock() {
+<span class="fc" id="L77">    roles.lockGraph();</span>
+<span class="fc" id="L78">  }</span>
+
+  /** 对变更后的授权快照执行全部启用的规则；只计签名可信的直接关系。 */
+  public void validate() {
+<span class="fc" id="L82">    List&lt;ConstraintRule&gt; enabled = rules.all().stream().filter(ConstraintRule::getEnabled).toList();</span>
+<span class="fc bfc" id="L83" title="All 2 branches covered.">    if (enabled.isEmpty()) return;</span>
+<span class="fc" id="L84">    ConstraintSet snapshot = new ConstraintSet();</span>
+<span class="fc" id="L85">    roles.all().forEach(r -&gt; snapshot.role(r.getId(), r.getEnabled()));</span>
+<span class="fc" id="L86">    assignments.hierarchy().forEach(e -&gt; snapshot.inherit(e.left(), e.right()));</span>
+<span class="fc" id="L87">    assignments.userRoles().forEach(e -&gt; snapshot.assign(e.left(), e.right()));</span>
+<span class="fc" id="L88">    PermissionDirectory directory = new PermissionDirectory(permissions.all(), systems.all());</span>
+<span class="fc" id="L89">    assignments.rolePermissions()</span>
+<span class="fc" id="L90">        .forEach(e -&gt; snapshot.grant(e.left(), e.right(), directory.usable(e.right())));</span>
+<span class="fc" id="L91">    policy.enforce(enabled, snapshot);</span>
+<span class="fc" id="L92">  }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

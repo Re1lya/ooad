@@ -1,22 +1,22 @@
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Cardinality.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">nified-permission-system</a> &gt; <a href="index.source.html" class="el_package">com.cdwy.permission.service.ddd.domain.model</a> &gt; <span class="el_source">Cardinality.java</span></div><h1>Cardinality.java</h1><pre class="source lang-java linenums">package com.cdwy.permission.service.ddd.domain.model;
 
-import com.cdwy.permission.service.port.rbac.DutyUseCase.View;
 import com.cdwy.permission.service.port.error.ConflictException;
 
-/** RBAC2 LIMIT 约束。 */
-@org.springframework.stereotype.Component
-<span class="fc" id="L8">public class Cardinality implements AssignmentConstraint {</span>
+/** RBAC2 基数约束（LIMIT）：只计直接关系，不计继承所得。 */
+<span class="fc" id="L6">public final class Cardinality implements AssignmentConstraint {</span>
   public String kind() {
-<span class="fc" id="L10">    return &quot;LIMIT&quot;;</span>
+<span class="fc" id="L8">    return &quot;LIMIT&quot;;</span>
   }
 
-  public boolean accepts(View rule) {
-<span class="pc bpc" id="L14" title="2 of 4 branches missed.">    return rule.maximum() != null &amp;&amp; rule.maximum() &gt; 0</span>
-<span class="pc bpc" id="L15" title="1 of 4 branches missed.">        &amp;&amp; rule.members().size() == (rule.scope().equals(&quot;ROLE&quot;) ? 0 : 1);</span>
+  /** 上限为正数；按用户的角色计时没有成员，按角色的用户或角色的权限计时恰好指定一个角色。 */
+  public boolean accepts(ConstraintRule rule) {
+<span class="fc bfc" id="L13" title="All 2 branches covered.">    return rule.getMaximum() != null</span>
+<span class="fc bfc" id="L14" title="All 2 branches covered.">        &amp;&amp; rule.getMaximum() &gt; 0</span>
+<span class="fc bfc" id="L15" title="All 4 branches covered.">        &amp;&amp; rule.getMembers().size() == (rule.getScope().equals(&quot;ROLE&quot;) ? 0 : 1);</span>
   }
 
-  public void validate(View rule, ConstraintSet snapshot) {
-<span class="fc bfc" id="L19" title="All 2 branches covered.">    if (snapshot.maximum(rule.scope(), rule.members()) &gt; rule.maximum())</span>
+  public void validate(ConstraintRule rule, ConstraintSet snapshot) {
+<span class="fc bfc" id="L19" title="All 2 branches covered.">    if (snapshot.directCount(rule.getScope(), rule.getMembers()) &gt; rule.getMaximum())</span>
 <span class="fc" id="L20">      throw new ConflictException(&quot;RBAC_CARDINALITY_EXCEEDED&quot;, &quot;超过直接授权数量上限&quot;);</span>
 <span class="fc" id="L21">  }</span>
 }

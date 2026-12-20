@@ -102,22 +102,39 @@ public class DddUserService implements UserUseCase {
 <span class="fc" id="L102">    return view(accounts.save(account));</span>
   }
 
+  /** 批量启用或停用所有非管理员、非本人账号，返回实际变更的账号数。 */
+  @Transactional
+  public int statusAll(Long actor, boolean enabled) {
+<span class="fc" id="L108">    List&lt;Account&gt; changed = new java.util.ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L109" title="All 2 branches covered.">    for (Account account : accounts.all()) {</span>
+<span class="fc bfc" id="L110" title="All 4 branches covered.">      if (java.util.Objects.equals(actor, account.getId()) || account.getAdministrator()) continue;</span>
+<span class="fc bfc" id="L111" title="All 2 branches covered.">      if (account.getEnabled() != enabled) {</span>
+<span class="fc" id="L112">        account.changeStatus(actor, enabled);</span>
+<span class="fc" id="L113">        changed.add(account);</span>
+      }
+<span class="fc" id="L115">    }</span>
+<span class="fc bfc" id="L116" title="All 2 branches covered.">    if (!changed.isEmpty()) {</span>
+<span class="fc" id="L117">      accounts.saveAll(changed);</span>
+    }
+<span class="fc" id="L119">    return changed.size();</span>
+  }
+
   /** 设置密码不自动启用账号。 */
   @Transactional
   public void password(Long id, String password) {
-<span class="fc" id="L108">    credentials.validatePassword(password);</span>
-<span class="fc" id="L109">    Account account = lock(id);</span>
-<span class="fc" id="L110">    account.resetPassword(credentials.encode(password));</span>
-<span class="fc" id="L111">    accounts.save(account);</span>
-<span class="fc" id="L112">  }</span>
+<span class="fc" id="L125">    credentials.validatePassword(password);</span>
+<span class="fc" id="L126">    Account account = lock(id);</span>
+<span class="fc" id="L127">    account.resetPassword(credentials.encode(password));</span>
+<span class="fc" id="L128">    accounts.save(account);</span>
+<span class="fc" id="L129">  }</span>
 
   /** 先解除个人角色再删除非受保护账号，事务原子提交。 */
   @Transactional
   public void delete(Long actor, Long id) {
-<span class="fc" id="L117">    Account account = lock(id);</span>
-<span class="fc" id="L118">    account.assertDeletable(actor);</span>
-<span class="fc" id="L119">    assignments.removeUserRoles(id);</span>
-<span class="fc" id="L120">    accounts.delete(id);</span>
-<span class="fc" id="L121">  }</span>
+<span class="fc" id="L134">    Account account = lock(id);</span>
+<span class="fc" id="L135">    account.assertDeletable(actor);</span>
+<span class="fc" id="L136">    assignments.removeUserRoles(id);</span>
+<span class="fc" id="L137">    accounts.delete(id);</span>
+<span class="fc" id="L138">  }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

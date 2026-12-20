@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ConstraintRule.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">nified-permission-system</a> &gt; <a href="index.source.html" class="el_package">com.cdwy.permission.service.ddd.domain.model</a> &gt; <span class="el_source">ConstraintRule.java</span></div><h1>ConstraintRule.java</h1><pre class="source lang-java linenums">package com.cdwy.permission.service.ddd.domain.model;
+
+import com.cdwy.permission.service.port.error.InvalidDataException;
+import java.util.*;
+import lombok.Getter;
+
+/**
+ * 职责约束聚合：一条可独立启停的 RBAC2 规则。建立后只有启停状态可变；先决规则的成员按录入顺序为“先决项、目标项”。
+ */
+@Getter
+public final class ConstraintRule {
+  /** 一条规则最多 500 个成员。 */
+  static final int MEMBER_LIMIT = 500;
+
+<span class="fc" id="L15">  private static final Set&lt;String&gt; SCOPES = Set.of(&quot;ROLE&quot;, &quot;PERMISSION&quot;, &quot;USERS&quot;);</span>
+  private final Long id;
+  private final String kind;
+  private final String scope;
+  private final Integer maximum;
+  private final List&lt;Long&gt; members;
+  private boolean enabled;
+
+  private ConstraintRule(
+<span class="fc" id="L24">      Long id, String kind, String scope, Integer maximum, List&lt;Long&gt; members, boolean enabled) {</span>
+<span class="fc" id="L25">    this.id = id;</span>
+<span class="fc" id="L26">    this.kind = kind;</span>
+<span class="fc" id="L27">    this.scope = scope;</span>
+<span class="fc" id="L28">    this.maximum = maximum;</span>
+<span class="fc" id="L29">    this.members = List.copyOf(members);</span>
+<span class="fc" id="L30">    this.enabled = enabled;</span>
+<span class="fc" id="L31">  }</span>
+
+  /** 参数不合法时的统一错误。 */
+  public static InvalidDataException invalid() {
+<span class="fc" id="L35">    return new InvalidDataException(&quot;INVALID_RULE&quot;, &quot;请核对约束类型、数量和成员&quot;);</span>
+  }
+
+  /**
+   * 新建启用的规则：范围已知，成员不含空引用、不重复且不超过 500 个，再由该类型的策略认可上限与成员个数；
+   * 没有策略（类型未知）或任一条件不满足都抛 {@code INVALID_RULE}。
+   */
+  static ConstraintRule define(
+      String kind, String scope, Integer maximum, List&lt;Long&gt; members, AssignmentConstraint policy) {
+<span class="fc bfc" id="L44" title="All 4 branches covered.">    if (policy == null</span>
+        || scope == null
+<span class="fc bfc" id="L46" title="All 4 branches covered.">        || !SCOPES.contains(scope)</span>
+        || members == null
+<span class="fc bfc" id="L48" title="All 2 branches covered.">        || members.size() &gt; MEMBER_LIMIT</span>
+<span class="fc bfc" id="L49" title="All 2 branches covered.">        || members.stream().anyMatch(Objects::isNull)</span>
+<span class="fc bfc" id="L50" title="All 2 branches covered.">        || new HashSet&lt;&gt;(members).size() != members.size()) throw invalid();</span>
+<span class="fc" id="L51">    ConstraintRule rule = new ConstraintRule(null, kind, scope, maximum, members, true);</span>
+<span class="fc bfc" id="L52" title="All 2 branches covered.">    if (!policy.accepts(rule)) throw invalid();</span>
+<span class="fc" id="L53">    return rule;</span>
+  }
+
+  /** 由仓储还原已保存的规则，不重复检查参数。 */
+  public static ConstraintRule restore(
+      Long id, String kind, String scope, Integer maximum, List&lt;Long&gt; members, boolean enabled) {
+<span class="fc" id="L59">    return new ConstraintRule(id, kind, scope, maximum, members, enabled);</span>
+  }
+
+  /** 启用或停用；启用后由应用服务按当前授权重新检查。 */
+  public void changeStatus(boolean value) {
+<span class="fc" id="L64">    enabled = value;</span>
+<span class="fc" id="L65">  }</span>
+
+  /** 成员是否为前端权限：按角色权限计的互斥与先决规则；直接授权上限的成员始终是角色。 */
+  public boolean targetsPermissions() {
+<span class="fc bfc" id="L69" title="All 4 branches covered.">    return scope.equals(&quot;PERMISSION&quot;) &amp;&amp; !kind.equals(&quot;LIMIT&quot;);</span>
+  }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>
