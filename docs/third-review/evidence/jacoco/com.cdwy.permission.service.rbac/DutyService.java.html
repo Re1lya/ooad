@@ -66,25 +66,27 @@ public class DutyService implements DutyUseCase {
 <span class="fc" id="L66">    return new InvalidDataException(&quot;INVALID_RULE&quot;, &quot;请核对约束类型、数量和成员&quot;);</span>
   }
 
-  /** 加锁后检查参数与成员，保存后按现有授权检查，冲突时规则不保存。 */
+  /** 加锁后检查参数与成员，不能与已有规则相同，保存后按现有授权检查，冲突时规则不保存。 */
   public View create(Input input) {
 <span class="fc" id="L71">    lock();</span>
 <span class="fc" id="L72">    checkInput(input);</span>
-<span class="fc" id="L73">    DutyRule rule = new DutyRule();</span>
-<span class="fc" id="L74">    rule.setKind(input.kind());</span>
-<span class="fc" id="L75">    rule.setScope(input.scope());</span>
-<span class="fc" id="L76">    rule.setMaximum(input.maximum());</span>
-<span class="fc bfc" id="L77" title="All 4 branches covered.">    boolean permissionMembers = input.scope().equals(&quot;PERMISSION&quot;) &amp;&amp; !input.kind().equals(&quot;LIMIT&quot;);</span>
-<span class="fc bfc" id="L78" title="All 2 branches covered.">    for (Long id : input.members()) {</span>
-<span class="fc" id="L79">      DutyMember member = new DutyMember();</span>
-<span class="fc" id="L80">      member.setRule(rule);</span>
-<span class="fc bfc" id="L81" title="All 2 branches covered.">      if (permissionMembers) member.setPermission(permissions.findById(id).orElseThrow(DutyService::invalid));</span>
-<span class="fc" id="L82">      else member.setRole(roles.findById(id).orElseThrow(DutyService::invalid));</span>
-<span class="fc" id="L83">      rule.getMembers().add(member);</span>
-<span class="fc" id="L84">    }</span>
-<span class="fc" id="L85">    data.saveAndFlush(rule);</span>
-<span class="fc" id="L86">    validate();</span>
-<span class="fc" id="L87">    return view(rule);</span>
+<span class="fc bfc" id="L73" title="All 2 branches covered.">    if (data.findAll().stream().anyMatch(existing -&gt; same(view(existing), input)))</span>
+<span class="fc" id="L74">      throw new ConflictException(&quot;RULE_EXISTS&quot;, &quot;已有相同的约束规则&quot;);</span>
+<span class="fc" id="L75">    DutyRule rule = new DutyRule();</span>
+<span class="fc" id="L76">    rule.setKind(input.kind());</span>
+<span class="fc" id="L77">    rule.setScope(input.scope());</span>
+<span class="fc" id="L78">    rule.setMaximum(input.maximum());</span>
+<span class="fc bfc" id="L79" title="All 4 branches covered.">    boolean permissionMembers = input.scope().equals(&quot;PERMISSION&quot;) &amp;&amp; !input.kind().equals(&quot;LIMIT&quot;);</span>
+<span class="fc bfc" id="L80" title="All 2 branches covered.">    for (Long id : input.members()) {</span>
+<span class="fc" id="L81">      DutyMember member = new DutyMember();</span>
+<span class="fc" id="L82">      member.setRule(rule);</span>
+<span class="fc bfc" id="L83" title="All 2 branches covered.">      if (permissionMembers) member.setPermission(permissions.findById(id).orElseThrow(DutyService::invalid));</span>
+<span class="fc" id="L84">      else member.setRole(roles.findById(id).orElseThrow(DutyService::invalid));</span>
+<span class="fc" id="L85">      rule.getMembers().add(member);</span>
+<span class="fc" id="L86">    }</span>
+<span class="fc" id="L87">    data.saveAndFlush(rule);</span>
+<span class="fc" id="L88">    validate();</span>
+<span class="fc" id="L89">    return view(rule);</span>
   }
 
   /**
@@ -92,136 +94,157 @@ public class DutyService implements DutyUseCase {
    * SSD 不按角色的用户计，至少两个成员，上限未填写或在 1 到成员数减一之间；REQUIRES 不按角色的用户计，恰好两个成员。
    */
   private static void checkInput(Input input) {
-<span class="fc" id="L95">    List&lt;Long&gt; ids = input.members();</span>
-<span class="pc bpc" id="L96" title="1 of 2 branches missed.">    if (input.kind() == null</span>
-<span class="pc bpc" id="L97" title="1 of 2 branches missed.">        || input.scope() == null</span>
-<span class="pc bpc" id="L98" title="1 of 4 branches missed.">        || !SCOPES.contains(input.scope())</span>
+<span class="fc" id="L97">    List&lt;Long&gt; ids = input.members();</span>
+<span class="pc bpc" id="L98" title="1 of 2 branches missed.">    if (input.kind() == null</span>
+<span class="pc bpc" id="L99" title="1 of 2 branches missed.">        || input.scope() == null</span>
+<span class="pc bpc" id="L100" title="1 of 4 branches missed.">        || !SCOPES.contains(input.scope())</span>
         || ids == null
-<span class="fc bfc" id="L100" title="All 2 branches covered.">        || ids.size() &gt; MEMBER_LIMIT</span>
-<span class="fc bfc" id="L101" title="All 2 branches covered.">        || ids.stream().anyMatch(Objects::isNull)</span>
-<span class="fc bfc" id="L102" title="All 2 branches covered.">        || new HashSet&lt;&gt;(ids).size() != ids.size()) throw invalid();</span>
-<span class="fc" id="L103">    Integer maximum = input.maximum();</span>
-<span class="fc" id="L104">    boolean users = input.scope().equals(&quot;USERS&quot;);</span>
+<span class="fc bfc" id="L102" title="All 2 branches covered.">        || ids.size() &gt; MEMBER_LIMIT</span>
+<span class="fc bfc" id="L103" title="All 2 branches covered.">        || ids.stream().anyMatch(Objects::isNull)</span>
+<span class="fc bfc" id="L104" title="All 2 branches covered.">        || new HashSet&lt;&gt;(ids).size() != ids.size()) throw invalid();</span>
+<span class="fc" id="L105">    Integer maximum = input.maximum();</span>
+<span class="fc" id="L106">    boolean users = input.scope().equals(&quot;USERS&quot;);</span>
     boolean valid =
-<span class="fc bfc" id="L106" title="All 4 branches covered.">        switch (input.kind()) {</span>
+<span class="fc bfc" id="L108" title="All 4 branches covered.">        switch (input.kind()) {</span>
           case &quot;LIMIT&quot; -&gt;
-<span class="pc bpc" id="L108" title="3 of 8 branches missed.">              maximum != null &amp;&amp; maximum &gt; 0 &amp;&amp; ids.size() == (input.scope().equals(&quot;ROLE&quot;) ? 0 : 1);</span>
+<span class="pc bpc" id="L110" title="3 of 8 branches missed.">              maximum != null &amp;&amp; maximum &gt; 0 &amp;&amp; ids.size() == (input.scope().equals(&quot;ROLE&quot;) ? 0 : 1);</span>
           case &quot;SSD&quot; -&gt;
-<span class="pc bpc" id="L110" title="1 of 10 branches missed.">              !users &amp;&amp; ids.size() &gt;= 2 &amp;&amp; (maximum == null || (maximum &gt;= 1 &amp;&amp; maximum &lt; ids.size()));</span>
-<span class="pc bpc" id="L111" title="2 of 4 branches missed.">          case &quot;REQUIRES&quot; -&gt; !users &amp;&amp; ids.size() == 2;</span>
-<span class="fc" id="L112">          default -&gt; false;</span>
+<span class="pc bpc" id="L112" title="1 of 10 branches missed.">              !users &amp;&amp; ids.size() &gt;= 2 &amp;&amp; (maximum == null || (maximum &gt;= 1 &amp;&amp; maximum &lt; ids.size()));</span>
+<span class="pc bpc" id="L113" title="2 of 4 branches missed.">          case &quot;REQUIRES&quot; -&gt; !users &amp;&amp; ids.size() == 2;</span>
+<span class="fc" id="L114">          default -&gt; false;</span>
         };
-<span class="fc bfc" id="L114" title="All 2 branches covered.">    if (!valid) throw invalid();</span>
-<span class="fc" id="L115">  }</span>
+<span class="fc bfc" id="L116" title="All 2 branches covered.">    if (!valid) throw invalid();</span>
+<span class="fc" id="L117">  }</span>
+
+  /**
+   * 已有规则（含停用的）与新规则相同：类型、范围、上限与成员都相同。互斥规则上限未填写与填 1 相同，先决规则不使用上限；
+   * 只有先决规则的成员分先后，其余规则的成员不计顺序。
+   */
+  private static boolean same(View existing, Input input) {
+<span class="fc bfc" id="L124" title="All 2 branches covered.">    return existing.kind().equals(input.kind())</span>
+<span class="fc bfc" id="L125" title="All 2 branches covered.">        &amp;&amp; existing.scope().equals(input.scope())</span>
+<span class="fc bfc" id="L126" title="All 2 branches covered.">        &amp;&amp; Objects.equals(comparedMaximum(existing.kind(), existing.maximum()), comparedMaximum(input.kind(), input.maximum()))</span>
+<span class="fc bfc" id="L127" title="All 2 branches covered.">        &amp;&amp; (input.kind().equals(&quot;REQUIRES&quot;)</span>
+<span class="fc bfc" id="L128" title="All 2 branches covered.">            ? existing.members().equals(input.members())</span>
+<span class="fc bfc" id="L129" title="All 2 branches covered.">            : new HashSet&lt;&gt;(existing.members()).equals(new HashSet&lt;&gt;(input.members())));</span>
+  }
+
+  private static Integer comparedMaximum(String kind, Integer maximum) {
+<span class="fc bfc" id="L133" title="All 3 branches covered.">    return switch (kind) {</span>
+<span class="fc bfc" id="L134" title="All 2 branches covered.">      case &quot;SSD&quot; -&gt; maximum == null ? 1 : maximum;</span>
+<span class="fc" id="L135">      case &quot;REQUIRES&quot; -&gt; null;</span>
+<span class="fc" id="L136">      default -&gt; maximum;</span>
+    };
+  }
 
   private DutyRule require(Long id) {
-<span class="fc" id="L118">    return data.findById(id).orElseThrow(() -&gt; new ResourceNotFoundException(&quot;RULE_NOT_FOUND&quot;, &quot;规则不存在&quot;));</span>
+<span class="fc" id="L141">    return data.findById(id).orElseThrow(() -&gt; new ResourceNotFoundException(&quot;RULE_NOT_FOUND&quot;, &quot;规则不存在&quot;));</span>
   }
 
   public void status(Long id, boolean enabled) {
-<span class="fc" id="L122">    lock();</span>
-<span class="fc" id="L123">    require(id).setEnabled(enabled);</span>
-<span class="fc bfc" id="L124" title="All 2 branches covered.">    if (enabled) validate();</span>
-<span class="fc" id="L125">  }</span>
+<span class="fc" id="L145">    lock();</span>
+<span class="fc" id="L146">    require(id).setEnabled(enabled);</span>
+<span class="fc bfc" id="L147" title="All 2 branches covered.">    if (enabled) validate();</span>
+<span class="fc" id="L148">  }</span>
 
   public void delete(Long id) {
-<span class="fc" id="L128">    lock();</span>
-<span class="fc" id="L129">    data.delete(require(id));</span>
-<span class="fc" id="L130">  }</span>
+<span class="fc" id="L151">    lock();</span>
+<span class="fc" id="L152">    data.delete(require(id));</span>
+<span class="fc" id="L153">  }</span>
 
   public void lock() {
-<span class="fc" id="L133">    roles.lockHierarchyRoles();</span>
-<span class="fc" id="L134">  }</span>
+<span class="fc" id="L156">    roles.lockHierarchyRoles();</span>
+<span class="fc" id="L157">  }</span>
 
   /** 对变更后的授权数据逐条检查启用的规则。 */
   public void validate() {
-<span class="fc" id="L138">    data.flush();</span>
-<span class="fc" id="L139">    List&lt;DutyRule&gt; rules = data.findAll().stream().filter(DutyRule::getEnabled).toList();</span>
-<span class="fc bfc" id="L140" title="All 2 branches covered.">    if (rules.isEmpty()) return;</span>
-<span class="fc" id="L141">    Snapshot s = snapshot();</span>
-<span class="fc bfc" id="L142" title="All 2 branches covered.">    for (DutyRule rule : rules) {</span>
-<span class="fc" id="L143">      List&lt;Long&gt; ids = members(rule);</span>
-<span class="fc bfc" id="L144" title="All 3 branches covered.">      switch (rule.getKind()) {</span>
-<span class="fc" id="L145">        case &quot;LIMIT&quot; -&gt; checkLimit(rule.getScope(), rule.getMaximum(), ids, s);</span>
-<span class="fc" id="L146">        case &quot;SSD&quot; -&gt; checkSeparation(rule.getScope(), rule.getMaximum(), ids, s);</span>
-<span class="fc" id="L147">        default -&gt; checkPrerequisite(rule.getScope(), ids, s);</span>
+<span class="fc" id="L161">    data.flush();</span>
+<span class="fc" id="L162">    List&lt;DutyRule&gt; rules = data.findAll().stream().filter(DutyRule::getEnabled).toList();</span>
+<span class="fc bfc" id="L163" title="All 2 branches covered.">    if (rules.isEmpty()) return;</span>
+<span class="fc" id="L164">    Snapshot s = snapshot();</span>
+<span class="fc bfc" id="L165" title="All 2 branches covered.">    for (DutyRule rule : rules) {</span>
+<span class="fc" id="L166">      List&lt;Long&gt; ids = members(rule);</span>
+<span class="fc bfc" id="L167" title="All 3 branches covered.">      switch (rule.getKind()) {</span>
+<span class="fc" id="L168">        case &quot;LIMIT&quot; -&gt; checkLimit(rule.getScope(), rule.getMaximum(), ids, s);</span>
+<span class="fc" id="L169">        case &quot;SSD&quot; -&gt; checkSeparation(rule.getScope(), rule.getMaximum(), ids, s);</span>
+<span class="fc" id="L170">        default -&gt; checkPrerequisite(rule.getScope(), ids, s);</span>
       }
-<span class="fc" id="L149">    }</span>
-<span class="fc" id="L150">  }</span>
+<span class="fc" id="L172">    }</span>
+<span class="fc" id="L173">  }</span>
 
   private Snapshot snapshot() {
-<span class="fc" id="L153">    Map&lt;Long, Set&lt;Long&gt;&gt; userRoles = new HashMap&lt;&gt;(), edges = new HashMap&lt;&gt;(), rolePermissions = new HashMap&lt;&gt;();</span>
-<span class="fc" id="L154">    Set&lt;Long&gt; activeRoles = new HashSet&lt;&gt;(), usable = new HashSet&lt;&gt;();</span>
-<span class="pc bpc" id="L155" title="1 of 4 branches missed.">    for (Role r : roles.findAll()) if (r.getEnabled()) activeRoles.add(r.getId());</span>
-<span class="fc bfc" id="L156" title="All 2 branches covered.">    for (RoleHierarchy e : graph.findAll())</span>
-<span class="fc" id="L157">      edges.computeIfAbsent(e.getSeniorRole().getId(), k -&gt; new HashSet&lt;&gt;()).add(e.getInheritedRole().getId());</span>
-<span class="fc bfc" id="L158" title="All 2 branches covered.">    for (UserRole e : assignments.findAll())</span>
-<span class="pc bpc" id="L159" title="1 of 2 branches missed.">      if (e.getTrusted())</span>
-<span class="fc" id="L160">        userRoles.computeIfAbsent(e.getUser().getId(), k -&gt; new HashSet&lt;&gt;()).add(e.getRole().getId());</span>
-<span class="fc bfc" id="L161" title="All 2 branches covered.">    for (RolePermission e : grants.findAll())</span>
-<span class="pc bpc" id="L162" title="1 of 2 branches missed.">      if (e.getTrusted()) {</span>
-<span class="fc" id="L163">        rolePermissions.computeIfAbsent(e.getRole().getId(), k -&gt; new HashSet&lt;&gt;()).add(e.getPermission().getId());</span>
-<span class="fc bfc" id="L164" title="All 2 branches covered.">        if (PermissionService.usable(e.getPermission())) usable.add(e.getPermission().getId());</span>
+<span class="fc" id="L176">    Map&lt;Long, Set&lt;Long&gt;&gt; userRoles = new HashMap&lt;&gt;(), edges = new HashMap&lt;&gt;(), rolePermissions = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L177">    Set&lt;Long&gt; activeRoles = new HashSet&lt;&gt;(), usable = new HashSet&lt;&gt;();</span>
+<span class="pc bpc" id="L178" title="1 of 4 branches missed.">    for (Role r : roles.findAll()) if (r.getEnabled()) activeRoles.add(r.getId());</span>
+<span class="fc bfc" id="L179" title="All 2 branches covered.">    for (RoleHierarchy e : graph.findAll())</span>
+<span class="fc" id="L180">      edges.computeIfAbsent(e.getSeniorRole().getId(), k -&gt; new HashSet&lt;&gt;()).add(e.getInheritedRole().getId());</span>
+<span class="fc bfc" id="L181" title="All 2 branches covered.">    for (UserRole e : assignments.findAll())</span>
+<span class="pc bpc" id="L182" title="1 of 2 branches missed.">      if (e.getTrusted())</span>
+<span class="fc" id="L183">        userRoles.computeIfAbsent(e.getUser().getId(), k -&gt; new HashSet&lt;&gt;()).add(e.getRole().getId());</span>
+<span class="fc bfc" id="L184" title="All 2 branches covered.">    for (RolePermission e : grants.findAll())</span>
+<span class="pc bpc" id="L185" title="1 of 2 branches missed.">      if (e.getTrusted()) {</span>
+<span class="fc" id="L186">        rolePermissions.computeIfAbsent(e.getRole().getId(), k -&gt; new HashSet&lt;&gt;()).add(e.getPermission().getId());</span>
+<span class="fc bfc" id="L187" title="All 2 branches covered.">        if (PermissionService.usable(e.getPermission())) usable.add(e.getPermission().getId());</span>
       }
-<span class="fc" id="L166">    return new Snapshot(userRoles, edges, rolePermissions, activeRoles, usable);</span>
+<span class="fc" id="L189">    return new Snapshot(userRoles, edges, rolePermissions, activeRoles, usable);</span>
   }
 
   /** 从给定角色沿继承边展开；停用的角色及只经它到达的下级不计入。 */
   private static Set&lt;Long&gt; expand(Snapshot s, Collection&lt;Long&gt; roots) {
-<span class="fc" id="L171">    Set&lt;Long&gt; result = new HashSet&lt;&gt;();</span>
-<span class="fc" id="L172">    Deque&lt;Long&gt; queue = new ArrayDeque&lt;&gt;(roots);</span>
-<span class="fc bfc" id="L173" title="All 2 branches covered.">    while (!queue.isEmpty()) {</span>
-<span class="fc" id="L174">      Long id = queue.removeFirst();</span>
-<span class="pc bpc" id="L175" title="2 of 4 branches missed.">      if (s.activeRoles().contains(id) &amp;&amp; result.add(id))</span>
-<span class="fc" id="L176">        queue.addAll(s.edges().getOrDefault(id, Set.of()));</span>
-<span class="fc" id="L177">    }</span>
-<span class="fc" id="L178">    return result;</span>
+<span class="fc" id="L194">    Set&lt;Long&gt; result = new HashSet&lt;&gt;();</span>
+<span class="fc" id="L195">    Deque&lt;Long&gt; queue = new ArrayDeque&lt;&gt;(roots);</span>
+<span class="fc bfc" id="L196" title="All 2 branches covered.">    while (!queue.isEmpty()) {</span>
+<span class="fc" id="L197">      Long id = queue.removeFirst();</span>
+<span class="pc bpc" id="L198" title="2 of 4 branches missed.">      if (s.activeRoles().contains(id) &amp;&amp; result.add(id))</span>
+<span class="fc" id="L199">        queue.addAll(s.edges().getOrDefault(id, Set.of()));</span>
+<span class="fc" id="L200">    }</span>
+<span class="fc" id="L201">    return result;</span>
   }
 
   /** 给定角色展开后的可用权限。 */
   private static Set&lt;Long&gt; permissionsOf(Snapshot s, Collection&lt;Long&gt; roots) {
-<span class="fc" id="L183">    Set&lt;Long&gt; result = new HashSet&lt;&gt;();</span>
-<span class="fc bfc" id="L184" title="All 2 branches covered.">    for (Long role : expand(s, roots)) result.addAll(s.rolePermissions().getOrDefault(role, Set.of()));</span>
-<span class="fc" id="L185">    result.retainAll(s.usablePermissions());</span>
-<span class="fc" id="L186">    return result;</span>
+<span class="fc" id="L206">    Set&lt;Long&gt; result = new HashSet&lt;&gt;();</span>
+<span class="fc bfc" id="L207" title="All 2 branches covered.">    for (Long role : expand(s, roots)) result.addAll(s.rolePermissions().getOrDefault(role, Set.of()));</span>
+<span class="fc" id="L208">    result.retainAll(s.usablePermissions());</span>
+<span class="fc" id="L209">    return result;</span>
   }
 
   /** LIMIT：按角色的用户计该角色的直接用户数，按角色的权限计该角色的直接权限数，按用户的角色计每个用户的直接角色数。 */
   private static void checkLimit(String scope, int maximum, List&lt;Long&gt; ids, Snapshot s) {
     long count =
-<span class="fc bfc" id="L192" title="All 3 branches covered.">        switch (scope) {</span>
-<span class="fc" id="L193">          case &quot;USERS&quot; -&gt; s.userRoles().values().stream().filter(r -&gt; r.contains(ids.getFirst())).count();</span>
-<span class="fc" id="L194">          case &quot;PERMISSION&quot; -&gt; s.rolePermissions().getOrDefault(ids.getFirst(), Set.of()).size();</span>
-<span class="fc" id="L195">          default -&gt; s.userRoles().values().stream().mapToInt(Set::size).max().orElse(0);</span>
+<span class="fc bfc" id="L215" title="All 3 branches covered.">        switch (scope) {</span>
+<span class="fc" id="L216">          case &quot;USERS&quot; -&gt; s.userRoles().values().stream().filter(r -&gt; r.contains(ids.getFirst())).count();</span>
+<span class="fc" id="L217">          case &quot;PERMISSION&quot; -&gt; s.rolePermissions().getOrDefault(ids.getFirst(), Set.of()).size();</span>
+<span class="fc" id="L218">          default -&gt; s.userRoles().values().stream().mapToInt(Set::size).max().orElse(0);</span>
         };
-<span class="fc bfc" id="L197" title="All 2 branches covered.">    if (count &gt; maximum) throw new ConflictException(&quot;RBAC_CARDINALITY_EXCEEDED&quot;, &quot;超过直接授权数量上限&quot;);</span>
-<span class="fc" id="L198">  }</span>
+<span class="fc bfc" id="L220" title="All 2 branches covered.">    if (count &gt; maximum) throw new ConflictException(&quot;RBAC_CARDINALITY_EXCEEDED&quot;, &quot;超过直接授权数量上限&quot;);</span>
+<span class="fc" id="L221">  }</span>
 
   /** SSD：用户的有效角色；或单个角色的有效权限、用户全部角色合并后的有效权限，持有的成员数都不能超过上限。 */
   private static void checkSeparation(String scope, Integer maximum, List&lt;Long&gt; ids, Snapshot s) {
-<span class="fc bfc" id="L202" title="All 2 branches covered.">    int limit = maximum == null ? 1 : maximum;</span>
-<span class="fc bfc" id="L203" title="All 2 branches covered.">    if (scope.equals(&quot;ROLE&quot;)) {</span>
-<span class="fc bfc" id="L204" title="All 2 branches covered.">      for (Set&lt;Long&gt; direct : s.userRoles().values()) exclusive(ids, expand(s, direct), limit);</span>
-<span class="fc" id="L205">      return;</span>
+<span class="fc bfc" id="L225" title="All 2 branches covered.">    int limit = maximum == null ? 1 : maximum;</span>
+<span class="fc bfc" id="L226" title="All 2 branches covered.">    if (scope.equals(&quot;ROLE&quot;)) {</span>
+<span class="fc bfc" id="L227" title="All 2 branches covered.">      for (Set&lt;Long&gt; direct : s.userRoles().values()) exclusive(ids, expand(s, direct), limit);</span>
+<span class="fc" id="L228">      return;</span>
     }
-<span class="fc bfc" id="L207" title="All 2 branches covered.">    for (Long role : s.activeRoles()) exclusive(ids, permissionsOf(s, List.of(role)), limit);</span>
-<span class="fc bfc" id="L208" title="All 2 branches covered.">    for (Set&lt;Long&gt; direct : s.userRoles().values()) exclusive(ids, permissionsOf(s, direct), limit);</span>
-<span class="fc" id="L209">  }</span>
+<span class="fc bfc" id="L230" title="All 2 branches covered.">    for (Long role : s.activeRoles()) exclusive(ids, permissionsOf(s, List.of(role)), limit);</span>
+<span class="fc bfc" id="L231" title="All 2 branches covered.">    for (Set&lt;Long&gt; direct : s.userRoles().values()) exclusive(ids, permissionsOf(s, direct), limit);</span>
+<span class="fc" id="L232">  }</span>
 
   private static void exclusive(List&lt;Long&gt; ids, Set&lt;Long&gt; held, int limit) {
-<span class="fc bfc" id="L212" title="All 2 branches covered.">    if (ids.stream().filter(held::contains).count() &gt; limit)</span>
-<span class="fc" id="L213">      throw new ConflictException(&quot;RBAC_MUTUAL_EXCLUSION&quot;, &quot;同时拥有互斥的角色或权限&quot;);</span>
-<span class="fc" id="L214">  }</span>
+<span class="fc bfc" id="L235" title="All 2 branches covered.">    if (ids.stream().filter(held::contains).count() &gt; limit)</span>
+<span class="fc" id="L236">      throw new ConflictException(&quot;RBAC_MUTUAL_EXCLUSION&quot;, &quot;同时拥有互斥的角色或权限&quot;);</span>
+<span class="fc" id="L237">  }</span>
 
   /** REQUIRES：用户的有效角色或单个角色的有效权限含目标项时，必须同时含先决项。 */
   private static void checkPrerequisite(String scope, List&lt;Long&gt; ids, Snapshot s) {
-<span class="fc" id="L218">    Long required = ids.getFirst(), target = ids.getLast();</span>
-<span class="fc" id="L219">    List&lt;Set&lt;Long&gt;&gt; held = new ArrayList&lt;&gt;();</span>
-<span class="fc bfc" id="L220" title="All 4 branches covered.">    if (scope.equals(&quot;ROLE&quot;)) for (Set&lt;Long&gt; direct : s.userRoles().values()) held.add(expand(s, direct));</span>
-<span class="fc bfc" id="L221" title="All 2 branches covered.">    else for (Long role : s.activeRoles()) held.add(permissionsOf(s, List.of(role)));</span>
-<span class="fc bfc" id="L222" title="All 2 branches covered.">    for (Set&lt;Long&gt; set : held)</span>
-<span class="fc bfc" id="L223" title="All 4 branches covered.">      if (set.contains(target) &amp;&amp; !set.contains(required))</span>
-<span class="fc" id="L224">        throw new ConflictException(&quot;RBAC_PREREQUISITE_MISSING&quot;, &quot;缺少先决角色或权限&quot;);</span>
-<span class="fc" id="L225">  }</span>
+<span class="fc" id="L241">    Long required = ids.getFirst(), target = ids.getLast();</span>
+<span class="fc" id="L242">    List&lt;Set&lt;Long&gt;&gt; held = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L243" title="All 4 branches covered.">    if (scope.equals(&quot;ROLE&quot;)) for (Set&lt;Long&gt; direct : s.userRoles().values()) held.add(expand(s, direct));</span>
+<span class="fc bfc" id="L244" title="All 2 branches covered.">    else for (Long role : s.activeRoles()) held.add(permissionsOf(s, List.of(role)));</span>
+<span class="fc bfc" id="L245" title="All 2 branches covered.">    for (Set&lt;Long&gt; set : held)</span>
+<span class="fc bfc" id="L246" title="All 4 branches covered.">      if (set.contains(target) &amp;&amp; !set.contains(required))</span>
+<span class="fc" id="L247">        throw new ConflictException(&quot;RBAC_PREREQUISITE_MISSING&quot;, &quot;缺少先决角色或权限&quot;);</span>
+<span class="fc" id="L248">  }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

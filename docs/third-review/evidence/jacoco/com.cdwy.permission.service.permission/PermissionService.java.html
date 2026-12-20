@@ -132,7 +132,7 @@ public class PermissionService implements PermissionUseCase {
 <span class="fc" id="L132">    Permission p = require(id);</span>
 <span class="fc bfc" id="L133" title="All 2 branches covered.">    if (!active) protectBuiltIn(p);</span>
 <span class="fc" id="L134">    p.setActive(active);</span>
-<span class="fc" id="L135">    var result = view(p);</span>
+<span class="fc" id="L135">    PermissionData.View result = view(p);</span>
 <span class="fc" id="L136">    duties.validate();</span>
 <span class="fc" id="L137">    return result;</span>
   }

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AssignmentConstraint.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">nified-permission-system</a> &gt; <a href="index.source.html" class="el_package">com.cdwy.permission.service.ddd.domain.model</a> &gt; <span class="el_source">AssignmentConstraint.java</span></div><h1>AssignmentConstraint.java</h1><pre class="source lang-java linenums">package com.cdwy.permission.service.ddd.domain.model;
+
+import java.util.HashSet;
+import java.util.Objects;
+
+/** 职责约束策略：每种规则类型各负责自身参数与授权不变量；没有对应策略的类型不能建立。 */
+public interface AssignmentConstraint {
+  /** 规则类型：LIMIT、SSD 或 REQUIRES。 */
+  String kind();
+
+  /** 新建规则时检查范围、上限与成员个数是否适合本类型。 */
+  boolean accepts(ConstraintRule rule);
+
+  /** 对事务内的授权快照检查不变量，不满足时抛出对应的冲突。 */
+  void validate(ConstraintRule rule, ConstraintSet snapshot);
+
+  /** 两条本类型的规则是否相同：范围、上限一致，成员不计顺序。上限有默认值或成员分先后的类型覆盖本方法。 */
+  default boolean same(ConstraintRule a, ConstraintRule b) {
+<span class="fc bfc" id="L19" title="All 2 branches covered.">    return a.getScope().equals(b.getScope())</span>
+<span class="fc bfc" id="L20" title="All 2 branches covered.">        &amp;&amp; Objects.equals(a.getMaximum(), b.getMaximum())</span>
+<span class="fc bfc" id="L21" title="All 2 branches covered.">        &amp;&amp; new HashSet&lt;&gt;(a.getMembers()).equals(new HashSet&lt;&gt;(b.getMembers()));</span>
+  }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

@@ -34,10 +34,10 @@
 
 | 本轮本地验收 | 结果 |
 | --- | --- |
-| 主工程（Java 21 / Spring Boot 4.0.8） | 570 项通过，0 失败、0 错误、0 跳过；含 Mongo/Redis 读缓存测试，两种设计路线运行同一组测试 |
+| 主工程（Java 21 / Spring Boot 4.0.8） | 572 项通过，0 失败、0 错误、0 跳过；含 Mongo/Redis 读缓存测试，两种设计路线运行同一组测试 |
 | 响应式服务（WebFlux + R2DBC） | 23 项通过，0 失败、0 跳过 |
-| 权限台账浏览器 E2E | 结构化与 DDD 各 25 项通过，共 50 项 |
-| 主工程 JaCoCo | 行覆盖率 98.08%（3,985 / 4,063），分支覆盖率 89.16%（1,448 / 1,624），见[本轮报告](docs/third-review/evidence/jacoco/index.html) |
+| 权限台账浏览器 E2E | 结构化与 DDD 各 26 项通过，共 52 项 |
+| 主工程 JaCoCo | 行覆盖率 98.09%（4,011 / 4,089），分支覆盖率 89.44%（1,491 / 1,667），见[本轮报告](docs/third-review/evidence/jacoco/index.html) |
 | Swarm | 2026-12-20 线上换到 `178101a`，公网联调 50/50 通过；读缓存接口平均耗时 `/auth/me` 200.6 → 2.6 ms，见[部署证据](docs/third-review/evidence/deployment/README.md) |
 
 ## 前端界面展示

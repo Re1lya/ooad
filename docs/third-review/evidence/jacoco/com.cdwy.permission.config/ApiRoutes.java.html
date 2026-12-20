@@ -30,9 +30,12 @@ final class ApiRoutes {
 <span class="pc bpc" id="L30" title="1 of 2 branches missed.">    return slash &lt; 0 ? rest : rest.substring(0, slash);</span>
   }
 
-  /** 只需登录即可访问的个人接口与接入应用接口。 */
-  static boolean selfService(String route) {
-<span class="fc bfc" id="L35" title="All 6 branches covered.">    return route.equals(&quot;/api/me&quot;) || route.startsWith(&quot;/api/me/&quot;) || route.startsWith(&quot;/api/apps/&quot;);</span>
+  /** 只需登录即可访问的接口：个人接口、工作台的系统信息与接入应用接口。 */
+  static boolean loginOnly(String route) {
+<span class="fc bfc" id="L35" title="All 2 branches covered.">    return route.equals(&quot;/api/me&quot;)</span>
+<span class="fc bfc" id="L36" title="All 2 branches covered.">        || route.startsWith(&quot;/api/me/&quot;)</span>
+<span class="fc bfc" id="L37" title="All 2 branches covered.">        || route.equals(&quot;/api/system-info&quot;)</span>
+<span class="fc bfc" id="L38" title="All 2 branches covered.">        || route.startsWith(&quot;/api/apps/&quot;);</span>
   }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

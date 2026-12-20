@@ -25,7 +25,7 @@ import org.springframework.web.util.ServletRequestPathUtils;
  *   &lt;li&gt;路径或 HTTP 方法没有对应的控制器方法：放行给 MVC，由它返回统一的 404（或 405 等）；
  *   &lt;li&gt;匿名请求：拒绝，由认证入口返回 401；
  *   &lt;li&gt;标注 {@link AppAccess} 的统一身份目录接口：按被调用应用的 API 资源授权，路径去掉 {@code /api/apps/{应用编码}} 前缀；
- *   &lt;li&gt;/api/me 与 /api/apps/{应用编码}/... 的其余接口：只要求登录；
+ *   &lt;li&gt;/api/me、工作台的 /api/system-info 与 /api/apps/{应用编码}/... 的其余接口：只要求登录；
  *   &lt;li&gt;标注 {@link BusinessAccess}（方法上优先，其次类上）的接口：按登记应用的 API 资源和用户的有效授权链判断；
  *   &lt;li&gt;没有登记访问规则的接口一律拒绝。
  * &lt;/ul&gt;
@@ -67,7 +67,7 @@ final class ApiAccessManager implements AuthorizationManager&lt;RequestAuthoriza
 <span class="fc" id="L67">          user.id(), app, verb, route.substring((&quot;/api/apps/&quot; + app).length()));</span>
 <span class="fc" id="L68">      return;</span>
     }
-<span class="fc bfc" id="L70" title="All 2 branches covered.">    if (ApiRoutes.selfService(route)) return;</span>
+<span class="fc bfc" id="L70" title="All 2 branches covered.">    if (ApiRoutes.loginOnly(route)) return;</span>
 <span class="fc" id="L71">    BusinessAccess rule = method.getMethodAnnotation(BusinessAccess.class);</span>
 <span class="pc bpc" id="L72" title="1 of 2 branches missed.">    if (rule == null) rule = method.getBeanType().getAnnotation(BusinessAccess.class);</span>
 <span class="fc bfc" id="L73" title="All 2 branches covered.">    if (rule == null) {</span>

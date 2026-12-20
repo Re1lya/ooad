@@ -69,7 +69,7 @@ public class DddSystemService implements SystemUseCase {
 <span class="fc" id="L69">    duties.lock();</span>
 <span class="fc" id="L70">    ManagedSystem n = require(id);</span>
 <span class="fc" id="L71">    n.changeStatus(enabled, ConsoleCatalog.isSystem(n.getCode()));</span>
-<span class="fc" id="L72">    var result = view(systems.save(n));</span>
+<span class="fc" id="L72">    SystemData.View result = view(systems.save(n));</span>
 <span class="fc" id="L73">    duties.validate();</span>
 <span class="fc" id="L74">    return result;</span>
   }

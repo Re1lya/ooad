@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ConstraintPolicy.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">nified-permission-system</a> &gt; <a href="index.source.html" class="el_package">com.cdwy.permission.service.ddd.domain.model</a> &gt; <span class="el_source">ConstraintPolicy.java</span></div><h1>ConstraintPolicy.java</h1><pre class="source lang-java linenums">package com.cdwy.permission.service.ddd.domain.model;
 
+import com.cdwy.permission.service.port.error.ConflictException;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -9,20 +10,27 @@ public class ConstraintPolicy {
   private final Map&lt;String, AssignmentConstraint&gt; strategies;
 
   /** 每种类型一个策略。 */
-<span class="fc" id="L12">  public ConstraintPolicy(List&lt;AssignmentConstraint&gt; strategies) {</span>
-<span class="fc" id="L13">    this.strategies =</span>
-<span class="fc" id="L14">        strategies.stream().collect(Collectors.toMap(AssignmentConstraint::kind, Function.identity()));</span>
-<span class="fc" id="L15">  }</span>
+<span class="fc" id="L13">  public ConstraintPolicy(List&lt;AssignmentConstraint&gt; strategies) {</span>
+<span class="fc" id="L14">    this.strategies =</span>
+<span class="fc" id="L15">        strategies.stream().collect(Collectors.toMap(AssignmentConstraint::kind, Function.identity()));</span>
+<span class="fc" id="L16">  }</span>
 
   /** 新建规则；类型未知或参数不合法抛 {@code INVALID_RULE}。 */
   public ConstraintRule define(String kind, String scope, Integer maximum, List&lt;Long&gt; members) {
-<span class="fc" id="L19">    return ConstraintRule.define(kind, scope, maximum, members, strategies.get(kind));</span>
+<span class="fc" id="L20">    return ConstraintRule.define(kind, scope, maximum, members, strategies.get(kind));</span>
   }
+
+  /** 已有规则（含停用的）中有同类型且由该类型策略判定相同的规则时抛 {@code RULE_EXISTS}。 */
+  public void requireNew(ConstraintRule rule, List&lt;ConstraintRule&gt; existing) {
+<span class="fc" id="L25">    AssignmentConstraint strategy = strategies.get(rule.getKind());</span>
+<span class="fc bfc" id="L26" title="All 6 branches covered.">    if (existing.stream().anyMatch(other -&gt; other.getKind().equals(rule.getKind()) &amp;&amp; strategy.same(rule, other)))</span>
+<span class="fc" id="L27">      throw new ConflictException(&quot;RULE_EXISTS&quot;, &quot;已有相同的约束规则&quot;);</span>
+<span class="fc" id="L28">  }</span>
 
   /** 任一启用的规则不满足即抛出对应冲突，由调用方事务整体回滚。 */
   public void enforce(List&lt;ConstraintRule&gt; rules, ConstraintSet snapshot) {
-<span class="fc bfc" id="L24" title="All 2 branches covered.">    for (ConstraintRule rule : rules)</span>
-<span class="fc bfc" id="L25" title="All 2 branches covered.">      if (rule.getEnabled()) strategies.get(rule.getKind()).validate(rule, snapshot);</span>
-<span class="fc" id="L26">  }</span>
+<span class="fc bfc" id="L32" title="All 2 branches covered.">    for (ConstraintRule rule : rules)</span>
+<span class="fc bfc" id="L33" title="All 2 branches covered.">      if (rule.getEnabled()) strategies.get(rule.getKind()).validate(rule, snapshot);</span>
+<span class="fc" id="L34">  }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>
