@@ -3,6 +3,7 @@ package com.cdwy.permission;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 
 import com.cdwy.permission.controller.common.ApiExceptionHandler;
@@ -35,6 +36,7 @@ import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -95,6 +97,7 @@ class ErrorCodeContractTests {
   private static final String RESOURCE_STATUS_URL = "/api/resources/{id}/status";
   private static final String APP_LOGIN_URL = "/api/apps/{systemCode}/auth/login";
   private static final String APP_AUDIT_URL = "/api/apps/{systemCode}/auth/audit-logs";
+  private static final String RESIGN_URL = "/api/integrity/{table}/{id}/resign";
 
   @Autowired MockMvc mvc;
   @Autowired JsonMapper json;
@@ -543,6 +546,40 @@ class ErrorCodeContractTests {
         400,
         "AUDIT_SNAPSHOT_TOO_LARGE",
         "course");
+  }
+
+  /** FR-45：重签只处理三张签名表里存在的记录；未登记的表与不存在的 id 都返回 ROW_NOT_FOUND。 */
+  @Test
+  @Tag("异常")
+  @DisplayName("FR-45 重签未登记的表或不存在的记录返回 ROW_NOT_FOUND")
+  void FR45_resignRejectsUnknownRows() throws Exception {
+    expectError(HttpMethod.POST, RESIGN_URL, admin, null, 404, "ROW_NOT_FOUND", "sys_role", role);
+    expectError(HttpMethod.POST, RESIGN_URL, admin, null, 404, "ROW_NOT_FOUND", "sys_user", MISSING);
+    call(HttpMethod.POST, RESIGN_URL, admin, null, 204, "sys_user", worker);
+  }
+
+  /**
+   * FR-45：人员记录被直接改库后，在管理员核实重签前不能再写入，单个修改与批量启停都返回 409 INTEGRITY_INVALID。
+   * 写入在服务事务提交时才落库，所以本用例不在测试事务里运行，按生产方式真实提交。
+   */
+  @Test
+  @Transactional(propagation = Propagation.NOT_SUPPORTED)
+  @Tag("异常")
+  @DisplayName("FR-45 篡改的人员记录在重签前修改或批量启停都返回 INTEGRITY_INVALID")
+  void FR45_tamperedUserRejectsWritesUntilResigned() throws Exception {
+    try {
+      Map<String, Object> rename = Map.of("displayName", "改名", "personType", "EMPLOYEE");
+      db.update("update sys_user set job_title = 'changed' where id = ?", worker);
+      expectError(HttpMethod.PUT, USER_URL, admin, rename, 409, "INTEGRITY_INVALID", worker);
+      expectError(HttpMethod.PUT, USERS_STATUS_URL, admin, Map.of("enabled", false), 409, "INTEGRITY_INVALID");
+      call(HttpMethod.POST, RESIGN_URL, admin, null, 204, "sys_user", worker);
+      JsonNode kept = call(HttpMethod.GET, USER_URL, admin, null, 200, worker);
+      assertEquals("worker", kept.get("displayName").asString());
+      assertTrue(kept.get("enabled").asBoolean());
+      assertEquals("改名", call(HttpMethod.PUT, USER_URL, admin, rename, 200, worker).get("displayName").asString());
+    } finally {
+      TestDatabase.clear(db);
+    }
   }
 
   /** NFR-03：并发写入漏过业务检查时，由数据库唯一约束兜底，并翻译为 409 DATA_CONFLICT。 */
