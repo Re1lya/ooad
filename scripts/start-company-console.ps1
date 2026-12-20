@@ -40,10 +40,10 @@ try{
 }finally{Remove-Item Env:\PERMISSION_JWT_SECRET,Env:\PERMISSION_BOOTSTRAP_USERNAME,Env:\PERMISSION_BOOTSTRAP_PASSWORD -ErrorAction SilentlyContinue}
 $ready=$false
 for($attempt=0;$attempt -lt 60;$attempt++){
- try{$status=Invoke-WebRequest -Uri "http://127.0.0.1:$Port/ui/index.html" -UseBasicParsing -TimeoutSec 1;if($status.StatusCode -eq 200){$ready=$true;break}}catch{}
+ try{$status=Invoke-WebRequest -Uri "http://127.0.0.1:$Port/access-registry/index.html" -UseBasicParsing -TimeoutSec 1;if($status.StatusCode -eq 200){$ready=$true;break}}catch{}
  if($process.HasExited){throw '应用退出，请查看 company.log 和 company-error.log'}
  Start-Sleep -Milliseconds 500
 }
 if(-not $ready){throw '启动未就绪，请查看运行日志'}
-Write-Output "已启动：http://127.0.0.1:$Port/ui/index.html；模式：$Strategy；DDL：$schemaMode"
+Write-Output "已启动：http://127.0.0.1:$Port/access-registry/index.html；模式：$Strategy；DDL：$schemaMode"
 Write-Output "管理员凭据保存在：$credentialFile（不要上传该文件）"

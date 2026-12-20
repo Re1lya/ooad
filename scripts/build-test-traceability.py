@@ -59,9 +59,9 @@ def test_methods(third=False):
 
 
 def browser_tests():
-    """两个前端的浏览器测试（权限台账、原管理控制台）：返回 [(相对路径, 测试名, 测试类型)]。"""
+    """权限台账前端的浏览器测试：返回 [(相对路径, 测试名, 测试类型)]。"""
     found = []
-    for folder in ("frontend-access-registry/tests", "frontend/tests"):
+    for folder in ("frontend-access-registry/tests",):
         for path in sorted((ROOT / folder).glob("*.test.cjs")):
             text = path.read_text(encoding="utf-8")
             for match in re.finditer(r"(?:// 测试类型：([^\n]*)\n)?test\('([^']+)'", text):

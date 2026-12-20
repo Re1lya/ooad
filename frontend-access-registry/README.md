@@ -19,7 +19,7 @@ npm run build      # 类型检查 + 产物输出到 dist/
 运行 `npm run build:backend` 更新 `src/main/resources/static/access-registry/`，然后重新打包后端。
 本地启动 Spring Boot 后打开 `http://127.0.0.1:18081/access-registry/index.html`。
 
-部署时由权限系统前端镜像（Nginx）发布在 `/access-registry/`，站点首页跳到这里；原管理控制台仍在 `/ui/`。
+部署时由权限系统前端镜像（Nginx）发布在 `/access-registry/`，站点首页跳到这里。
 `deploy/permission/package-images.sh` 会依次构建两个前端，再打包后端。
 
 所有请求自动携带：

@@ -25,13 +25,13 @@ try {
         & $reviewMaven @reviewArgs -f 'third-party/clonefactory/pom.xml' install '-DskipTests'
         if ($LASTEXITCODE -ne 0) { throw 'CloneFactory 本地依赖构建失败。' }
         if (-not $SkipFrontend) {
-            Push-Location (Join-Path $reviewRoot 'frontend')
+            Push-Location (Join-Path $reviewRoot 'frontend-access-registry')
             try {
                 if (-not (Test-Path -LiteralPath 'node_modules')) {
                     & npm.cmd ci --cache $NpmCache --registry 'https://registry.npmjs.org'
                     if ($LASTEXITCODE -ne 0) { throw '前端依赖安装失败。' }
                 }
-                & npm.cmd run build
+                & npm.cmd run build:backend
                 if ($LASTEXITCODE -ne 0) { throw '前端构建失败。' }
             } finally { Pop-Location }
         }

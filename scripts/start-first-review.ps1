@@ -20,7 +20,7 @@ try {
     $reviewPointer = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($reviewSecure)
     $env:PERMISSION_BOOTSTRAP_USERNAME = $AdminUsername
     $env:PERMISSION_BOOTSTRAP_PASSWORD = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($reviewPointer)
-    Write-Host "页面：http://127.0.0.1:$Port/ui/index.html"
+    Write-Host "页面：http://127.0.0.1:$Port/access-registry/index.html"
     Write-Host '本地演示使用内存库，停止后数据清空。保持终端打开，Ctrl+C停止。'
     Push-Location $reviewRoot
     try { & $reviewJava -jar $reviewJar "--server.port=$Port" } finally { Pop-Location }

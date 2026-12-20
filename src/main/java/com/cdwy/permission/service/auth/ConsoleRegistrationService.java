@@ -57,7 +57,7 @@ public class ConsoleRegistrationService {
                   BusinessSystem value = new BusinessSystem();
                   value.setCode(ConsoleCatalog.SYSTEM);
                   value.setName(ConsoleCatalog.SYSTEM_NAME);
-                  value.setBaseUrl("/ui/");
+                  value.setBaseUrl("/access-registry/");
                   return systems.save(value);
                 });
     if (!app.getEnabled()) {

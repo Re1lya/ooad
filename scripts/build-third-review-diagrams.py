@@ -249,7 +249,7 @@ def topology():
     fig = Figure(1420, 650, '第三轮包与部署关系', '前端从同一入口访问业务 API；权限系统和课程系统共享应用网络')
     boxes = {'browser':(63,190,255,85),'nginx':(416,190,275,85),'mvc':(795,137,260,94),
              'reactive':(795,305,260,94),'mysql':(1130,212,235,94),'mongo':(520,476,238,78),'redis':(835,476,238,78)}
-    labels = {'browser':('浏览器 / 两套 Vue','权限台账、原控制台'),'nginx':('rbac-frontend','Nginx 同源分流'),
+    labels = {'browser':('浏览器 / Vue','权限台账'),'nginx':('rbac-frontend','Nginx 同源分流'),
               'mvc':('rbac-backend','controller → service → JPA'),'reactive':('rbac-reactive','api → domain → R2DBC'),
               'mysql':('共享 MySQL','14 表 / 17 个外键'),'mongo':('rbac-mongo','请求事件'),'redis':('rbac-redis','五类 MVC 查询缓存')}
     edges = [('browser','nginx',[(318,231),(416,231)]),('nginx','mvc',[(691,211),(757,211),(757,182),(795,182)]),
