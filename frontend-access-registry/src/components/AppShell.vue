@@ -90,7 +90,7 @@ interface NavGroup {
 }
 
 const nav: NavGroup[] = [
-  { label: '总览', items: [{ name: 'overview', to: '/overview', label: '总览' }] },
+  { label: '总览', items: [{ name: 'overview', to: '/overview', label: '工作台' }] },
   {
     label: '组织与主体',
     items: [

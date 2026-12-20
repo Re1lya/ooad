@@ -136,8 +136,6 @@ export const session = {
   },
 
   async loadInfo(): Promise<void> {
-    // 运行模式只给有“工作台”的人看；其他人不去请求，免得在日志里留下一条 403
-    if (!canVisit('/overview')) return;
     try {
       state.info = await systemApi.info();
     } catch {

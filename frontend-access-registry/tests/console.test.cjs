@@ -25,8 +25,12 @@ test('FR-13 FR-38 NFR-11 侧栏菜单与写操作按钮随本人在 rbac 应用�
   try {
     const { page, errors, traffic } = await s.open(browser);
     await s.login(page, user.username, password);
-    assert.deepEqual(await s.navItems(page), ['用户', '审计日志'], '侧栏只列本人有权进入的菜单，权限来源已集成至用户页');
-    assert.match(page.url(), /#\/users/, '登录后进入第一个有权限的页面');
+    assert.deepEqual(await s.navItems(page), ['工作台', '用户', '审计日志'], '侧栏列出每人都有的工作台和本人有权进入的菜单，权限来源已集成至用户页');
+    assert.match(page.url(), /#\/overview/, '登录后进入工作台');
+    await page.locator('.stat').first().waitFor();
+    assert.deepEqual(await page.locator('.stat__label').allInnerTexts(), ['用户总数'], '工作台只显示本人管理菜单对应的全局统计');
+    assert.equal(await page.getByText('纳管状态').count(), 0, '没有应用管理和角色管理时不显示纳管状态');
+    await s.nav(page, '用户');
     await page.locator('.ledger tbody tr').first().waitFor();
     assert.equal(await page.getByRole('button', { name: '登记用户' }).count(), 0, '没有“维护用户”时不显示登记');
     assert.equal(await page.getByRole('button', { name: '全部启用' }).count(), 0, '没有“维护用户”时不显示批量启用');
@@ -34,10 +38,10 @@ test('FR-13 FR-38 NFR-11 侧栏菜单与写操作按钮随本人在 rbac 应用�
     assert.equal(await page.getByRole('button', { name: '编辑', exact: true }).count(), 0, '没有“维护用户”时不显示修改');
     assert.ok((await page.getByRole('button', { name: '权限来源', exact: true }).count()) > 0, '有“有效权限”时在用户行提供权限来源入口');
 
-    // 直接输入没有权限的地址：回到第一个有权限的页面
+    // 直接输入没有权限的地址：回到工作台
     await page.goto(s.ui + '#/roles');
     await page.settle();
-    assert.match(page.url(), /#\/users/, '无权页面被转回用户页');
+    assert.match(page.url(), /#\/overview/, '无权页面被转回工作台');
 
     // 每个接口请求都带当前路由名，供后端 logback 按菜单标记
     await s.nav(page, '审计日志');
@@ -48,6 +52,7 @@ test('FR-13 FR-38 NFR-11 侧栏菜单与写操作按钮随本人在 rbac 应用�
     await s.api(admin, `/api/roles/${role.id}/permissions/${perms['rbac.users.write'].id}`, 'PUT');
     await page.getByRole('button', { name: '退出登录' }).click();
     await s.login(page, user.username, password);
+    await s.nav(page, '用户');
     await page.getByRole('button', { name: '登记用户' }).waitFor();
     assert.ok((await page.getByRole('button', { name: '编辑', exact: true }).count()) > 0, '有“维护用户”后可以修改');
     // 自己那一行没有停用与注销
@@ -83,7 +88,7 @@ test('FR-38 内置应用、内置管理员角色、内置菜单按钮与管理�
     assert.equal(await adminRole.getByRole('switch').count(), 0, '内置管理员角色不能停用');
 
     await s.nav(page, '前端权限');
-    const menu = page.getByRole('button', { name: /^工作台/ });
+    const menu = page.getByRole('button', { name: /^用户管理/ });
     await menu.click();
     const detail = page.getByRole('region', { name: 'API 权限映射' });
     await detail.getByText('内置', { exact: true }).waitFor();
@@ -92,7 +97,7 @@ test('FR-38 内置应用、内置管理员角色、内置菜单按钮与管理�
     assert.equal(await detail.getByRole('button', { name: '新建下级权限' }).count(), 0, '按钮下不能再挂权限');
 
     await s.nav(page, 'API 资源');
-    const resource = s.row(page, '/api/system-info');
+    const resource = s.row(page, '/api/audit-logs');
     await resource.getByText('内置', { exact: true }).waitFor();
     assert.equal(await resource.getByRole('button', { name: '删除' }).count(), 0, '内置管理接口不能注销');
     await s.shot(page, 'registry-built-in');
@@ -122,7 +127,8 @@ test('FR-38 仅读授权工作台的账号可以核对角色与应用覆盖', { 
     const failures = [];
     page.on('response', response => { if (response.status() >= 400) failures.push(response.status()); });
     await s.login(page, user.username, 'ReadOnly-2026!Demo');
-    assert.deepEqual(await s.navItems(page), ['用户']);
+    assert.deepEqual(await s.navItems(page), ['工作台', '用户']);
+    await s.nav(page, '用户');
     await page.getByPlaceholder('搜登录账号…').fill(user.username);
     await page.getByRole('button', { name: '搜索', exact: true }).click();
     await page.settle();

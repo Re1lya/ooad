@@ -5,9 +5,8 @@ import com.cdwy.permission.vo.rbac.SystemInfoVO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
-/** 实际装载模式与业务覆盖清单。 */
+/** 实际装载模式与业务覆盖清单，显示在每个登录用户自带的工作台上，只要求登录。 */
 @RestController
-@com.cdwy.permission.config.BusinessAccess(com.cdwy.permission.config.BusinessAccess.CONSOLE)
 @RequiredArgsConstructor
 public class SystemInfoController {
   private final RoleGraphUseCase graph;

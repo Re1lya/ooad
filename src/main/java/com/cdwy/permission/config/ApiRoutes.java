@@ -30,8 +30,11 @@ final class ApiRoutes {
     return slash < 0 ? rest : rest.substring(0, slash);
   }
 
-  /** 只需登录即可访问的个人接口与接入应用接口。 */
-  static boolean selfService(String route) {
-    return route.equals("/api/me") || route.startsWith("/api/me/") || route.startsWith("/api/apps/");
+  /** 只需登录即可访问的接口：个人接口、工作台的系统信息与接入应用接口。 */
+  static boolean loginOnly(String route) {
+    return route.equals("/api/me")
+        || route.startsWith("/api/me/")
+        || route.equals("/api/system-info")
+        || route.startsWith("/api/apps/");
   }
 }

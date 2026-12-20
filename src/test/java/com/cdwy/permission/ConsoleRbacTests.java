@@ -59,7 +59,6 @@ class ConsoleRbacTests {
   private static final String ROLE_PERMISSION_URL =
       "/api/roles/{roleId}/permissions/{permissionId}";
   private static final String SYSTEMS_URL = "/api/systems";
-  private static final String SYSTEM_INFO_URL = "/api/system-info";
   private static final String UNREGISTERED_URL = "/api/test/unregistered";
   private static final String USERS_URL = "/api/users";
   private static final String USER_ROLE_URL = "/api/users/{userId}/roles/{roleId}";
@@ -137,11 +136,11 @@ class ConsoleRbacTests {
     assertEquals(ConsoleCatalog.ENTRIES.size(), count("select count(*) from sys_role_permission where role_id = " + role));
     long adminId = db.queryForObject("select user_id from sys_account where username = 'admin'", Long.class);
 
-    long overview = db.queryForObject("select id from sys_permission where code = 'rbac.overview'", Long.class);
-    call("DELETE", url(ROLE_PERMISSION_URL, role, overview), admin, null, 204);
-    call("GET", SYSTEM_INFO_URL, admin, null, 403);
+    long audit = db.queryForObject("select id from sys_permission where code = 'rbac.audit'", Long.class);
+    call("DELETE", url(ROLE_PERMISSION_URL, role, audit), admin, null, 204);
+    call("GET", AUDIT_LOGS_URL, admin, null, 403);
     bootstrap.initialize("admin", PASSWORD);
-    call("GET", SYSTEM_INFO_URL, admin, null, 200);
+    call("GET", AUDIT_LOGS_URL, admin, null, 200);
 
     db.update("delete from sys_user_role where user_id = ?", adminId);
     call("GET", USERS_URL, admin, null, 403);
@@ -188,7 +187,7 @@ class ConsoleRbacTests {
             .map(ConsoleCatalog.Entry::code)
             .toList(),
         codes);
-    JsonNode users = menu.get(1);
+    JsonNode users = menu.get(codes.indexOf("rbac.users"));
     assertEquals("/users", users.get("permission").get("menuPath").asString());
     Set<String> buttons = new TreeSet<>();
     users.get("children").forEach(c -> buttons.add(c.get("permission").get("code").asString()));

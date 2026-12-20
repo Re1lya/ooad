@@ -9,7 +9,8 @@ import java.util.stream.Collectors;
  * 权限系统自身（应用 rbac）的内置授权目录：控制台每个页面一个菜单，写操作一个按钮，管理接口登记为 API 资源并绑定到菜单或按钮。
  *
  * <p>一个读接口可以绑定多个菜单（例如角色列表同时服务“角色管理”“角色继承”“授权工作台”“用户管理”页面），体现前端权限与 API 的多对多关系。
- * “我的权限”“修改密码”等个人接口只要求登录，不在此登记。
+ * “我的权限”“修改密码”等个人接口只要求登录，不在此登记。工作台是每个登录用户自带的页面，不是菜单权限，
+ * 它显示的系统信息接口同样只要求登录。
  */
 public final class ConsoleCatalog {
   private ConsoleCatalog() {}
@@ -47,7 +48,6 @@ public final class ConsoleCatalog {
   /** 控制台的菜单与按钮。顺序有意义：按钮必须排在所属菜单之后，登记时按顺序查找上级。 */
   public static final List<Entry> ENTRIES =
       List.of(
-          menu("rbac.overview", "工作台", "/overview"),
           menu("rbac.users", "用户管理", "/users"),
           button("rbac.users.write", "维护用户", "rbac.users"),
           button("rbac.directory.sync", "同步员工信息", "rbac.users"),
@@ -74,13 +74,12 @@ public final class ConsoleCatalog {
   private static final String USERS = "rbac.users", USERS_W = "rbac.users.write";
 
   /**
-   * 控制台的管理接口及其绑定的菜单或按钮。按应用 rbac 鉴权的控制器接口（{@code /api/me} 个人接口除外）必须与本清单一一对应，
+   * 控制台的管理接口及其绑定的菜单或按钮。按应用 rbac 鉴权的控制器接口（只需登录的个人接口和系统信息接口除外）必须与本清单一一对应，
    * 由测试 FR-38 校验；未登记的接口请求一律拒绝（403）。
    */
   public static final List<Api> APIS =
       List.of(
-          api("系统信息", "GET", "/api/system-info", "rbac.overview"),
-          api("用户列表", "GET", "/api/users", USERS, "rbac.grants", "rbac.effective", "rbac.overview"),
+          api("用户列表", "GET", "/api/users", USERS, "rbac.grants", "rbac.effective"),
           api("用户详情", "GET", "/api/users/{id}", USERS, "rbac.grants", "rbac.effective"),
           api("新建用户", "POST", "/api/users", USERS_W),
           api("修改用户", "PUT", "/api/users/{id}", USERS_W),
@@ -108,8 +107,7 @@ public final class ConsoleCatalog {
               "rbac.audit",
               "rbac.roles",
               "rbac.hierarchy",
-              "rbac.effective",
-              "rbac.overview"),
+              "rbac.effective"),
           api("接入应用", "POST", "/api/systems", "rbac.systems.write"),
           api("修改应用", "PUT", "/api/systems/{id}", "rbac.systems.write"),
           api("启停应用", "PUT", "/api/systems/{id}/status", "rbac.systems.write"),
@@ -123,8 +121,7 @@ public final class ConsoleCatalog {
               "rbac.hierarchy",
               "rbac.grants",
               USERS,
-              "rbac.effective",
-              "rbac.overview"),
+              "rbac.effective"),
           api("新建角色", "POST", "/api/roles", "rbac.roles.write"),
           api("修改角色", "PUT", "/api/roles/{id}", "rbac.roles.write"),
           api("启停角色", "PUT", "/api/roles/{id}/status", "rbac.roles.write"),
@@ -166,7 +163,7 @@ public final class ConsoleCatalog {
           api("撤销权限", "DELETE", "/api/roles/{roleId}/permissions/{permissionId}", "rbac.grants.write"),
           api("用户权限来源", "GET", "/api/users/{userId}/permission-origins", "rbac.effective", "rbac.grants", USERS),
           api("运维日志", "GET", "/api/observability/logs", "rbac.audit"),
-          api("审计日志", "GET", "/api/audit-logs", "rbac.audit", "rbac.overview"));
+          api("审计日志", "GET", "/api/audit-logs", "rbac.audit"));
 
   /** 内置菜单与按钮的编码；放在 ENTRIES 之后初始化。 */
   private static final Set<String> ENTRY_CODES =

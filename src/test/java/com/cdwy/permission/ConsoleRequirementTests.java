@@ -721,9 +721,9 @@ class ConsoleRequirementTests {
 
   @Test
   @Tag("边界值")
-  @DisplayName("FR-23 不配置设计路线时按默认的 structured 装配，配置 ddd 时为 ddd；系统信息报告实际装载的路线和授权模型 RBAC2")
+  @DisplayName("FR-23 不配置设计路线时按默认的 structured 装配，配置 ddd 时为 ddd；系统信息报告实际装载的路线和授权模型 RBAC2，没有任何授权的普通用户也能在工作台看到")
   void FR23_defaultStrategyIsStructured() throws Exception {
-    JsonNode info = result(call("GET", "/api/system-info", admin, null, 200));
+    JsonNode info = result(call("GET", "/api/system-info", employee, null, 200));
     assertEquals(strategy(), info.get("backendStrategy").asString());
     assertEquals(strategy(), info.get("modules").get("hierarchy").asString());
     assertEquals(strategy(), info.get("modules").get("duties").asString());
@@ -732,10 +732,9 @@ class ConsoleRequirementTests {
 
   @Test
   @Tag("异常")
-  @DisplayName("FR-23 没有令牌或没有“工作台”菜单授权的普通用户不能查看实际装载的路线")
-  void FR23_strategyIsNotVisibleWithoutGrant() throws Exception {
+  @DisplayName("FR-23 没有令牌不能查看实际装载的路线")
+  void FR23_strategyNeedsLogin() throws Exception {
     call("GET", "/api/system-info", null, null, 401);
-    call("GET", "/api/system-info", employee, null, 403);
   }
 
   // ---------- 辅助方法 ----------

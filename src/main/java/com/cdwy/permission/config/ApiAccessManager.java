@@ -25,7 +25,7 @@ import org.springframework.web.util.ServletRequestPathUtils;
  *   <li>路径或 HTTP 方法没有对应的控制器方法：放行给 MVC，由它返回统一的 404（或 405 等）；
  *   <li>匿名请求：拒绝，由认证入口返回 401；
  *   <li>标注 {@link AppAccess} 的统一身份目录接口：按被调用应用的 API 资源授权，路径去掉 {@code /api/apps/{应用编码}} 前缀；
- *   <li>/api/me 与 /api/apps/{应用编码}/... 的其余接口：只要求登录；
+ *   <li>/api/me、工作台的 /api/system-info 与 /api/apps/{应用编码}/... 的其余接口：只要求登录；
  *   <li>标注 {@link BusinessAccess}（方法上优先，其次类上）的接口：按登记应用的 API 资源和用户的有效授权链判断；
  *   <li>没有登记访问规则的接口一律拒绝。
  * </ul>
@@ -67,7 +67,7 @@ final class ApiAccessManager implements AuthorizationManager<RequestAuthorizatio
           user.id(), app, verb, route.substring(("/api/apps/" + app).length()));
       return;
     }
-    if (ApiRoutes.selfService(route)) return;
+    if (ApiRoutes.loginOnly(route)) return;
     BusinessAccess rule = method.getMethodAnnotation(BusinessAccess.class);
     if (rule == null) rule = method.getBeanType().getAnnotation(BusinessAccess.class);
     if (rule == null) {

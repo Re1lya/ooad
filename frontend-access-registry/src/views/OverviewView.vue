@@ -1,28 +1,39 @@
 <template>
   <div>
-    <PageHead title="总览" subtitle="查看接入应用、角色启用情况与人员规模。" seal="览" />
+    <PageHead title="工作台" subtitle="每个登录用户都有：本人的账号与权限概况；有管理菜单时同时显示对应的全局统计。" seal="览" />
 
-    <!-- 数字台账 -->
-    <div class="stats">
+    <section class="panel mine-summary" aria-label="我的概况">
+      <div class="panel__head">
+        <strong class="panel__title">我的概况</strong>
+        <router-link to="/mine" class="btn btn--ghost btn--sm">个人中心 →</router-link>
+      </div>
+      <div class="panel__body">
+        <p class="row" style="gap: 8px"><b>{{ me?.displayName }}</b><span class="mono faint">{{ me?.username }}</span><span v-if="me?.personType" class="chip">{{ personTypeText(me.personType) }}</span></p>
+        <p class="muted small">有效权限 {{ origins.length }} 项，涉及 {{ appCount }} 个应用；可进入 {{ session.state.paths.size }} 个管理页面。</p>
+        <p v-if="info" class="muted small">运行模式：{{ strategyText(info.backendStrategy) }} · {{ info.authorizationModel }}</p>
+      </div>
+    </section>
+
+    <!-- 全局统计：按本人的管理菜单显示 -->
+    <div v-if="stats.length" class="stats">
       <div v-for="s in stats" :key="s.label" class="stat panel">
         <div class="stat__num t-title">{{ s.value }}</div>
         <div class="stat__label">{{ s.label }}</div>
       </div>
     </div>
 
-    <div class="overview-grid">
+    <div v-if="checks.length" class="overview-grid">
       <section class="panel governance-summary">
-        <div class="panel__head"><strong class="panel__title">纳管状态</strong><span class="chip status-ok">{{ systems.filter(app => app.enabled).length }} 个启用应用</span></div>
+        <div class="panel__head"><strong class="panel__title">纳管状态</strong><span v-if="canVisit('/systems')" class="chip status-ok">{{ systems.filter(app => app.enabled).length }} 个启用应用</span></div>
         <div class="panel__body health-list">
           <div v-for="item in checks" :key="item.name" class="health-row">
             <div class="row row--between"><b>{{ item.name }}</b><span class="mono">{{ item.active }} / {{ item.total }}</span></div>
             <progress :value="item.active" :max="Math.max(1, item.total)" :aria-label="item.name" />
           </div>
-          <p v-if="info" class="muted small">{{ strategyText(info.backendStrategy) }} · {{ info.authorizationModel }}</p>
         </div>
       </section>
       <!-- 接入应用 -->
-      <section class="panel">
+      <section v-if="canVisit('/systems')" class="panel">
         <div class="panel__head">
           <span class="panel__title">接入应用</span>
           <router-link v-if="canVisit('/systems')" to="/systems" class="btn btn--ghost btn--sm">管理 →</router-link>
@@ -56,44 +67,51 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
-import { permissionsApi, resourcesApi, rolesApi, systemsApi, usersApi } from '@/api';
-import type { RoleView, SystemView } from '@/api/types';
+import { meApi, permissionsApi, resourcesApi, rolesApi, systemsApi, usersApi } from '@/api';
+import type { PermissionOrigin, RoleView, SystemView } from '@/api/types';
 import TechnicalCodes from '@/components/TechnicalCodes.vue';
 import PageHead from '@/components/PageHead.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import { canVisit, session } from '@/stores/session';
 import { readPermissionBindings } from '@/utils/applicationScope';
 import { toast } from '@/stores/toast';
-import { strategyText } from '@/utils/labels';
+import { personTypeText, strategyText } from '@/utils/labels';
 
 const systems = ref<SystemView[]>([]);
 const roles = ref<RoleView[]>([]);
 const userTotal = ref(0);
 const coverage = ref<{ id: number; name: string; permissions: number; resources: number; bound: number }[]>([]);
+const me = computed(() => session.state.user);
+const origins = ref<PermissionOrigin[]>([]);
+const appCount = computed(() => new Set(origins.value.map(o => o.permission.systemId)).size);
+/** 全局统计只取本人能进入的管理页面所用的数据，没有对应菜单的不请求、不显示。 */
 const checks = computed(() => [
-  { name: '应用启用', active: systems.value.filter(app => app.enabled).length, total: systems.value.length },
-  { name: '角色启用', active: roles.value.filter(role => role.enabled).length, total: roles.value.length },
+  ...(canVisit('/systems') ? [{ name: '应用启用', active: systems.value.filter(app => app.enabled).length, total: systems.value.length }] : []),
+  ...(canVisit('/roles') ? [{ name: '角色启用', active: roles.value.filter(role => role.enabled).length, total: roles.value.length }] : []),
 ]);
 const info = computed(() => session.state.info);
 
 const stats = computed(() => [
-  { label: '用户总数', value: userTotal.value },
-  { label: '角色', value: roles.value.length },
-  { label: '启用角色', value: roles.value.filter((r) => r.enabled).length },
-  { label: '接入应用', value: systems.value.length },
+  ...(canVisit('/users') ? [{ label: '用户总数', value: userTotal.value }] : []),
+  ...(canVisit('/roles')
+    ? [{ label: '角色', value: roles.value.length }, { label: '启用角色', value: roles.value.filter((r) => r.enabled).length }]
+    : []),
+  ...(canVisit('/systems') ? [{ label: '接入应用', value: systems.value.length }] : []),
 ]);
 
 onMounted(async () => {
-  const [sys, rol, usr] = await Promise.allSettled([
-    systemsApi.list(),
-    rolesApi.list(),
-    usersApi.page(1, 1, ''),
+  const [mine, sys, rol, usr] = await Promise.allSettled([
+    meApi.origins(),
+    canVisit('/systems') ? systemsApi.list() : Promise.resolve([]),
+    canVisit('/roles') ? rolesApi.list() : Promise.resolve([]),
+    canVisit('/users') ? usersApi.page(1, 1, '') : Promise.resolve(null),
   ]);
+  if (mine.status === 'fulfilled') origins.value = mine.value;
   if (sys.status === 'fulfilled') systems.value = sys.value;
   if (rol.status === 'fulfilled') roles.value = rol.value;
-  if (usr.status === 'fulfilled') userTotal.value = usr.value.total;
+  if (usr.status === 'fulfilled' && usr.value) userTotal.value = usr.value.total;
   if (!session.state.info) void session.loadInfo();
-  if (!canVisit('/permissions') && !canVisit('/resources')) return;
+  if (!canVisit('/systems') || (!canVisit('/permissions') && !canVisit('/resources'))) return;
   try {
     const [permissions, resources] = await Promise.all([permissionsApi.list(), resourcesApi.list()]);
     const bindings = await readPermissionBindings(permissions);
