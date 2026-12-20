@@ -538,16 +538,19 @@ class PhaseTwoRbac1Tests {
     assertEquals(1, result(call("GET", MY_PERMISSION_ORIGINS_URL, employee, null, 200)).size());
   }
 
-  /** 职责规则停用后解除限制，重新启用时恢复约束。 */
+  /** 职责规则停用后解除限制；现有授权不满足时不能重新启用，满足后启用即恢复约束。 */
   @Test
   @Tag("边界值")
-  @DisplayName("FR-40 职责规则停用后解除限制，重新启用时恢复约束")
+  @DisplayName("FR-40 职责规则停用后解除限制，现有授权超限时重新启用返回冲突且规则保持停用，满足后启用即恢复约束")
   void FR40_disabledRuleDoesNotCount() throws Exception {
     long id = rule("LIMIT", "ROLE");
     long extra = role("extra");
     grant(url(USER_ROLE_URL, user, role), null);
     call("PUT", RULES + "/" + id + "/status", admin, Map.of("enabled", false), 204);
     grant(url(USER_ROLE_URL, user, extra), null);
+    MvcResult blocked = call("PUT", RULES + "/" + id + "/status", admin, Map.of("enabled", true), 409);
+    assertEquals("RBAC_CARDINALITY_EXCEEDED", result(blocked).get("code").asString());
+    assertFalse(result(call("GET", RULES, admin, null, 200)).get(0).get("enabled").asBoolean());
     call("DELETE", url(USER_ROLE_URL, user, extra), admin, null, 204);
     call("PUT", RULES + "/" + id + "/status", admin, Map.of("enabled", true), 204);
     grant(url(USER_ROLE_URL, user, extra), "RBAC_CARDINALITY_EXCEEDED");
@@ -597,6 +600,107 @@ class PhaseTwoRbac1Tests {
     grant(url(USER_ROLE_URL, user, unrelated), null);
     grant(url(USER_ROLE_URL, user, role), null);
     assertEquals(2, result(call("GET", USERS_URL + "/" + user + "/roles", admin, null, 200)).size());
+  }
+
+  /** 新建规则的请求体；上限可以不填。 */
+  Map<String, Object> ruleBody(String kind, String scope, Integer maximum, long... ids) {
+    Map<String, Object> body = new HashMap<>();
+    body.put("kind", kind);
+    body.put("scope", scope);
+    body.put("maximum", maximum);
+    body.put("members", ids);
+    return body;
+  }
+
+  /** 某用户当前的直接角色数。 */
+  int roleCount(long id) throws Exception {
+    return result(call("GET", USERS_URL + "/" + id + "/roles", admin, null, 200)).size();
+  }
+
+  /** 互斥权限按用户合并：分属两个角色、经继承获得都算同时持有。 */
+  @Test
+  @Tag("异常")
+  @DisplayName("FR-42 互斥权限按用户全部角色合并检查，分属两个角色或经继承获得都拒绝")
+  void FR42_permissionSeparationMergesRolesOfOneUser() throws Exception {
+    long a = role("a"), b = role("b");
+    long other =
+        create(USERS_URL, Map.of("username", "other", "displayName", "员工", "password", PASSWORD));
+    rule("SSD", "PERMISSION", menu, button);
+    grant(url(ROLE_PERMISSION_URL, a, menu), null);
+    grant(url(ROLE_PERMISSION_URL, b, button), null);
+    grant(url(USER_ROLE_URL, user, a), null);
+    grant(url(USER_ROLE_URL, other, b), null);
+    grant(url(USER_ROLE_URL, user, b), "RBAC_MUTUAL_EXCLUSION");
+    grant(url(USER_ROLE_URL, user, role), null);
+    grant(url(ROLE_INHERIT_URL, role, b), "RBAC_MUTUAL_EXCLUSION");
+    grant(url(ROLE_PERMISSION_URL, role, button), "RBAC_MUTUAL_EXCLUSION");
+    assertEquals(2, roleCount(user));
+    assertEquals(0, result(call("GET", url(ROLE_EFFECTIVE_PERMISSIONS_URL, role), admin, null, 200)).size());
+  }
+
+  /** 上限 t：恰好持有 t 个成员允许，第 t+1 个无论直接分配还是经继承获得都拒绝。 */
+  @Test
+  @Tag("边界值")
+  @DisplayName("FR-42 互斥集合上限 2：持有 2 个允许，第 3 个无论直接分配还是经继承获得都拒绝")
+  void FR42_thresholdAllowsUpToLimit() throws Exception {
+    long a = role("a"), b = role("b"), c = role("c"), lead = role("lead");
+    long other =
+        create(USERS_URL, Map.of("username", "other", "displayName", "员工", "password", PASSWORD));
+    create(RULES, ruleBody("SSD", "ROLE", 2, a, b, c));
+    grant(url(USER_ROLE_URL, user, a), null);
+    grant(url(USER_ROLE_URL, user, b), null);
+    grant(url(USER_ROLE_URL, user, c), "RBAC_MUTUAL_EXCLUSION");
+    edge(lead, a, "PUT", 204);
+    edge(lead, b, "PUT", 204);
+    grant(url(USER_ROLE_URL, other, lead), null);
+    grant(url(ROLE_INHERIT_URL, lead, c), "RBAC_MUTUAL_EXCLUSION");
+    assertEquals(2, roleCount(user));
+  }
+
+  /** 上限须在 1 到成员数减一之间，否则规则不起作用或无法满足。 */
+  @Test
+  @Tag("边界值")
+  @DisplayName("FR-42 互斥上限取 1 到成员数减一；0、等于成员数、按角色的用户计都返回 INVALID_RULE")
+  void FR42_thresholdMustLeaveRoomForConflict() throws Exception {
+    long a = role("a"), b = role("b"), c = role("c");
+    for (Map<String, Object> body :
+        List.of(
+            ruleBody("SSD", "ROLE", 0, a, b, c),
+            ruleBody("SSD", "ROLE", 3, a, b, c),
+            ruleBody("SSD", "ROLE", 2, a, b),
+            ruleBody("SSD", "USERS", 1, a, b)))
+      assertEquals("INVALID_RULE", result(call("POST", RULES, admin, body, 400)).get("code").asString());
+    assertTrue(result(call("GET", RULES, admin, null, 200)).isEmpty());
+    create(RULES, ruleBody("SSD", "ROLE", 2, a, b, c));
+    create(RULES, ruleBody("SSD", "ROLE", 1, a, b));
+    assertEquals(2, result(call("GET", RULES, admin, null, 200)).size());
+  }
+
+  /** 未填写上限时按两两互斥处理。 */
+  @Test
+  @Tag("等价类")
+  @DisplayName("FR-42 互斥规则未填写上限时同一用户只能持有其中一个成员")
+  void FR42_missingThresholdMeansMutualExclusion() throws Exception {
+    long a = role("a"), b = role("b"), c = role("c");
+    create(RULES, ruleBody("SSD", "ROLE", null, a, b, c));
+    grant(url(USER_ROLE_URL, user, a), null);
+    grant(url(USER_ROLE_URL, user, c), "RBAC_MUTUAL_EXCLUSION");
+    assertTrue(result(call("GET", RULES, admin, null, 200)).get(0).get("maximum").isNull());
+  }
+
+  /** 新规则按现有授权检查：超过上限不保存，未超过正常创建。 */
+  @Test
+  @Tag("异常")
+  @DisplayName("FR-42 现有授权超过新规则的上限时创建失败且规则不保存，未超过时正常创建")
+  void FR42_newRuleIsCheckedAgainstExistingAssignments() throws Exception {
+    long a = role("a"), b = role("b"), c = role("c");
+    grant(url(USER_ROLE_URL, user, a), null);
+    grant(url(USER_ROLE_URL, user, b), null);
+    MvcResult denied = call("POST", RULES, admin, ruleBody("SSD", "ROLE", 1, a, b, c), 409);
+    assertEquals("RBAC_MUTUAL_EXCLUSION", result(denied).get("code").asString());
+    assertTrue(result(call("GET", RULES, admin, null, 200)).isEmpty());
+    create(RULES, ruleBody("SSD", "ROLE", 2, a, b, c));
+    assertEquals(1, result(call("GET", RULES, admin, null, 200)).size());
   }
 
   /** 先授予先决角色后直接授予目标角色。 */

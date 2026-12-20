@@ -2,14 +2,19 @@ package com.cdwy.permission.controller.rbac;
 
 import com.cdwy.permission.config.BusinessAccess;
 import com.cdwy.permission.config.CurrentUser;
-import com.cdwy.permission.service.port.rbac.*;
+import com.cdwy.permission.dto.common.StatusDTO;
+import com.cdwy.permission.dto.rbac.DutyRuleCreateDTO;
 import com.cdwy.permission.service.port.error.ForbiddenException;
+import com.cdwy.permission.service.port.rbac.*;
+import com.cdwy.permission.vo.rbac.DutyRuleVO;
+import com.cdwy.permission.vo.rbac.IntegrityAlertVO;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
-/** 控制台职责分离与完整性维护入口。 */
+/** 控制台职责约束与完整性维护入口。 */
 @RestController
 @BusinessAccess(BusinessAccess.CONSOLE)
 @lombok.RequiredArgsConstructor
@@ -17,22 +22,22 @@ import org.springframework.web.bind.annotation.*;
 public class DutyController {
   private final DutyUseCase duties;
   private final IntegrityUseCase integrity;
-  public record Switch(@jakarta.validation.constraints.NotNull Boolean enabled) {}
+  private final DutyVoMapper mapper;
 
   @GetMapping("/constraints")
-  public List<DutyUseCase.View> list() {
-    return duties.list();
+  public List<DutyRuleVO> list() {
+    return duties.list().stream().map(mapper::toVO).toList();
   }
 
   @PostMapping("/constraints")
   @ResponseStatus(HttpStatus.CREATED)
-  public DutyUseCase.View create(@RequestBody DutyUseCase.Input input) {
-    return duties.create(input);
+  public DutyRuleVO create(@RequestBody DutyRuleCreateDTO input) {
+    return mapper.toVO(duties.create(mapper.toCommand(input)));
   }
 
   @PutMapping("/constraints/{id}/status")
   @ResponseStatus(HttpStatus.NO_CONTENT)
-  public void status(@PathVariable Long id, @jakarta.validation.Valid @RequestBody Switch input) {
+  public void status(@PathVariable Long id, @Valid @RequestBody StatusDTO input) {
     duties.status(id, input.enabled());
   }
 
@@ -43,8 +48,8 @@ public class DutyController {
   }
 
   @GetMapping("/integrity")
-  public List<IntegrityUseCase.Alert> alerts() {
-    return integrity.alerts();
+  public List<IntegrityAlertVO> alerts() {
+    return integrity.alerts().stream().map(mapper::toVO).toList();
   }
 
   @PostMapping("/integrity/{table}/{id}/resign")

@@ -22,13 +22,14 @@ public class SystemInfoController {
   private final com.cdwy.permission.service.port.auth.AuthenticationUseCase authentication;
   private final com.cdwy.permission.service.port.directory.DirectorySyncUseCase directorySync;
   private final com.cdwy.permission.service.port.identity.ApplicationIdentityUseCase identity;
+  private final com.cdwy.permission.service.port.rbac.DutyUseCase duties;
 
   /** 来源为当前实际注入的端口实现。 */
   @GetMapping("/api/system-info")
   public SystemInfoVO info() {
     return new SystemInfoVO(
         graph.strategy(),
-        "RBAC1",
+        "RBAC2",
         java.util.Map.ofEntries(
             java.util.Map.entry("users", users.strategy()),
             java.util.Map.entry("departments", departments.strategy()),
@@ -40,6 +41,7 @@ public class SystemInfoController {
             java.util.Map.entry("hierarchy", hierarchy.strategy()),
             java.util.Map.entry("authentication", authentication.strategy()),
             java.util.Map.entry("directorySync", directorySync.strategy()),
-            java.util.Map.entry("identity", identity.strategy())));
+            java.util.Map.entry("identity", identity.strategy()),
+            java.util.Map.entry("duties", duties.strategy())));
   }
 }

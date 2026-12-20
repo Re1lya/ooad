@@ -7,7 +7,9 @@ import com.cdwy.permission.service.ddd.domain.repository.AssignmentRepository.Li
 import com.cdwy.permission.service.port.error.*;
 import java.nio.file.*;
 import java.time.*;
-import java.util.List;
+import java.util.*;
+import java.util.stream.LongStream;
+import org.junit.jupiter.api.function.Executable;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -143,6 +145,81 @@ class DualDesignBoundaryTests {
     InvalidDataException rejected = assertThrows(InvalidDataException.class,
         () -> graph.shouldInherit(last, first));
     assertEquals("ROLE_INHERITANCE_CYCLE", rejected.getCode());
+  }
+
+  /** NFR-04：领域层是普通 Java 对象，职责约束策略由配置层装配。 */
+  @Test
+  @Tag("等价类")
+  @DisplayName("FR-26 NFR-04 DDD 领域层不依赖 Spring，职责约束策略由配置层装配")
+  void FR26_domainHasNoSpringDependencies() throws Exception {
+    try (java.util.stream.Stream<Path> paths =
+        Files.walk(Path.of("src/main/java/com/cdwy/permission/service/ddd/domain"))) {
+      for (Path source : paths.filter(p -> p.toString().endsWith(".java")).toList())
+        assertFalse(Files.readString(source).contains("org.springframework"), source.toString());
+    }
+  }
+
+  /** 规则参数由聚合与对应类型的策略检查。 */
+  @Test
+  @Tag("异常")
+  @DisplayName("FR-40 职责约束参数：类型或范围未知、成员为空引用或重复、超过 500 个成员、上限或成员个数不合类型都返回 INVALID_RULE")
+  void FR40_ruleParametersAreCheckedByKind() {
+    ConstraintPolicy policy = policy();
+    List<Long> two = List.of(1L, 2L), three = List.of(1L, 2L, 3L);
+    List<Executable> rejected =
+        List.of(
+            () -> policy.define("SOD", "ROLE", null, two),
+            () -> policy.define(null, "ROLE", null, two),
+            () -> policy.define("SSD", "GROUP", null, two),
+            () -> policy.define("SSD", null, null, two),
+            () -> policy.define("SSD", "ROLE", null, null),
+            () -> policy.define("SSD", "ROLE", null, Arrays.asList(1L, null)),
+            () -> policy.define("SSD", "ROLE", null, List.of(1L, 1L)),
+            () -> policy.define("SSD", "ROLE", null, LongStream.rangeClosed(1, 501).boxed().toList()),
+            () -> policy.define("SSD", "ROLE", null, List.of(1L)),
+            () -> policy.define("SSD", "ROLE", 0, three),
+            () -> policy.define("SSD", "ROLE", 3, three),
+            () -> policy.define("SSD", "USERS", null, two),
+            () -> policy.define("LIMIT", "ROLE", null, List.of()),
+            () -> policy.define("LIMIT", "ROLE", 0, List.of()),
+            () -> policy.define("LIMIT", "USERS", 5, List.of()),
+            () -> policy.define("REQUIRES", "ROLE", null, three),
+            () -> policy.define("REQUIRES", "USERS", null, two));
+    for (Executable call : rejected)
+      assertEquals("INVALID_RULE", assertThrows(InvalidDataException.class, call).getCode());
+    assertEquals(2, policy.define("SSD", "ROLE", 2, three).getMaximum());
+    assertEquals(500, policy.define("SSD", "ROLE", 1, LongStream.rangeClosed(1, 500).boxed().toList()).getMembers().size());
+    assertTrue(policy.define("SSD", "PERMISSION", null, two).targetsPermissions());
+    assertFalse(policy.define("LIMIT", "PERMISSION", 3, List.of(1L)).targetsPermissions());
+    assertTrue(policy.define("REQUIRES", "PERMISSION", null, two).getEnabled());
+  }
+
+  /** 互斥权限按用户合并计数：单个角色不超过上限，合并后超过也拒绝。 */
+  @Test
+  @Tag("边界值")
+  @DisplayName("FR-42 互斥权限按用户全部角色合并计数：上限 2 时持有 2 个允许，经继承得到第 3 个即拒绝")
+  void FR42_separationCountsMergedPermissionsUpToLimit() {
+    ConstraintPolicy policy = policy();
+    ConstraintRule rule = policy.define("SSD", "PERMISSION", 2, List.of(11L, 12L, 13L));
+    ConstraintSet snapshot = new ConstraintSet();
+    for (long id = 1; id <= 3; id++) {
+      snapshot.role(id, true);
+      snapshot.grant(id, id + 10, true);
+    }
+    snapshot.assign(7L, 1L);
+    snapshot.assign(7L, 2L);
+    policy.enforce(List.of(rule), snapshot);
+    snapshot.inherit(2L, 3L);
+    ConflictException rejected =
+        assertThrows(ConflictException.class, () -> policy.enforce(List.of(rule), snapshot));
+    assertEquals("RBAC_MUTUAL_EXCLUSION", rejected.getCode());
+    rule.changeStatus(false);
+    policy.enforce(List.of(rule), snapshot);
+  }
+
+  /** 与配置层相同的三种策略。 */
+  private ConstraintPolicy policy() {
+    return new ConstraintPolicy(List.of(new Cardinality(), new SeparationOfDuty(), new Prerequisite()));
   }
 
   /** 创建纯领域角色，无持久化依赖。 */

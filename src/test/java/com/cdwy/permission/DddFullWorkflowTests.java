@@ -29,7 +29,8 @@ class DddFullWorkflowTests extends FirstReviewWorkflowTests {
  @Tag("等价类")
  void FR26_reportsEverySelectedBusinessImplementation() throws Exception {
     for (String module : java.util.List.of("users", "departments", "systems", "roles",
-        "permissions", "resources", "authorization", "hierarchy", "authentication", "directorySync")) {
+        "permissions", "resources", "authorization", "hierarchy", "authentication", "directorySync",
+        "duties")) {
       mvc.perform(get(SYSTEM_INFO_URL).header("Authorization", "Bearer " + admin))
           .andExpect(status().isOk())
           .andExpect(jsonPath("$.modules." + module).value("ddd"));

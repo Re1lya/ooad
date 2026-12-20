@@ -781,7 +781,8 @@ class FirstReviewWorkflowTests {
             "hierarchy",
             "authentication",
             "directorySync",
-            "identity")) {
+            "identity",
+            "duties")) {
       mvc.perform(get(SYSTEM_INFO_URL).header("Authorization", "Bearer " + admin))
           .andExpect(status().isOk())
           .andExpect(jsonPath("$.modules." + module).value(selected));

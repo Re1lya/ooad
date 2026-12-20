@@ -1,8 +1,9 @@
 package com.cdwy.permission.service.ddd.domain.model;
 
 import java.util.*;
+import java.util.stream.Stream;
 
-/** 事务内的授权快照。直接授权用于计数，有效集合通过可用的继承路径展开。 */
+/** 事务内的授权快照。直接关系用于计数，有效集合通过启用角色的继承路径展开。 */
 public final class ConstraintSet {
   private final Map<Long, Set<Long>> users = new HashMap<>();
   private final Map<Long, Set<Long>> permissions = new HashMap<>();
@@ -28,14 +29,15 @@ public final class ConstraintSet {
     if (enabled) usable.add(permission);
   }
 
-  /** 直接关系重复写入不增加基数。 */
-  public long maximum(String scope, List<Long> members) {
+  /** 直接关系数：按角色的用户计该角色的用户数，按角色的权限计该角色的权限数，按用户的角色计各用户角色数的最大值。 */
+  public long directCount(String scope, List<Long> members) {
     if (scope.equals("USERS"))
       return users.values().stream().filter(ids -> ids.contains(members.getFirst())).count();
     if (scope.equals("PERMISSION")) return permissions.get(members.getFirst()).size();
     return users.values().stream().mapToInt(Set::size).max().orElse(0);
   }
 
+  /** 沿继承边展开；停用的角色及只经它到达的下级不计入。 */
   private Set<Long> expand(Collection<Long> roots) {
     Set<Long> result = new HashSet<>();
     Deque<Long> queue = new ArrayDeque<>(roots);
@@ -46,17 +48,26 @@ public final class ConstraintSet {
     return result;
   }
 
-  /** 同一用户的多条角色路径先合并；权限按每个角色分别展开。 */
-  public void inspect(String scope, java.util.function.Consumer<Set<Long>> check) {
-    if (scope.equals("ROLE")) {
-      users.values().forEach(ids -> check.accept(expand(ids)));
-      return;
-    }
-    for (Long id : active) {
-      Set<Long> effective = new HashSet<>();
-      for (Long source : expand(List.of(id))) effective.addAll(permissions.get(source));
-      effective.retainAll(usable);
-      check.accept(effective);
-    }
+  /** 给定角色展开后的可用权限。 */
+  private Set<Long> permissionsOf(Collection<Long> roots) {
+    Set<Long> effective = new HashSet<>();
+    for (Long source : expand(roots)) effective.addAll(permissions.get(source));
+    effective.retainAll(usable);
+    return effective;
+  }
+
+  /** 每个用户的有效角色：同一用户的多条角色路径先合并。 */
+  public Stream<Set<Long>> rolesOfUsers() {
+    return users.values().stream().map(this::expand);
+  }
+
+  /** 每个启用角色的有效权限，含继承所得。 */
+  public Stream<Set<Long>> permissionsOfRoles() {
+    return active.stream().map(id -> permissionsOf(List.of(id)));
+  }
+
+  /** 每个用户全部角色合并后的有效权限。 */
+  public Stream<Set<Long>> permissionsOfUsers() {
+    return users.values().stream().map(this::permissionsOf);
   }
 }

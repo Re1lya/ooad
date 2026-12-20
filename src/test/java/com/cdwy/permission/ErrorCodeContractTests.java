@@ -15,6 +15,7 @@ import com.cdwy.permission.support.TestDatabase;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -96,6 +97,9 @@ class ErrorCodeContractTests {
   private static final String RESOURCE_URL = "/api/resources/{id}";
   private static final String RESOURCE_STATUS_URL = "/api/resources/{id}/status";
   private static final String APP_LOGIN_URL = "/api/apps/{systemCode}/auth/login";
+  private static final String CONSTRAINTS_URL = "/api/constraints";
+  private static final String CONSTRAINT_URL = "/api/constraints/{id}";
+  private static final String CONSTRAINT_STATUS_URL = "/api/constraints/{id}/status";
   private static final String APP_AUDIT_URL = "/api/apps/{systemCode}/auth/audit-logs";
   private static final String RESIGN_URL = "/api/integrity/{table}/{id}/resign";
 
@@ -421,6 +425,29 @@ class ErrorCodeContractTests {
     expectError(HttpMethod.PUT, ROLE_INHERIT_URL, admin, null, 400, "ROLE_DISABLED", senior, role);
   }
 
+  /** FR-40：职责约束参数不合法返回 INVALID_RULE（规则不保存），按 id 操作不存在的规则返回 RULE_NOT_FOUND。 */
+  @Test
+  @Tag("异常")
+  @DisplayName("FR-40 职责约束：类型或范围未知、成员为空引用、重复或不存在、上限越界、超过 500 个成员返回 INVALID_RULE，启停或删除不存在的规则返回 RULE_NOT_FOUND")
+  void FR40_constraintRuleCodes() throws Exception {
+    long other = create(ROLES_URL, Map.of("code", "auditor", "name", "审计员"));
+    List<Object> tooMany = new ArrayList<>();
+    for (long id = 1; id <= 501; id++) tooMany.add(id);
+    for (Map<String, Object> body :
+        List.of(
+            constraint("SOD", "ROLE", null, List.of(role, other)),
+            constraint("SSD", "GROUP", null, List.of(role, other)),
+            constraint("SSD", "ROLE", null, Arrays.asList(role, null)),
+            constraint("SSD", "ROLE", null, List.of(role, role)),
+            constraint("SSD", "ROLE", null, List.of(role, MISSING)),
+            constraint("SSD", "ROLE", 2, List.of(role, other)),
+            constraint("SSD", "ROLE", null, tooMany)))
+      expectError(HttpMethod.POST, CONSTRAINTS_URL, admin, body, 400, "INVALID_RULE");
+    assertTrue(call(HttpMethod.GET, CONSTRAINTS_URL, admin, null, 200).isEmpty());
+    expectError(HttpMethod.PUT, CONSTRAINT_STATUS_URL, admin, Map.of("enabled", true), 404, "RULE_NOT_FOUND", MISSING);
+    expectError(HttpMethod.DELETE, CONSTRAINT_URL, admin, null, 404, "RULE_NOT_FOUND", MISSING);
+  }
+
   /** FR-38：权限系统自身的内置应用、管理员角色、内置菜单按钮与管理接口不能停用或删除，否则所有人（包括管理员）都会进不了控制台。 */
   @Test
   @Tag("异常")
@@ -674,6 +701,16 @@ class ErrorCodeContractTests {
     body.put("displayName", username);
     body.put("password", PASSWORD);
     body.put("personType", "EMPLOYEE");
+    return body;
+  }
+
+  /** 职责约束请求体；上限和成员都可以不合法。 */
+  private Map<String, Object> constraint(String kind, String scope, Integer maximum, List<?> members) {
+    Map<String, Object> body = new LinkedHashMap<>();
+    body.put("kind", kind);
+    body.put("scope", scope);
+    body.put("maximum", maximum);
+    body.put("members", members);
     return body;
   }
 

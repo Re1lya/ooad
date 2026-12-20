@@ -1,23 +1,28 @@
 package com.cdwy.permission.service.ddd.domain.model;
 
-import com.cdwy.permission.service.port.rbac.DutyUseCase.View;
 import com.cdwy.permission.service.port.error.ConflictException;
+import java.util.Set;
+import java.util.function.Consumer;
 
-/** RBAC2 REQUIRES 约束。 */
-@org.springframework.stereotype.Component
-public class Prerequisite implements AssignmentConstraint {
+/** RBAC2 先决约束（REQUIRES）：拥有目标项（含继承所得）就必须同时拥有先决项；按角色的权限计时逐个角色检查。 */
+public final class Prerequisite implements AssignmentConstraint {
   public String kind() {
     return "REQUIRES";
   }
 
-  public boolean accepts(View rule) {
-    return !rule.scope().equals("USERS") && rule.members().size() == 2;
+  /** 不支持按角色的用户计；成员恰好两个，依次为先决项、目标项。 */
+  public boolean accepts(ConstraintRule rule) {
+    return !rule.getScope().equals("USERS") && rule.getMembers().size() == 2;
   }
 
-  public void validate(View rule, ConstraintSet snapshot) {
-    snapshot.inspect(rule.scope(), ids -> {
-      if (ids.contains(rule.members().getLast()) && !ids.contains(rule.members().getFirst()))
-        throw new ConflictException("RBAC_PREREQUISITE_MISSING", "缺少先决角色或权限");
-    });
+  public void validate(ConstraintRule rule, ConstraintSet snapshot) {
+    Long required = rule.getMembers().getFirst(), target = rule.getMembers().getLast();
+    Consumer<Set<Long>> check =
+        held -> {
+          if (held.contains(target) && !held.contains(required))
+            throw new ConflictException("RBAC_PREREQUISITE_MISSING", "缺少先决角色或权限");
+        };
+    if (rule.getScope().equals("ROLE")) snapshot.rolesOfUsers().forEach(check);
+    else snapshot.permissionsOfRoles().forEach(check);
   }
 }

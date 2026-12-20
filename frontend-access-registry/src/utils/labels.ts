@@ -44,7 +44,7 @@ export function objectTypeText(type: string | null): string {
   return type ? OBJECT_TYPES[type.toLowerCase()] ?? type : '—';
 }
 
-/** 后端十一组业务模块，对应 /api/system-info 的 modules。 */
+/** 后端十二组业务模块，对应 /api/system-info 的 modules。 */
 const MODULES: Record<string, string> = {
   authentication: '登录认证',
   users: '用户',
@@ -57,6 +57,7 @@ const MODULES: Record<string, string> = {
   hierarchy: '角色继承',
   directorySync: '员工信息同步',
   identity: '接入应用身份',
+  duties: '职责约束',
 };
 
 export function moduleText(key: string): string {
