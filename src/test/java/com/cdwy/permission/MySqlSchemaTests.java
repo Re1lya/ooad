@@ -35,11 +35,13 @@ import org.springframework.test.context.ActiveProfiles;
 @ActiveProfiles("test")
 @SpringBootTest
 class MySqlSchemaTests {
+  // 触发器维护的授权数据版本表 sys_data_version 不对应实体，不参与比较。
   private static final String PRIMARY_KEYS =
       "select k.table_name, k.column_name from information_schema.table_constraints c"
           + " join information_schema.key_column_usage k on k.constraint_schema = c.constraint_schema"
           + " and k.table_name = c.table_name and k.constraint_name = c.constraint_name"
-          + " where c.table_schema = database() and c.constraint_type = 'PRIMARY KEY'";
+          + " where c.table_schema = database() and c.constraint_type = 'PRIMARY KEY'"
+          + " and c.table_name <> 'sys_data_version'";
   private static final String UNIQUE_KEYS =
       "select k.table_name, group_concat(k.column_name order by k.column_name) as columns"
           + " from information_schema.table_constraints c"

@@ -197,10 +197,11 @@ class FirstReviewWorkflowTests {
                 "select table_name from information_schema.tables where table_schema = database()"
                     + " and table_type = 'BASE TABLE'",
                 String.class));
-    // 13 张业务表 + 1 张审计日志技术表（不进入核心 ER）；JWT 无状态，不存在会话表。
-    assertEquals(14, tables.size());
+    // 13 张业务表 + 审计日志、授权数据版本 2 张技术表（不进入核心 ER）；JWT 无状态，不存在会话表。
+    assertEquals(15, tables.size());
     assertTrue(tables.containsAll(Set.of("sys_rbac_constraint", "sys_rbac_member")));
     assertTrue(tables.stream().anyMatch(t -> t.equalsIgnoreCase("sys_audit_log")));
+    assertTrue(tables.stream().anyMatch(t -> t.equalsIgnoreCase("sys_data_version")));
     assertFalse(tables.stream().anyMatch(t -> t.toLowerCase().contains("session")));
     call("GET", ME_URL, employee, null, 200);
   }

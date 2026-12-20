@@ -317,4 +317,92 @@ class MongoRedisTests extends ApplicationIdentityTests {
     call("GET", path, teacher, null, 401);
   }
 
+  /** 不经应用、直接用 SQL 增删改授权相关表：下一请求不命中旧条目并按新数据重算，再下一请求命中新条目。 */
+  @Test
+  @Tag("异常")
+  @DisplayName("FR-48 直接 SQL 增删改授权数据后下一请求立即重算")
+  void FR48_directSqlChangesRecomputeNextRead() throws Exception {
+    String path = BASE + "/auth/permissions/MCO";
+    call("GET", path, teacher, null, 200);
+    assertRead(path, "HIT", true);
+    db.update(
+        "delete from sys_role_hierarchy where senior_role_id=? and inherited_role_id=?",
+        adminRole,
+        teacherRole);
+    assertRead(path, "MISS", false);
+    assertRead(path, "HIT", false);
+    db.update(
+        "insert into sys_role_hierarchy (senior_role_id, inherited_role_id) values (?, ?)",
+        adminRole,
+        teacherRole);
+    assertRead(path, "MISS", true);
+    db.update("update sys_permission set code=? where id=?", "MCO-RENAMED", menu);
+    assertRead(path, "MISS", false);
+  }
+
+  /**
+   * 回滚掉的版本不会被之后的修改重用：保存点内的修改使条目按中间版本写入，回滚后同一张表的另一次修改必须得到新版本，
+   * 不能命中按回滚前状态写入的条目。
+   */
+  @Test
+  @Tag("边界值")
+  @DisplayName("FR-48 回滚后的新修改得到新版本，不命中回滚前写入的条目")
+  void FR48_rolledBackVersionIsNeverReused() throws Exception {
+    String path = BASE + "/auth/permissions/MCO";
+    long observer = create("/api/roles", Map.of("code", "observer", "name", "观察员"));
+    call("GET", path, teacher, null, 200);
+    javax.sql.DataSource source = context.getBean(javax.sql.DataSource.class);
+    java.sql.Connection connection =
+        org.springframework.jdbc.datasource.DataSourceUtils.getConnection(source);
+    try {
+      java.sql.Savepoint savepoint = connection.setSavepoint();
+      db.update(
+          "insert into sys_role_hierarchy (senior_role_id, inherited_role_id) values (?, ?)",
+          adminRole,
+          observer);
+      assertRead(path, "MISS", true);
+      connection.rollback(savepoint);
+    } finally {
+      org.springframework.jdbc.datasource.DataSourceUtils.releaseConnection(connection, source);
+    }
+    assertRead(path, "HIT", true);
+    db.update(
+        "delete from sys_role_hierarchy where senior_role_id=? and inherited_role_id=?",
+        adminRole,
+        teacherRole);
+    assertRead(path, "MISS", false);
+  }
+
+  /** 批量启停走真实提交：提交后旧条目立即清除；只读请求的提交不清除。 */
+  @Test
+  @Tag("等价类")
+  @DisplayName("FR-48 批量启停提交后清除读缓存，只读请求提交后仍命中")
+  void FR48_bulkStatusCommitEvictsReadCache() throws Exception {
+    org.springframework.test.context.transaction.TestTransaction.flagForCommit();
+    org.springframework.test.context.transaction.TestTransaction.end();
+    try {
+      org.springframework.data.redis.core.StringRedisTemplate template =
+          context.getBean(org.springframework.data.redis.core.StringRedisTemplate.class);
+      String path = BASE + "/auth/permissions/MCO";
+      call("GET", path, teacher, null, 200);
+      call("GET", "/api/users", admin, null, 200);
+      assertRead(path, "HIT", true);
+      call("PUT", "/api/users/status", admin, Map.of("enabled", false), 200);
+      Set<String> remaining = template.keys("permission-reads::*");
+      assertTrue(remaining.isEmpty(), () -> "批量停用已提交但 Redis 旧值未清理 " + remaining);
+      call("GET", path, teacher, null, 401);
+      call("PUT", "/api/users/status", admin, Map.of("enabled", true), 200);
+      teacher = appLogin("SG000001", List.of(CPM));
+      assertRead(path, "MISS", true);
+    } finally {
+      com.cdwy.permission.support.TestDatabase.clear(db);
+      org.springframework.test.context.transaction.TestTransaction.start();
+    }
+  }
+
+  private void assertRead(String path, String cache, boolean allowed) throws Exception {
+    org.springframework.test.web.servlet.MvcResult output = call("GET", path, teacher, null, 200);
+    assertEquals(cache, output.getResponse().getHeader("X-Read-Cache"), path);
+    assertEquals(allowed, result(output).get("allowed").asBoolean(), path);
+  }
 }

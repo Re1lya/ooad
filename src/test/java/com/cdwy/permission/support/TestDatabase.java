@@ -16,10 +16,12 @@ public final class TestDatabase {
    * 所以关闭、删除、重新打开必须在同一个连接上完成。
    */
   public static void clear(JdbcTemplate db) {
+    // sys_data_version 是触发器维护的授权数据版本，不是业务数据，删掉后读缓存无法判断数据变化。
     List<String> tables =
         db.queryForList(
             "select table_name from information_schema.tables"
-                + " where table_schema = database() and table_type = 'BASE TABLE'",
+                + " where table_schema = database() and table_type = 'BASE TABLE'"
+                + " and table_name <> 'sys_data_version'",
             String.class);
     db.execute(
         (ConnectionCallback<Void>)

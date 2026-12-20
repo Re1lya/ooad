@@ -1,6 +1,6 @@
--- 第一轮检查整改分支；MySQL 8.0.16+；请先选择一个全新的空 schema。
+-- 第一轮检查整改分支；MySQL 8.0.29+；请先选择一个全新的空 schema。
 -- 本脚本不删除、覆盖或迁移旧库。不要对原 38 表数据库运行。
--- 14 张持久化表，17 个外键；JWT 不建立登录会话表。
+-- 14 张持久化表，17 个外键，另有文末由触发器维护的授权数据版本表；JWT 不建立登录会话表。
 -- 时间以 UTC 写入 datetime(6)，业务有效期由 PERMISSION_POLICY_ZONE 解释。
 
 CREATE TABLE sys_department (
@@ -174,3 +174,107 @@ CREATE TABLE sys_rbac_member (
   CONSTRAINT fk_rule_role FOREIGN KEY (role_id) REFERENCES sys_role(id),
   CONSTRAINT fk_rule_permission FOREIGN KEY (permission_id) REFERENCES sys_permission(id)
 ) ENGINE=InnoDB;
+
+-- 授权数据版本（读缓存用）：下列 13 张授权相关表各一行。每张表的增删改触发器把本表版本写成新的 UUID_SHORT，
+-- 新值从不重复，事务回滚时随数据一起恢复。读缓存只查这 13 行就能发现任何已提交的变化，包括直接 SQL。
+-- 开启 binlog 时，建触发器的账号需要 SUPER 权限，或者服务器设置 log_bin_trust_function_creators=1。
+-- INSERT IGNORE 与 IF NOT EXISTS 让本段在已有库上重复执行时跳过已有对象（需 MySQL 8.0.29+）。
+CREATE TABLE sys_data_version (
+    table_name VARCHAR(64) NOT NULL,
+    version BIGINT UNSIGNED NOT NULL,
+    PRIMARY KEY (table_name)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_as_cs;
+
+INSERT IGNORE INTO sys_data_version (table_name, version) VALUES
+    ('api_resource', UUID_SHORT()),
+    ('biz_system', UUID_SHORT()),
+    ('permission_api', UUID_SHORT()),
+    ('sys_account', UUID_SHORT()),
+    ('sys_department', UUID_SHORT()),
+    ('sys_permission', UUID_SHORT()),
+    ('sys_rbac_constraint', UUID_SHORT()),
+    ('sys_rbac_member', UUID_SHORT()),
+    ('sys_role', UUID_SHORT()),
+    ('sys_role_hierarchy', UUID_SHORT()),
+    ('sys_role_permission', UUID_SHORT()),
+    ('sys_user', UUID_SHORT()),
+    ('sys_user_role', UUID_SHORT());
+
+CREATE TRIGGER IF NOT EXISTS trg_api_resource_ai AFTER INSERT ON api_resource FOR EACH ROW
+    UPDATE sys_data_version SET version = UUID_SHORT() WHERE table_name = 'api_resource';
+CREATE TRIGGER IF NOT EXISTS trg_api_resource_au AFTER UPDATE ON api_resource FOR EACH ROW
+    UPDATE sys_data_version SET version = UUID_SHORT() WHERE table_name = 'api_resource';
+CREATE TRIGGER IF NOT EXISTS trg_api_resource_ad AFTER DELETE ON api_resource FOR EACH ROW
+    UPDATE sys_data_version SET version = UUID_SHORT() WHERE table_name = 'api_resource';
+CREATE TRIGGER IF NOT EXISTS trg_biz_system_ai AFTER INSERT ON biz_system FOR EACH ROW
+    UPDATE sys_data_version SET version = UUID_SHORT() WHERE table_name = 'biz_system';
+CREATE TRIGGER IF NOT EXISTS trg_biz_system_au AFTER UPDATE ON biz_system FOR EACH ROW
+    UPDATE sys_data_version SET version = UUID_SHORT() WHERE table_name = 'biz_system';
+CREATE TRIGGER IF NOT EXISTS trg_biz_system_ad AFTER DELETE ON biz_system FOR EACH ROW
+    UPDATE sys_data_version SET version = UUID_SHORT() WHERE table_name = 'biz_system';
+CREATE TRIGGER IF NOT EXISTS trg_permission_api_ai AFTER INSERT ON permission_api FOR EACH ROW
+    UPDATE sys_data_version SET version = UUID_SHORT() WHERE table_name = 'permission_api';
+CREATE TRIGGER IF NOT EXISTS trg_permission_api_au AFTER UPDATE ON permission_api FOR EACH ROW
+    UPDATE sys_data_version SET version = UUID_SHORT() WHERE table_name = 'permission_api';
+CREATE TRIGGER IF NOT EXISTS trg_permission_api_ad AFTER DELETE ON permission_api FOR EACH ROW
+    UPDATE sys_data_version SET version = UUID_SHORT() WHERE table_name = 'permission_api';
+CREATE TRIGGER IF NOT EXISTS trg_sys_account_ai AFTER INSERT ON sys_account FOR EACH ROW
+    UPDATE sys_data_version SET version = UUID_SHORT() WHERE table_name = 'sys_account';
+CREATE TRIGGER IF NOT EXISTS trg_sys_account_au AFTER UPDATE ON sys_account FOR EACH ROW
+    UPDATE sys_data_version SET version = UUID_SHORT() WHERE table_name = 'sys_account';
+CREATE TRIGGER IF NOT EXISTS trg_sys_account_ad AFTER DELETE ON sys_account FOR EACH ROW
+    UPDATE sys_data_version SET version = UUID_SHORT() WHERE table_name = 'sys_account';
+CREATE TRIGGER IF NOT EXISTS trg_sys_department_ai AFTER INSERT ON sys_department FOR EACH ROW
+    UPDATE sys_data_version SET version = UUID_SHORT() WHERE table_name = 'sys_department';
+CREATE TRIGGER IF NOT EXISTS trg_sys_department_au AFTER UPDATE ON sys_department FOR EACH ROW
+    UPDATE sys_data_version SET version = UUID_SHORT() WHERE table_name = 'sys_department';
+CREATE TRIGGER IF NOT EXISTS trg_sys_department_ad AFTER DELETE ON sys_department FOR EACH ROW
+    UPDATE sys_data_version SET version = UUID_SHORT() WHERE table_name = 'sys_department';
+CREATE TRIGGER IF NOT EXISTS trg_sys_permission_ai AFTER INSERT ON sys_permission FOR EACH ROW
+    UPDATE sys_data_version SET version = UUID_SHORT() WHERE table_name = 'sys_permission';
+CREATE TRIGGER IF NOT EXISTS trg_sys_permission_au AFTER UPDATE ON sys_permission FOR EACH ROW
+    UPDATE sys_data_version SET version = UUID_SHORT() WHERE table_name = 'sys_permission';
+CREATE TRIGGER IF NOT EXISTS trg_sys_permission_ad AFTER DELETE ON sys_permission FOR EACH ROW
+    UPDATE sys_data_version SET version = UUID_SHORT() WHERE table_name = 'sys_permission';
+CREATE TRIGGER IF NOT EXISTS trg_sys_rbac_constraint_ai AFTER INSERT ON sys_rbac_constraint FOR EACH ROW
+    UPDATE sys_data_version SET version = UUID_SHORT() WHERE table_name = 'sys_rbac_constraint';
+CREATE TRIGGER IF NOT EXISTS trg_sys_rbac_constraint_au AFTER UPDATE ON sys_rbac_constraint FOR EACH ROW
+    UPDATE sys_data_version SET version = UUID_SHORT() WHERE table_name = 'sys_rbac_constraint';
+CREATE TRIGGER IF NOT EXISTS trg_sys_rbac_constraint_ad AFTER DELETE ON sys_rbac_constraint FOR EACH ROW
+    UPDATE sys_data_version SET version = UUID_SHORT() WHERE table_name = 'sys_rbac_constraint';
+CREATE TRIGGER IF NOT EXISTS trg_sys_rbac_member_ai AFTER INSERT ON sys_rbac_member FOR EACH ROW
+    UPDATE sys_data_version SET version = UUID_SHORT() WHERE table_name = 'sys_rbac_member';
+CREATE TRIGGER IF NOT EXISTS trg_sys_rbac_member_au AFTER UPDATE ON sys_rbac_member FOR EACH ROW
+    UPDATE sys_data_version SET version = UUID_SHORT() WHERE table_name = 'sys_rbac_member';
+CREATE TRIGGER IF NOT EXISTS trg_sys_rbac_member_ad AFTER DELETE ON sys_rbac_member FOR EACH ROW
+    UPDATE sys_data_version SET version = UUID_SHORT() WHERE table_name = 'sys_rbac_member';
+CREATE TRIGGER IF NOT EXISTS trg_sys_role_ai AFTER INSERT ON sys_role FOR EACH ROW
+    UPDATE sys_data_version SET version = UUID_SHORT() WHERE table_name = 'sys_role';
+CREATE TRIGGER IF NOT EXISTS trg_sys_role_au AFTER UPDATE ON sys_role FOR EACH ROW
+    UPDATE sys_data_version SET version = UUID_SHORT() WHERE table_name = 'sys_role';
+CREATE TRIGGER IF NOT EXISTS trg_sys_role_ad AFTER DELETE ON sys_role FOR EACH ROW
+    UPDATE sys_data_version SET version = UUID_SHORT() WHERE table_name = 'sys_role';
+CREATE TRIGGER IF NOT EXISTS trg_sys_role_hierarchy_ai AFTER INSERT ON sys_role_hierarchy FOR EACH ROW
+    UPDATE sys_data_version SET version = UUID_SHORT() WHERE table_name = 'sys_role_hierarchy';
+CREATE TRIGGER IF NOT EXISTS trg_sys_role_hierarchy_au AFTER UPDATE ON sys_role_hierarchy FOR EACH ROW
+    UPDATE sys_data_version SET version = UUID_SHORT() WHERE table_name = 'sys_role_hierarchy';
+CREATE TRIGGER IF NOT EXISTS trg_sys_role_hierarchy_ad AFTER DELETE ON sys_role_hierarchy FOR EACH ROW
+    UPDATE sys_data_version SET version = UUID_SHORT() WHERE table_name = 'sys_role_hierarchy';
+CREATE TRIGGER IF NOT EXISTS trg_sys_role_permission_ai AFTER INSERT ON sys_role_permission FOR EACH ROW
+    UPDATE sys_data_version SET version = UUID_SHORT() WHERE table_name = 'sys_role_permission';
+CREATE TRIGGER IF NOT EXISTS trg_sys_role_permission_au AFTER UPDATE ON sys_role_permission FOR EACH ROW
+    UPDATE sys_data_version SET version = UUID_SHORT() WHERE table_name = 'sys_role_permission';
+CREATE TRIGGER IF NOT EXISTS trg_sys_role_permission_ad AFTER DELETE ON sys_role_permission FOR EACH ROW
+    UPDATE sys_data_version SET version = UUID_SHORT() WHERE table_name = 'sys_role_permission';
+CREATE TRIGGER IF NOT EXISTS trg_sys_user_ai AFTER INSERT ON sys_user FOR EACH ROW
+    UPDATE sys_data_version SET version = UUID_SHORT() WHERE table_name = 'sys_user';
+CREATE TRIGGER IF NOT EXISTS trg_sys_user_au AFTER UPDATE ON sys_user FOR EACH ROW
+    UPDATE sys_data_version SET version = UUID_SHORT() WHERE table_name = 'sys_user';
+CREATE TRIGGER IF NOT EXISTS trg_sys_user_ad AFTER DELETE ON sys_user FOR EACH ROW
+    UPDATE sys_data_version SET version = UUID_SHORT() WHERE table_name = 'sys_user';
+CREATE TRIGGER IF NOT EXISTS trg_sys_user_role_ai AFTER INSERT ON sys_user_role FOR EACH ROW
+    UPDATE sys_data_version SET version = UUID_SHORT() WHERE table_name = 'sys_user_role';
+CREATE TRIGGER IF NOT EXISTS trg_sys_user_role_au AFTER UPDATE ON sys_user_role FOR EACH ROW
+    UPDATE sys_data_version SET version = UUID_SHORT() WHERE table_name = 'sys_user_role';
+CREATE TRIGGER IF NOT EXISTS trg_sys_user_role_ad AFTER DELETE ON sys_user_role FOR EACH ROW
+    UPDATE sys_data_version SET version = UUID_SHORT() WHERE table_name = 'sys_user_role';

@@ -14,7 +14,6 @@ import org.springframework.cache.Cache;
 import org.springframework.core.annotation.Order;
 import org.springframework.data.redis.cache.RedisCacheManager;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.support.*;
 import org.springframework.web.context.request.*;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -99,63 +98,5 @@ public class ReadCacheAspect {
     }
     if (request != null) request.getResponse().setHeader("X-Read-Cache", "MISS");
     return value;
-  }
-
-  /** 任意业务写入在最外层事务提交后清理；覆盖同步、重签、状态、授权、改密和退出。 */
-  @Around(
-      "execution(public * com.cdwy.permission.service..*(..)) || execution(public *"
-          + " com.cdwy.permission.infrastructure.integrity.IntegrityService.resign(..))")
-  public Object invalidate(ProceedingJoinPoint point) throws Throwable {
-    String name = point.getSignature().getName();
-    boolean write =
-        Set.of(
-                "create",
-                "update",
-                "delete",
-                "status",
-                "enable",
-                "disable",
-                "setStatus",
-                "grantRole",
-                "revokeRole",
-                "grantPermission",
-                "revokePermission",
-                "inherit",
-                "removeInheritance",
-                "bind",
-                "unbind",
-                "changePassword",
-                "password",
-                "resetPassword",
-                "logout",
-                "sync",
-                "importData",
-                "synchronize",
-                "resign",
-                "initialize",
-                "commit",
-                "remove")
-            .contains(name);
-    if (!write) return point.proceed();
-    Object result = point.proceed();
-    if (TransactionSynchronizationManager.isSynchronizationActive()) {
-      TransactionSynchronizationManager.registerSynchronization(
-          new TransactionSynchronization() {
-            @Override
-            public void afterCommit() {
-              clear();
-            }
-          });
-    } else clear();
-    return result;
-  }
-
-  /** 清理失败不放宽授权：下次请求仍必须核对数据库版本。 */
-  private void clear() {
-    try {
-      manager.getCache("permission-reads").invalidate();
-    } catch (org.springframework.dao.DataAccessException unavailable) {
-      /* TTL 回收旧版本。 */
-    }
   }
 }
