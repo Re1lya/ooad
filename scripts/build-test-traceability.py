@@ -35,10 +35,19 @@ def test_methods(third=False):
     paths = list(TESTS.rglob("*.java"))
     if third:
         paths.extend((REACTIVE / "src/test/java").rglob("*.java"))
-    for path in sorted(paths):
+    support_bodies = {}
+    for path in sorted((TESTS / "support").glob("*.java")):
         text = path.read_text(encoding="utf-8")
         spans = [(m.group(1), m.start(), m.group(0)) for m in declaration.finditer(text)]
-        bodies = {}
+        for index, (name, start, _) in enumerate(spans):
+            end = spans[index + 1][1] if index + 1 < len(spans) else len(text)
+            support_bodies[name] = support_bodies.get(name, "") + text[start:end]
+    for path in sorted(paths):
+        if path.parent.name == "support":
+            continue
+        text = path.read_text(encoding="utf-8")
+        spans = [(m.group(1), m.start(), m.group(0)) for m in declaration.finditer(text)]
+        bodies = dict(support_bodies)
         tests = []
         for index, (name, start, signature) in enumerate(spans):
             end = spans[index + 1][1] if index + 1 < len(spans) else len(text)
@@ -141,7 +150,7 @@ def build(third=False):
                     by_kind[requirement][kind].append(label)
 
     def routes(owner):
-        if owner in {"IdentityHttpTest", "RichRoleGraphTest"}:
+        if owner in {"IdentityHttpTest", "Fr49ReactiveIdentityReadTests", "Fr50ReactiveSecurityTests", "RichRoleGraphTest"}:
             return "响应式满血模型"
         if owner.endswith(".test.cjs"):
             return "浏览器（两条路线各跑一遍）"
@@ -150,12 +159,18 @@ def build(third=False):
     lines = [BEGIN, "", "=== 测试类", "",
              "`Ddd*` 类继承对应的结构化测试类，只把 `app.backend-strategy` 改为 `ddd`，同一组测试方法在两条设计路线上各跑一遍。", "",
              '[cols="3,1,1",options="header"]', "|===", "|测试类 |设计路线 |测试数"]
+    source_counts = defaultdict(int)
+    for owner, _, _, _, _ in methods:
+        source_counts[owner] += 1
     for owner in sorted({m[0] for m in methods}):
         if owner.startswith("Ddd") and any(v == owner for v in variants.values()):
             continue
         variant = variants.get(owner)
         label = f"`{owner}` / `{variant}`" if variant else f"`{owner}`"
-        total = counts.get(owner, 0) + (counts.get(variant, 0) if variant else 0)
+        if owner in counts or (variant and variant in counts):
+            total = counts.get(owner, 0) + (counts.get(variant, 0) if variant else 0)
+        else:
+            total = source_counts[owner] * (2 if variant else 1) + (source_counts[variant] if variant else 0)
         lines.append(f"|{label} |{routes(owner)} |{total}")
     def order(requirement):
         kind, number = requirement.split("-")
@@ -200,7 +215,7 @@ def build(third=False):
         modes = sorted({routes(owner) for owner, _, _ in tests})
         lines.append(f"|{requirement} |{names.get(requirement, '')} |{cell} |{'、'.join(modes)}")
     lines += ["|===", "", "=== 错误码—测试", "",
-              "表格列出源码定义的错误码及生成器能识别的直接断言；无法定位到直接断言的条目保留待核对标记。`ErrorCodeContractTests.NFR07_everyByIdEndpointRejectsMissingIds` 另行核对按 id 操作的接口遇到不存在的 id 时的契约。", "",
+              "表格列出源码定义的错误码及生成器能识别的直接断言；无法定位到直接断言的条目保留待核对标记。`NfrContractTests.NFR07_everyByIdEndpointRejectsMissingIds` 另行核对按 id 操作的接口遇到不存在的 id 时的契约。", "",
               '[cols="2,1,5",options="header"]', "|===", "|错误码 |HTTP |断言它的测试方法"]
     for code, status in sorted(error_codes().items()):
         hits = sorted({f"`{owner}.{method}`" for owner, method, _, body, _ in methods if f'"{code}"' in body})

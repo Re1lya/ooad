@@ -195,7 +195,7 @@ Cdwy 小组：温家正、姚景云、杜奕含、陈浩贤
 
 验收测试：
 
-* MongoRedisTests 与 DddMongoRedisTests 共享 FR-46～48 用例：真实落库、脱敏、分页校验与访问权限；五类接口 MISS/HIT；用户/应用/参数/实现隔离；TTL；继承/直接授权/API 绑定变化；账号停用、改密、退出及 SQL 签名篡改。
+* `Fr46MongoOperationalLogTests`、`Fr47RedisReadCacheTests`、`Fr48ReadCacheInvalidationTests` 与对应 `DddFr46`～`DddFr48` 子类共享 FR-46～48 用例：真实落库、脱敏、分页校验与访问权限；五类接口 MISS/HIT；用户/应用/参数/实现隔离；TTL；继承/直接授权/API 绑定变化；账号停用、改密、退出及 SQL 签名篡改。
 * FR48_committedWriteEvictsRedis 先提交隔离 MySQL 数据，再执行实际提交的 HTTP 变更，立即检查 Redis 旧键清空与下一次鉴权收回权限；不把测试回滚事务中的版本变化当作提交驱逐证明。
 * OptionalInfrastructureTests 验证默认 H2 模式不创建 Mongo 客户端、日志仓储、日志接口或业务 RedisCacheManager。
 * 外部依赖集成测试需启动独立 MongoDB（127.0.0.1:37017/task06）、Redis（127.0.0.1:36379）及 TEST_DB_* 指定的隔离 MySQL。测试会清理测试数据库，不可指向业务库；认证及加密环境变量只由运行环境注入。

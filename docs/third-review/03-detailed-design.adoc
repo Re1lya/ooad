@@ -231,7 +231,7 @@ image::rich-model.png[响应式满血模型类图,1060]
 |数据访问 |Service 直接依赖 Spring Data `JpaRepository` 与实体 |应用服务依赖领域仓储端口，由 `Jpa*Adapter` 隔离 JPA/Entity |领域聚合经 `IdentityRepository` 端口调用 `MysqlIdentityRepository`（R2DBC） |仍由 R2DBC/JPA 端口承担 I/O，用 `Mono`/`Flux` 将异步 I/O 延迟到订阅期
 |副作用与事务 |写事务由 MVC Service `@Transactional` 管理；日志与缓存由 AOP 接入 |事务边界在 `Ddd*Service`；持久化、缓存、日志留在领域外围 |响应式模块仅承载只读流，无数据库写事务；认证与 I/O 在流订阅时发生 |映射、过滤、路径展开尽量无副作用；数据库、时钟、日志、Redis 仍属外部副作用
 |变化边界 |流程改动集中在对应 Service；换存储需修改 Service 与实体引用 |规则与存储解耦；替换持久化只需替换 Adapter，核心领域不动 |读链路独立部署演进，依赖共享 SQL 契约与签名格式；写入仍收口 MVC |局部计算与规则组合易复用；图遍历中间态（`Traversal`/`ConstraintSet`）仍保留局部可变状态
-|测试方式 |连接真实 MySQL 的 HTTP 集成测试（与 DDD 共享全部用例） |纯内存领域单测（`DualDesignBoundaryTests`）+ 共享 MySQL 集成测试 |`StepVerifier` 响应流测试 + 真实 MySQL R2DBC 测试（`IdentityHttpTest`）+ 无阻塞静态检查 |围绕输入输出契约测试纯函数与响应流算子组合
+|测试方式 |连接真实 MySQL 的 HTTP 集成测试（与 DDD 共享全部用例） |纯内存领域单测（`DualDesignBoundaryTests`）+ 共享 MySQL 集成测试 |`StepVerifier` 响应流测试 + 真实 MySQL R2DBC 测试（`Fr49ReactiveIdentityReadTests` / `Fr50ReactiveSecurityTests`）+ 无阻塞静态检查 |围绕输入输出契约测试纯函数与响应流算子组合
 |===
 
 === 同一高频 API 的三方深度剖析：`GET /api/apps/{systemCode}/auth/me`
@@ -332,7 +332,7 @@ image::reactive-auth-me-sequence.png[GET /auth/me 响应式满血模型顺序图
 |**开闭原则（OCP）** |1. **RBAC2 职责约束（DDD 路线）**：定义 `AssignmentConstraint` 策略接口（`kind`/`accepts`/`validate`/`same`），`Cardinality`、`SeparationOfDuty`、`Prerequisite` 各自实现并由 `DutyConstraintConfig` 注入 `ConstraintPolicy`；新增同快照约束类型只需新增策略实现并装配，无需修改 `ConstraintPolicy` 与 `DddDutyService`。 +
 2. **双后端实现扩展**：通过 12 个业务 `UseCase` 接口与 `@ConditionalOnProperty` 切换 `structured`/`ddd`，不修改 Controller 与前端。 +
 3. **多接入应用扩展**：统一身份路径参数化为 `/api/apps/{systemCode}/auth/**`，新接入系统只需登记数据，不改代码。 |`AssignmentConstraint`、`ConstraintPolicy`、`Cardinality`、`SeparationOfDuty`、`Prerequisite`、`DutyConstraintConfig`、`ApplicationIdentityUseCase` |结构化路线 `DutyService` 按事务脚本范式使用 `switch (rule.getKind())`，新增类型需改分支（正好与 DDD 策略模式形成对照）；若新规则需新增持久化字段仍需演进表结构。
-|**里氏替换原则（LSP）** |结构化实现与 DDD 实现实现完全相同的 12 个业务 `*UseCase` 接口与 `RoleGraphUseCase` 接口，遵守同一前置条件、后置结果与业务错误码契约；所有 `Ddd*Tests` 测试类直接继承对应结构化测试类，在不改动任何断言的前提下用 `ddd` 策略替换 `structured` 策略全部通过（主工程 572 项、浏览器 E2E 26×2 项）。 |`UserService` / `DddUserService`、`DutyService` / `DddDutyService`、`ApplicationIdentityService` / `DddApplicationIdentityService`、`DddFullWorkflowTests extends FirstReviewWorkflowTests` |`reactive-identity-service` 独立承载 5 条只读契约，通过相同 HTTP 与错误码契约保证与 MVC 路径可替换。
+|**里氏替换原则（LSP）** |结构化实现与 DDD 实现实现完全相同的 12 个业务 `*UseCase` 接口与 `RoleGraphUseCase` 接口，遵守同一前置条件、后置结果与业务错误码契约；所有 `Ddd*Tests` 测试类直接继承对应结构化测试类，在不改动任何断言的前提下用 `ddd` 策略替换 `structured` 策略全部通过（按 FR-01～FR-51 拆分后的双轨测试与浏览器 E2E 全通）。 |`UserService` / `DddUserService`、`DutyService` / `DddDutyService`、`ApplicationIdentityService` / `DddApplicationIdentityService`、`DddFr01AccountLoginTests extends Fr01AccountLoginTests` 等 46 组需求子类 |`reactive-identity-service` 独立承载 5 条只读契约，通过相同 HTTP 与错误码契约保证与 MVC 路径可替换。
 |**接口隔离原则（ISP）** |用例端口与领域仓储端口均按业务能力拆分为细粒度窄接口，调用方只依赖实际需要的方法，不建“大而全”的超级接口：业务与运维入口拆分为 12 个双实现 `UseCase` + `RoleGraphUseCase` + `IntegrityUseCase` + `OperationalLogUseCase`；DDD 仓储拆分为 `AccountRepository`、`RoleCatalog`、`PermissionCatalog`、`ResourceCatalog`、`SystemCatalog`、`DepartmentDirectory`、`AssignmentRepository`、`ConstraintCatalog` 共 8 个接口。 |`service/port/**`（15 个用例端口 + 3 个辅助网关端口）、`service/ddd/domain/repository/**`（8 个仓储端口）、`Integrity`（响应式仅暴露 `valid` 与 `decrypt`） |`AssignmentRepository` 汇总了 4 类关联关系（用户角色、角色权限、权限 API、角色继承），后续规模扩大可按关联域继续细化。
 |**依赖倒置原则（DIP）** |高层模块不依赖低层实现，双向依赖抽象： +
 1. Controller 与 Security 过滤链只依赖 `service.port.*` 抽象用例接口； +
