@@ -18,12 +18,14 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.support.MissingServletRequestPartException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 /**
  * 把异常翻译成统一错误体 {@code {code, message}}：{@code code} 是稳定的业务错误码，{@code message} 可直接展示。
  *
  * <p>业务异常在服务层抛出时已带业务码，这里只按异常类型确定 HTTP 状态，不按表名或消息内容分支。请求格式问题统一为
- * {@code BAD_REQUEST}，认证与授权失败为 {@code UNAUTHORIZED}、{@code FORBIDDEN}，与统一身份接口契约一致。
+ * {@code BAD_REQUEST}，认证与授权失败为 {@code UNAUTHORIZED}、{@code FORBIDDEN}（过滤链中的失败也交到这里输出），路径不存在为
+ * {@code NOT_FOUND}，与统一身份接口契约一致。
  */
 @RestControllerAdvice
 public class ApiExceptionHandler {
@@ -110,6 +112,12 @@ public class ApiExceptionHandler {
   @ExceptionHandler(IllegalArgumentException.class)
   public ResponseEntity<Map<String, String>> illegalArgument(IllegalArgumentException exception) {
     return response(HttpStatus.BAD_REQUEST, BAD_REQUEST, exception.getMessage());
+  }
+
+  /** 请求的路径没有对应的接口或资源。 */
+  @ExceptionHandler(NoResourceFoundException.class)
+  public ResponseEntity<Map<String, String>> noResource(NoResourceFoundException exception) {
+    return response(HttpStatus.NOT_FOUND, "NOT_FOUND", "请求的路径不存在，请检查地址");
   }
 
   /** 并发写入时数据库唯一约束或外键兜底；业务上的重复与引用已在服务层先行检查并给出具体业务码。 */
