@@ -34,7 +34,7 @@
 
 | 本轮本地验收 | 结果 |
 | --- | --- |
-| 主工程（Java 21 / Spring Boot 4.0.8） | 572 项通过，0 失败、0 错误、0 跳过；含 Mongo/Redis 读缓存测试，两种设计路线运行同一组测试 |
+| 主工程（Java 21 / Spring Boot 4.0.8） | 577 项通过，0 失败、0 错误、0 跳过；每条功能需求一个测试类，两种设计路线运行同一组测试，统一身份相关测试另开 Mongo/Redis 读缓存重跑 |
 | 响应式服务（WebFlux + R2DBC） | 23 项通过，0 失败、0 跳过 |
 | 权限台账浏览器 E2E | 结构化与 DDD 各 26 项通过，共 52 项 |
 | 主工程 JaCoCo | 行覆盖率 98.09%（4,011 / 4,089），分支覆盖率 89.44%（1,491 / 1,667），见[本轮报告](docs/third-review/evidence/jacoco/index.html) |
@@ -223,15 +223,15 @@ mvn -B -f third-party/clonefactory/pom.xml install -Dmaven.test.skip=true
 mvn -B clean verify
 ```
 
-| 验证项 | 结果（2026-12-20） |
+| 验证项 | 结果（2026-12-21） |
 |---|---|
-| 后端测试（真实 MySQL 8.4 + MongoDB + Redis） | 主工程 572 项、响应式模块 23 项，0 失败、0 错误、0 跳过；结构化与 DDD 两条路线运行同一组测试；FR-01～FR-51 全部具备等价类、边界值、异常三类独立测试 |
+| 后端测试（真实 MySQL 8.4 + MongoDB + Redis） | 主工程 577 项、响应式模块 23 项，0 失败、0 错误、0 跳过；结构化与 DDD 两条路线运行同一组测试，统一身份相关测试另开 MongoDB 与 Redis 读缓存再跑一遍；FR-01～FR-51 全部具备等价类、边界值、异常三类独立测试 |
 | 错误码与不存在的 id | 全部业务错误码均有契约测试；按 id 操作的请求组合覆盖不存在的 id，未匹配的 `/api/**` 路径返回统一 404 错误体 |
 | JaCoCo | 主工程行覆盖率 98.09%（4,011 / 4,089）、分支覆盖率 89.44%（1,491 / 1,667） |
 | 前端 | 权限台账（`frontend-access-registry`）TypeScript 检查与 Vite 生产构建通过；结构化与 DDD 两条路线浏览器 E2E 各 26 项（共 52 项）全部通过 |
-| 跨系统联调与线上核验 | Swarm 集群线上运行 `ae4da4e`，与老师课程系统公网联调 50/50 项通过、本轮整改线上核对 12/12 项通过，`/auth/me` 平均耗时 200.6 → 2.6 ms |
+| 跨系统联调与线上核验 | 2026-12-20 Swarm 集群线上换到 `ae4da4e`，与老师课程系统公网联调 50/50 项通过、本轮整改线上核对 12/12 项通过，`/auth/me` 平均耗时 200.6 → 2.6 ms |
 
-需求与测试的对应见[需求—测试追踪](docs/third-review/04-test-traceability.adoc)。完整 JaCoCo 报告在构建后生成到 `target/site/jacoco/index.html`；2026-12-20 本次运行的报告存档在 [docs/third-review/evidence/jacoco/index.html](docs/third-review/evidence/jacoco/index.html)（下载仓库后用浏览器打开）。
+需求与测试的对应见[需求—测试追踪](docs/third-review/04-test-traceability.adoc)。完整 JaCoCo 报告在构建后生成到 `target/site/jacoco/index.html`；2026-12-21 本次运行的报告存档在 [docs/third-review/evidence/jacoco/index.html](docs/third-review/evidence/jacoco/index.html)（下载仓库后用浏览器打开）。
 
 ## 技术栈
 

@@ -8,9 +8,9 @@ link:01-requirements.adoc[需求规格] · link:03-detailed-design.adoc[详细�
 
 在主工程和响应式模块执行 `verify` 后运行 `python scripts/build-test-traceability.py`。每项功能的三个测试标识各不相同，优先使用以该需求编号命名的测试，浏览器用例显示文件和完整测试名。测试类计数来自 Surefire，方法表来自源码。JaCoCo 报告在 link:evidence/jacoco/index.html[覆盖率报告]。
 
-== 本轮实测（2026-12-20）
+== 本轮实测（2026-12-21）
 
-主工程在隔离 MySQL 8.4（已开启触发器维护 `sys_data_version`）、MongoDB 7 和 Redis 7 上执行 `verify`，**572 项全部通过**（0 失败、0 错误、0 跳过；结构化与 DDD 两条路线运行同一组测试，含 Spring Security 过滤链、RBAC2 双路线、错误码契约与 Mongo/Redis 读缓存测试）。响应式模块连接隔离 MySQL 通过 **23 项**。浏览器验收通过真实 HTTP 请求分别访问结构化与 DDD 两条路线的隔离实例，权限台账各通过 **26 项**（合计 **52 项**），前端 TypeScript 检查与 Vite 生产构建通过。
+主工程在隔离 MySQL 8.4（已开启触发器维护 `sys_data_version`）、MongoDB 7 和 Redis 7 上执行 `verify`，**577 项全部通过**（0 失败、0 错误、0 跳过；结构化与 DDD 两条路线运行同一组测试，含 Spring Security 过滤链、RBAC2 双路线、错误码契约与 Mongo/Redis 读缓存测试；统一身份相关测试另开读缓存在两条路线上重跑）。响应式模块连接隔离 MySQL 通过 **23 项**。浏览器验收通过真实 HTTP 请求分别访问结构化与 DDD 两条路线的隔离实例，权限台账各通过 **26 项**（合计 **52 项**），前端 TypeScript 检查与 Vite 生产构建通过。
 
 主工程 JaCoCo 行覆盖率为 **4,011 / 4,089（98.09%）**，分支覆盖率为 **1,491 / 1,667（89.44%）**。为完整采集 `-DforkCount=0` 执行数据，将 JaCoCo agent 挂载到 Maven JVM，测试退出后生成并归档至 link:evidence/jacoco/index.html[覆盖率报告]。
 
@@ -20,7 +20,7 @@ link:01-requirements.adoc[需求规格] · link:03-detailed-design.adoc[详细�
 
 === 测试类
 
-`Ddd*` 类继承对应的结构化测试类，只把 `app.backend-strategy` 改为 `ddd`，同一组测试方法在两条设计路线上各跑一遍。
+`Ddd*` 类继承对应的结构化测试类，只把 `app.backend-strategy` 改为 `ddd`，同一组测试方法在两条设计路线上各跑一遍。`cache` 包里的 `Cached*` 与 `DddCached*` 类再继承统一身份需求和身份日志的测试类，按线上配置打开 MongoDB 操作日志与 Redis 读缓存，在两条路线上把同一组测试再跑一遍（表中“开读缓存”行）。
 
 [cols="3,1,1",options="header"]
 |===
@@ -51,18 +51,30 @@ link:01-requirements.adoc[需求规格] · link:03-detailed-design.adoc[详细�
 |`Fr25DirectorySyncCommitTests` / `DddFr25DirectorySyncCommitTests` |结构化 + DDD |12
 |`Fr26FullDualDesignTests` / `DddFr26FullDualDesignTests` |结构化 + DDD |4
 |`Fr27AppCurrentIdentityTests` / `DddFr27AppCurrentIdentityTests` |结构化 + DDD |13
+|`CachedFr27AppCurrentIdentityTests` / `DddCachedFr27AppCurrentIdentityTests` |结构化 + DDD，开读缓存 |13
 |`Fr28AppUserLookupTests` / `DddFr28AppUserLookupTests` |结构化 + DDD |6
+|`CachedFr28AppUserLookupTests` / `DddCachedFr28AppUserLookupTests` |结构化 + DDD，开读缓存 |6
 |`Fr29AppAuditLogTests` / `DddFr29AppAuditLogTests` |结构化 + DDD |18
+|`CachedFr29AppAuditLogTests` / `DddCachedFr29AppAuditLogTests` |结构化 + DDD，开读缓存 |18
 |`Fr30HierarchyAuditTests` / `DddFr30HierarchyAuditTests` |结构化 + DDD |6
+|`CachedFr30HierarchyAuditTests` / `DddCachedFr30HierarchyAuditTests` |结构化 + DDD，开读缓存 |6
 |`Fr31AppLoginTests` / `DddFr31AppLoginTests` |结构化 + DDD |10
+|`CachedFr31AppLoginTests` / `DddCachedFr31AppLoginTests` |结构化 + DDD，开读缓存 |10
 |`Fr32AppLogoutTests` / `DddFr32AppLogoutTests` |结构化 + DDD |6
+|`CachedFr32AppLogoutTests` / `DddCachedFr32AppLogoutTests` |结构化 + DDD，开读缓存 |6
 |`Fr33AppFrontendPermissionCheckTests` / `DddFr33AppFrontendPermissionCheckTests` |结构化 + DDD |6
+|`CachedFr33AppFrontendPermissionCheckTests` / `DddCachedFr33AppFrontendPermissionCheckTests` |结构化 + DDD，开读缓存 |6
 |`Fr34AppApiOperationCheckTests` / `DddFr34AppApiOperationCheckTests` |结构化 + DDD |8
+|`CachedFr34AppApiOperationCheckTests` / `DddCachedFr34AppApiOperationCheckTests` |结构化 + DDD，开读缓存 |8
 |`Fr35AppDepartmentDirectoryTests` / `DddFr35AppDepartmentDirectoryTests` |结构化 + DDD |8
+|`CachedFr35AppDepartmentDirectoryTests` / `DddCachedFr35AppDepartmentDirectoryTests` |结构化 + DDD，开读缓存 |8
 |`Fr36AppDepartmentUsersTests` / `DddFr36AppDepartmentUsersTests` |结构化 + DDD |6
+|`CachedFr36AppDepartmentUsersTests` / `DddCachedFr36AppDepartmentUsersTests` |结构化 + DDD，开读缓存 |6
 |`Fr37AppCorsTests` / `DddFr37AppCorsTests` |结构化 + DDD |8
+|`CachedFr37AppCorsTests` / `DddCachedFr37AppCorsTests` |结构化 + DDD，开读缓存 |8
 |`Fr38ConsoleBuiltInCatalogTests` / `DddFr38ConsoleBuiltInCatalogTests` |结构化 + DDD |20
 |`Fr39UnifiedSessionTests` / `DddFr39UnifiedSessionTests` |结构化 + DDD |8
+|`CachedFr39UnifiedSessionTests` / `DddCachedFr39UnifiedSessionTests` |结构化 + DDD，开读缓存 |8
 |`Fr40Rbac2RuleLifecycleTests` / `DddFr40Rbac2RuleLifecycleTests` |结构化 + DDD |10
 |`Fr41Rbac2CardinalityTests` / `DddFr41Rbac2CardinalityTests` |结构化 + DDD |6
 |`Fr42Rbac2SeparationOfDutyTests` / `DddFr42Rbac2SeparationOfDutyTests` |结构化 + DDD |16
@@ -75,11 +87,13 @@ link:01-requirements.adoc[需求规格] · link:03-detailed-design.adoc[详细�
 |`Fr49ReactiveIdentityReadTests` |响应式满血模型 |12
 |`Fr50ReactiveSecurityTests` |响应式满血模型 |9
 |`Fr51AppAllApiPermissionsTests` / `DddFr51AppAllApiPermissionsTests` |结构化 + DDD |6
+|`CachedFr51AppAllApiPermissionsTests` / `DddCachedFr51AppAllApiPermissionsTests` |结构化 + DDD，开读缓存 |6
 |`LayerLoggingTests` |通用 |5
 |`MySqlSchemaTests` |通用 |1
 |`NfrContractTests` / `DddNfrContractTests` |结构化 + DDD |23
 |`NfrDirectoryVolumeTests` / `DddNfrDirectoryVolumeTests` |结构化 + DDD |2
 |`NfrIdentityLoggingTests` / `DddNfrIdentityLoggingTests` |结构化 + DDD |4
+|`CachedNfrIdentityLoggingTests` / `DddCachedNfrIdentityLoggingTests` |结构化 + DDD，开读缓存 |4
 |`OptionalInfrastructureTests` |通用 |1
 |`RichRoleGraphTest` |响应式满血模型 |2
 |`SecurityChainTests` / `DddSecurityChainTests` |结构化 + DDD |14
@@ -214,7 +228,7 @@ link:01-requirements.adoc[需求规格] · link:03-detailed-design.adoc[详细�
 `Fr12PermissionApiBindingTests.FR12_listsBothBindingsOfOnePermission`：FR-12 同应用中一个按钮可以绑定两个 API 资源 +
 `Fr12PermissionApiBindingTests.FR12_bindingCountBoundaries`：FR-12 按钮未绑定任何接口时不能调用；绑定一个接口即可调用，重复绑定只保留一条 +
 `Fr12PermissionApiBindingTests.FR12_bindingAcrossSystems`：FR-12 前端权限绑定其他应用的 API 资源返回 BINDING_SYSTEM_MISMATCH +
-`Fr14RequestAuthorizationTests.FR14_apiResourcesCannotBindAcrossApplicationsOrBypassMoreSpecificRoute`：FR-12 FR-14 接口不能跨应用绑定，鉴权按最具体的路径匹配且不能绕过 +
+`Fr14RequestAuthorizationTests.FR14_apiResourcesCannotBindAcrossApplicationsOrBypassMoreSpecificRoute`：FR-14 FR-12 鉴权按最具体的路径匹配且不能绕过，接口也不能跨应用绑定 +
 `frontend-access-registry/tests/permission-mapping.test.cjs`：FR-12 FR-38 技术编码开关与权限接口绑定闭环 +
 `frontend-access-registry/tests/refinements.test.cjs`：FR-12 目录菜单无直接接口保持中性，未绑定的按钮和叶子菜单给出提示 |浏览器（两条路线各跑一遍）、结构化 + DDD
 |FR-13 |个人导航 |`Fr13PersonalNavigationTests.FR13_menuTreeKeepsAncestorsAsContainersWithoutGrantingTheirApi`：FR-13 个人菜单保留祖先容器，祖先不因此获得接口权限 +
@@ -222,7 +236,7 @@ link:01-requirements.adoc[需求规格] · link:03-detailed-design.adoc[详细�
 `Fr13PersonalNavigationTests.FR13_navigationRequiresValidIdentity`：FR-13 没有令牌或账号停用后不能读取个人导航 +
 `frontend-access-registry/tests/console.test.cjs`：FR-13 FR-38 NFR-11 侧栏菜单与写操作按钮随本人在 rbac 应用中的授权显示，请求带当前菜单 |浏览器（两条路线各跑一遍）、结构化 + DDD
 |FR-14 |真实请求鉴权 |`Fr14RequestAuthorizationTests.FR14_rolePermissionAndApiBindingAreAllNecessaryAndNewGrantsWorkWithoutRelogin`：FR-14 角色、权限、接口绑定缺一不可，新授权无需重新登录即生效 +
-`Fr14RequestAuthorizationTests.FR14_apiResourcesCannotBindAcrossApplicationsOrBypassMoreSpecificRoute`：FR-12 FR-14 接口不能跨应用绑定，鉴权按最具体的路径匹配且不能绕过 +
+`Fr14RequestAuthorizationTests.FR14_apiResourcesCannotBindAcrossApplicationsOrBypassMoreSpecificRoute`：FR-14 FR-12 鉴权按最具体的路径匹配且不能绕过，接口也不能跨应用绑定 +
 `Fr14RequestAuthorizationTests.FR14_singleResourceInChain`：FR-14 授权链完整时放行；停用链上唯一的 API 资源立即拒绝，重新启用后恢复 |结构化 + DDD
 |FR-15 |状态独立变更 |`Fr03UserMaintenanceTests.FR03_bulkStatusTogglesOrdinaryUsersAndProtectsAdminAndActor`：FR-03 FR-15 批量启停人员全量生效并使旧令牌失效，同时保护管理员与当前操作人 +
 `Fr03UserMaintenanceTests.FR03_bulkStatusValidationAndPermissionCodes`：FR-03 FR-15 批量启停人员：未登录返回 UNAUTHORIZED，无权限返回 FORBIDDEN，缺少状态或未知字段返回 BAD_REQUEST +
@@ -285,14 +299,14 @@ link:01-requirements.adoc[需求规格] · link:03-detailed-design.adoc[详细�
 `Fr25DirectorySyncCommitTests.FR25_administratorConflictRollsBackEverything`：FR-25 表中出现管理员账号时整批拒绝，已经建好的部门也回滚 +
 `Fr25DirectorySyncCommitTests.FR25_singleMaximumRowCommitsAndStaysIdempotent`：FR-25 只有一行、且各列都取到上限的员工表可以确认写入，再预览同一张表没有变化 +
 `frontend-access-registry/tests/sync-audit.test.cjs`：FR-24 FR-25 员工同步：预览变动、确认写入，同一张表再预览没有变化 |浏览器（两条路线各跑一遍）、结构化 + DDD
-|FR-26 |全业务双设计 |`DddFr26FullDualDesignTests.FR26_reportsEverySelectedBusinessImplementation`：FR-26 DDD 模式下每个业务模块都报告 ddd 实现 +
-`DddFr26FullDualDesignTests.FR26_domainObjectsGuardFormats`：FR-26 领域对象拒绝不合法的资源路径、权限码、operationId 与部门编码 +
-`DualDesignBoundaryTests.FR26_applicationAndDomainHaveNoPersistenceDependencies`：FR-26 NFR-04 DDD 应用层与领域层不依赖 JPA、实体与持久化适配器 +
+|FR-26 |全业务双设计 |`DualDesignBoundaryTests.FR26_applicationAndDomainHaveNoPersistenceDependencies`：FR-26 NFR-04 DDD 应用层与领域层不依赖 JPA、实体与持久化适配器 +
 `DualDesignBoundaryTests.FR26_httpBoundaryDependsOnPorts`：FR-26 NFR-04 Controller 只依赖用例端口，不依赖结构化实现或实体 +
 `DualDesignBoundaryTests.FR26_expiryIncludesLastDayAndExcludesFollowingMidnight`：FR-26 有效期包含截止日当天，次日零点起失效，超过上限返回 ACCESS_WINDOW_INVALID +
 `DualDesignBoundaryTests.FR26_accountStateAndPasswordRotateCredentialVersion`：FR-26 停用、启用与重置密码轮换凭证版本，重复停用不重复递增 +
 `DualDesignBoundaryTests.FR26_adminIdentityCannotBeRemovedByChangingPersonType`：FR-26 管理员身份不能通过改为外部人员或删除账号移除 +
 `DualDesignBoundaryTests.FR26_domainHasNoSpringDependencies`：FR-26 NFR-04 DDD 领域层不依赖 Spring，职责约束策略由配置层装配 +
+`DddFr26FullDualDesignTests.FR26_reportsEverySelectedBusinessImplementation`：FR-26 DDD 模式下每个业务模块都报告 ddd 实现 +
+`DddFr26FullDualDesignTests.FR26_domainObjectsGuardFormats`：FR-26 领域对象拒绝不合法的资源路径、权限码、operationId 与部门编码 +
 `Fr26FullDualDesignTests.FR26_allBusinessModulesReportSelectedStrategy`：FR-26 NFR-06 两种配置下全部业务模块都报告实际装载的设计路线 |DDD、结构化 + DDD、通用
 |FR-27 |接入应用身份查询 |`DddFr27AppCurrentIdentityTests.FR27_identityModuleReportsDdd`：FR-27 DDD 模式下统一身份模块报告 ddd 实现 +
 `Fr27AppCurrentIdentityTests.FR27_userWithoutRolesGetsEmptyIdentity`：FR-27 在应用内没有任何角色的用户也能查询身份：角色和权限都为空 +
@@ -300,10 +314,10 @@ link:01-requirements.adoc[需求规格] · link:03-detailed-design.adoc[详细�
 `Fr27AppCurrentIdentityTests.FR27_doesNotSendConsoleRoleToCourseApplication`：FR-27 外部应用身份不包含权限控制台内置管理员角色 +
 `Fr27AppCurrentIdentityTests.FR27_inheritanceChangeIsVisibleOnNextCall`：FR-27 解除继承后同一令牌的下一次 /auth/me 立即失去继承权限 +
 `Fr27AppCurrentIdentityTests.FR27_disabledRoleAndResourceAreExcluded`：FR-27 停用被继承角色阻断路径；停用 API 资源只撤回对应后端权限码 +
-`Fr27AppCurrentIdentityTests.FR27_disabledApplicationAndMissingToken`：FR-27 应用停用时不返回角色和权限；未知应用的令牌无法签发，无令牌 401 |DDD、结构化 + DDD
+`Fr27AppCurrentIdentityTests.FR27_disabledApplicationAndMissingToken`：FR-27 应用停用时不返回角色和权限；未知应用的令牌无法签发，无令牌 401 |DDD，另开读缓存重跑、结构化 + DDD，另开读缓存重跑
 |FR-28 |统一身份人员查询 |`Fr28AppUserLookupTests.FR28_disabledPeopleCanStillBeLookedUp`：FR-28 已停用的人员仍能按工号查到姓名（员工信息同步新建的人员是停用的，课程系统要能选他们登记为教师） +
 `Fr28AppUserLookupTests.FR28_lookupUserByIdentityId`：FR-28 已授权用户可按统一标识查询姓名工号 +
-`Fr28AppUserLookupTests.FR28_unknownIdentityAndUnauthorizedReader`：FR-28 未知统一标识返回 404，无访问授权返回 403 |结构化 + DDD
+`Fr28AppUserLookupTests.FR28_unknownIdentityAndUnauthorizedReader`：FR-28 未知统一标识返回 404，无访问授权返回 403 |结构化 + DDD，另开读缓存重跑
 |FR-29 |接入应用审计 |`Fr29AppAuditLogTests.FR29_auditSnapshotTooLarge`：FR-29 写入审计记录时 before 内容过长返回 AUDIT_SNAPSHOT_TOO_LARGE +
 `Fr29AppAuditLogTests.FR29_auditBoundaries`：FR-29 审计 requestId 64 个字符可以、65 个拒绝；查询每页 100 条可以、101 条拒绝 +
 `Fr29AppAuditLogTests.FR29_auditQueryFilters`：FR-29 审计查询按操作人姓名、操作人编号、起止时间筛选，条件不符时结果为空 +
@@ -312,38 +326,39 @@ link:01-requirements.adoc[需求规格] · link:03-detailed-design.adoc[详细�
 `Fr29AppAuditLogTests.FR29_auditKeywordsAreLiteral`：FR-29 审计关键字里的 % 和 _ 按普通字符匹配；空关键字等于不筛选；不带 before/after 也能写入 +
 `Fr29AppAuditLogTests.FR29_auditWriteIsIdempotentAndScoped`：FR-29 审计写入按 requestId 幂等，查询按应用隔离并保留操作人快照 +
 `Fr29AppAuditLogTests.FR29_auditQueryRequiresPermissionInApplication`：FR-29 应用内没有任何有效权限的用户不能查询审计；请求体校验 400 +
-`Fr29AppAuditLogTests.FR29_auditAdminAccessFollowsRoleWithoutReissuingToken`：FR-29 审计管理权限根据实时 RBAC 管理员角色生效，撤销后立即失效 |结构化 + DDD
+`Fr29AppAuditLogTests.FR29_auditAdminAccessFollowsRoleWithoutReissuingToken`：FR-29 审计管理权限根据实时 RBAC 管理员角色生效，撤销后立即失效 |结构化 + DDD，另开读缓存重跑
 |FR-30 |继承变更审计 |`Fr30HierarchyAuditTests.FR30_noAuditForIdempotentOrRejectedChanges`：FR-30 重复建立已有的继承不再写审计；被拒绝的成环继承也不写审计 +
 `Fr30HierarchyAuditTests.FR30_longRoleNamesAreTruncatedInAudit`：FR-30 两个 128 字名称的角色建立继承时，审计对象描述按 255 字截断并以“…”结尾 +
 `Fr30HierarchyAuditTests.FR30_hierarchyChangesAreAudited`：FR-30 角色继承建立与解除写入审计记录，操作人为当前管理员 +
-`frontend-access-registry/tests/sync-audit.test.cjs`：FR-30 审计日志默认看权限系统自己的记录，类型与对象写中文 |浏览器（两条路线各跑一遍）、结构化 + DDD
+`frontend-access-registry/tests/sync-audit.test.cjs`：FR-30 审计日志默认看权限系统自己的记录，类型与对象写中文 |浏览器（两条路线各跑一遍）、结构化 + DDD，另开读缓存重跑
 |FR-31 |接入应用登录 |`Fr31AppLoginTests.FR31_applicationLoginTargets`：FR-31 接入应用登录：systems 不含当前应用 LOGIN_TARGET_NOT_IN_SYSTEMS，含未登记应用 LOGIN_SYSTEM_UNKNOWN +
 `Fr31AppLoginTests.FR31_loginReturnsTokenContract`：FR-31 登录不需要令牌，响应只有 accessToken、tokenType、expiresIn +
 `Fr31AppLoginTests.FR31_loginRejectsBadCredentialsAndSystems`：FR-31 密码错误 401 UNAUTHORIZED；systems 缺当前应用、含未登记应用、为空或请求多出字段都 400 +
 `Fr31AppLoginTests.FR31_tokenAudienceIsEnforced`：FR-31 令牌只能用于 aud 中的系统：课程令牌不能调控制台，控制台令牌不能调课程身份接口 +
-`Fr31AppLoginTests.FR31_loginFieldBoundaries`：FR-31 接入应用登录：登录名 128 个字符、密码 256 个字符以内按账号校验返回 401，各超出一位返回 400；systems 只含当前应用即可登录 |结构化 + DDD
+`Fr31AppLoginTests.FR31_loginFieldBoundaries`：FR-31 接入应用登录：登录名 128 个字符、密码 256 个字符以内按账号校验返回 401，各超出一位返回 400；systems 只含当前应用即可登录 |结构化 + DDD，另开读缓存重跑
 |FR-32 |接入应用退出 |`Fr32AppLogoutTests.FR32_logoutInvalidatesIssuedTokens`：FR-32 已登录用户成功退出后能重新登录 +
 `Fr32AppLogoutTests.FR32_logoutEndsEveryTokenOfTheApplication`：FR-32 同一应用里有两个令牌时，用其中一个退出，另一个也失效 +
-`Fr32AppLogoutTests.FR32_anonymousLogoutIsRejected`：FR-32 没有 Bearer 令牌不能调用退出接口 |结构化 + DDD
+`Fr32AppLogoutTests.FR32_anonymousLogoutIsRejected`：FR-32 没有 Bearer 令牌不能调用退出接口 |结构化 + DDD，另开读缓存重跑
 |FR-33 |前端权限码校验 |`Fr33AppFrontendPermissionCheckTests.FR33_permissionCodesMatchExactly`：FR-33 权限码按原样精确比较：MCO 为真，大小写不同的 mco 为假 +
 `Fr33AppFrontendPermissionCheckTests.FR33_permissionCheckRequiresApplicationToken`：FR-33 没有令牌或用控制台令牌校验前端权限码都返回 401 +
-`Fr33AppFrontendPermissionCheckTests.FR33_permissionCheckCoversMenusAndButtonsOnly`：FR-33 校验前端菜单/按钮权限码：只返回 allowed；继承得到的菜单为真，后端 API 权限码与无关权限为假 |结构化 + DDD
+`Fr33AppFrontendPermissionCheckTests.FR33_permissionCheckCoversMenusAndButtonsOnly`：FR-33 校验前端菜单/按钮权限码：只返回 allowed；继承得到的菜单为真，后端 API 权限码与无关权限为假 |结构化 + DDD，另开读缓存重跑
 |FR-34 |接口调用权限校验 |`Fr34AppApiOperationCheckTests.FR34_longestOperationId`：FR-34 operationId 最长 128 个字符：登记过的按授权返回，没登记过的返回 404 +
 `Fr34AppApiOperationCheckTests.FR34_apiPermissionByOperationId`：FR-34 按 operationId 判断能否调用接口：只返回 operationId 与 allowed；未登记 404 API_OPERATION_NOT_FOUND +
 `Fr34AppApiOperationCheckTests.FR34_sharedAuthorityCodeResolvesEveryActiveResource`：FR-34 同一后端权限码覆盖多个操作，停用的接口不提供授权 +
-`Fr34AppApiOperationCheckTests.FR34_operationIdIsUniquePerApplication`：FR-34 operationId 在同一应用内唯一，格式不合法时拒绝 |结构化 + DDD
+`Fr34AppApiOperationCheckTests.FR34_operationIdIsUniquePerApplication`：FR-34 operationId 在同一应用内唯一，格式不合法时拒绝 |结构化 + DDD，另开读缓存重跑
 |FR-35 |部门目录查询 |`Fr35AppDepartmentDirectoryTests.FR35_departmentPagingBoundaries`：FR-35 部门分页：每页 1 条只返回一条且总数不变，超过最后一页返回空列表；关键字 100 个字符可以 +
 `Fr35AppDepartmentDirectoryTests.FR35_departmentsAreListedLevelByLevel`：FR-35 逐层查询部门：不传 parentId 为根部门，传入为直接子部门；字段与分页结构符合契约 +
 `Fr35AppDepartmentDirectoryTests.FR35_departmentQueryValidationAndAccess`：FR-35 部门查询参数校验：页码、每页条数、关键字长度 400；上级部门不存在 404；没有授权 403 +
-`Fr35AppDepartmentDirectoryTests.FR35_departmentNamesAreUniquePerParentAndCodesAreUnique`：FR-35 部门名称同一上级下唯一、编码全局唯一；未填编码时自动编码 |结构化 + DDD
+`Fr35AppDepartmentDirectoryTests.FR35_departmentNamesAreUniquePerParentAndCodesAreUnique`：FR-35 部门名称同一上级下唯一、编码全局唯一；未填编码时自动编码 |结构化 + DDD，另开读缓存重跑
 |FR-36 |部门人员查询 |`Fr36AppDepartmentUsersTests.FR36_departmentUserPagingBoundaries`：FR-36 部门人员分页：每页 1 与 100 条可以，0 与 101 条拒绝；关键字 100 个字符可以、101 个拒绝 +
 `Fr36AppDepartmentUsersTests.FR36_departmentUsers`：FR-36 按工号筛选部门成员且仅返回目录字段 +
-`Fr36AppDepartmentUsersTests.FR36_departmentDirectoryRejectsMissingAndUnauthorized`：FR-36 拒绝未知部门及无授权的目录访问 |结构化 + DDD
+`Fr36AppDepartmentUsersTests.FR36_departmentDirectoryRejectsMissingAndUnauthorized`：FR-36 拒绝未知部门及无授权的目录访问 |结构化 + DDD，另开读缓存重跑
 |FR-37 |浏览器跨域 |`Fr37AppCorsTests.FR37_originMustMatchExactly`：FR-37 来源地址须完全一致：http://course.example 放行，换端口或换成 https 都被拒绝 +
 `Fr37AppCorsTests.FR37_corsAllowsConfiguredOrigins`：FR-37 配置内的课程源可携带 Authorization 直连 +
 `Fr37AppCorsTests.FR37_unregisteredOriginCannotPreflight`：FR-37 配置外来源无法完成 CORS 预检 +
-`Fr37AppCorsTests.FR37_preflightNeedsNoTokenAndFailuresStayReadable`：FR-37 跨域预检不需要令牌；跨域请求未登录时返回 401 并带跨域响应头，课程前端能读到错误 |结构化 + DDD
-|FR-38 |控制台内置目录 |`Fr38ConsoleBuiltInCatalogTests.FR38_builtInConsoleObjectsCannotBeDisabledOrDeleted`：FR-38 停用或删除内置应用、内置管理员角色、内置菜单按钮与管理接口都返回 CONSOLE_BUILT_IN，重新启用仍然允许 +
+`Fr37AppCorsTests.FR37_preflightNeedsNoTokenAndFailuresStayReadable`：FR-37 跨域预检不需要令牌；跨域请求未登录时返回 401 并带跨域响应头，课程前端能读到错误 |结构化 + DDD，另开读缓存重跑
+|FR-38 |控制台内置目录 |`SecurityChainTests.NFR01_forbiddenCarriesUseCaseReason`：NFR-01 FR-38 已登录但无权、管理员调用未注册为 API 资源的接口、接口未登记访问规则都返回 403，消息与授权用例给出的原因一致 +
+`Fr38ConsoleBuiltInCatalogTests.FR38_builtInConsoleObjectsCannotBeDisabledOrDeleted`：FR-38 停用或删除内置应用、内置管理员角色、内置菜单按钮与管理接口都返回 CONSOLE_BUILT_IN，重新启用仍然允许 +
 `Fr38ConsoleBuiltInCatalogTests.FR38_builtInPermissionStructureCannotChange`：FR-38 内置菜单改路径、改类型、改父级都返回 CONSOLE_BUILT_IN，只改名与非内置权限改路径仍然允许 +
 `Fr38ConsoleBuiltInCatalogTests.FR38_syncRequiresDirectorySyncGrant`：FR-38 员工信息同步须拥有“同步员工信息”按钮的授权 +
 `Fr38ConsoleBuiltInCatalogTests.FR38_catalogCoversEveryConsoleEndpoint`：FR-38 每个标注为 rbac 的管理接口（个人接口除外）都在内置目录中登记，且目录中没有多余接口 +
@@ -353,7 +368,6 @@ link:01-requirements.adoc[需求规格] · link:03-detailed-design.adoc[详细�
 `Fr38ConsoleBuiltInCatalogTests.FR38_menuAndApisFollowGrants`：FR-38 菜单根据后端授权动态显示：授予后出现、页面接口放行，撤销后下一次请求立即消失并返回 403 +
 `Fr38ConsoleBuiltInCatalogTests.FR38_readMenuWithoutWriteButton`：FR-38 只有“用户管理”菜单时可以查看用户但不能新建；再授予“维护用户”按钮后才能新建 +
 `Fr38ConsoleBuiltInCatalogTests.FR38_personalEndpointsAndFailClosed`：FR-38 个人接口只要求登录；没有登记访问规则的接口一律拒绝；控制台管理员也不能绕过 +
-`SecurityChainTests.NFR01_forbiddenCarriesUseCaseReason`：NFR-01 FR-38 已登录但无权、管理员调用未注册为 API 资源的接口、接口未登记访问规则都返回 403，消息与授权用例给出的原因一致 +
 `frontend-access-registry/tests/console.test.cjs`：FR-13 FR-38 NFR-11 侧栏菜单与写操作按钮随本人在 rbac 应用中的授权显示，请求带当前菜单 +
 `frontend-access-registry/tests/console.test.cjs`：FR-38 内置应用、内置管理员角色、内置菜单按钮与管理接口只显示“内置”，不提供停用和注销 +
 `frontend-access-registry/tests/console.test.cjs`：FR-38 仅读授权工作台的账号可以核对角色与应用覆盖 +
@@ -361,7 +375,7 @@ link:01-requirements.adoc[需求规格] · link:03-detailed-design.adoc[详细�
 |FR-39 |统一会话 |`Fr39UnifiedSessionTests.FR39_endedSessionCannotBeUsedAgain`：FR-39 会话结束后，用旧令牌再次退出返回 401；重新登录后可以继续使用 +
 `Fr39UnifiedSessionTests.FR39_disablingEndsTheSessionInEverySystem`：FR-39 统一会话：管理员停用后，本人在控制台和各接入应用的令牌同时失效，重新启用也不恢复旧令牌 +
 `Fr39UnifiedSessionTests.FR39_logoutInOneApplicationEndsTheSessionEverywhere`：FR-39 统一会话：在任一接入应用退出，本人在控制台和其他应用的令牌一起失效 +
-`Fr39UnifiedSessionTests.FR39_passwordResetEndsTheSessionEverywhere`：FR-39 统一会话：管理员重置密码后各系统的旧令牌失效，旧密码不能再登录 |结构化 + DDD
+`Fr39UnifiedSessionTests.FR39_passwordResetEndsTheSessionEverywhere`：FR-39 统一会话：管理员重置密码后各系统的旧令牌失效，旧密码不能再登录 |结构化 + DDD，另开读缓存重跑
 |FR-40 |有权限的管理人员可查询、新建、启停、删除职责约束。 |`DualDesignBoundaryTests.FR40_ruleParametersAreCheckedByKind`：FR-40 职责约束参数：类型或范围未知、成员为空引用或重复、超过 500 个成员、上限或成员个数不合类型都返回 INVALID_RULE +
 `Fr40Rbac2RuleLifecycleTests.FR40_constraintRuleCodes`：FR-40 职责约束：类型或范围未知、成员为空引用、重复或不存在、上限越界、超过 500 个成员返回 INVALID_RULE，启停或删除不存在的规则返回 RULE_NOT_FOUND +
 `Fr40Rbac2RuleLifecycleTests.FR40_identicalRuleIsRejected`：FR-40 新建与已有规则相同的约束规则返回 RULE_EXISTS 且不写入：互斥成员不计顺序、上限未填写与填 1 相同，停用的规则也算；先决规则分先后、不看上限；类型、范围或上限不同是另一条规则 +
@@ -394,9 +408,9 @@ link:01-requirements.adoc[需求规格] · link:03-detailed-design.adoc[详细�
 `Fr45HmacIntegrityAndResignTests.FR45_explicitLegacyUpgradeRequiresUnsignedPlaintext`：FR-45 只允许离线迁移无签名的历史明文数据 +
 `Fr45HmacIntegrityAndResignTests.FR45_committedAssignmentsRemainTrusted`：FR-45 提交后的签名绑定可正常授权 +
 `Fr45HmacIntegrityAndResignTests.FR45_liveIntegrityAndControlledRepair`：FR-45 篡改失效并列出异常，只有管理员能逐项重签 |结构化 + DDD
-|FR-46 |两种实现均以 Spring Data MongoDB 保存请求、分层及审计元数据，审计权限分页查询。保留 logback。 |`Fr46MongoOperationalLogTests.FR46_mongoMetadataOnly`：FR-46 请求日志真实落库且只保留元数据 +
-`Fr46MongoOperationalLogTests.FR46_logPageSizeEndpoints`：FR-46 日志分页接受 1 与 100，拒绝超界值 +
-`OptionalInfrastructureTests.FR46_h2NeedsNoExternalInfrastructure`：FR-46 默认 H2 模式不装配 Mongo 和 Redis 业务基础设施 |结构化 + DDD、通用
+|FR-46 |两种实现均以 Spring Data MongoDB 保存请求、分层及审计元数据，审计权限分页查询。保留 logback。 |`OptionalInfrastructureTests.FR46_h2NeedsNoExternalInfrastructure`：FR-46 默认 H2 模式不装配 Mongo 和 Redis 业务基础设施 +
+`Fr46MongoOperationalLogTests.FR46_mongoMetadataOnly`：FR-46 请求日志真实落库且只保留元数据 +
+`Fr46MongoOperationalLogTests.FR46_logPageSizeEndpoints`：FR-46 日志分页接受 1 与 100，拒绝超界值 |结构化 + DDD、通用
 |FR-47 |五类高频读取采用 Spring Cache RedisCacheManager：应用身份、权限码判断、operationId 判断、个人菜单、部门目录。 |`Fr47RedisReadCacheTests.FR47_cacheHitAllRoutes`：FR-47 五类高频 API 首填和二次 Redis 命中 +
 `Fr47RedisReadCacheTests.FR47_parameterAndUserIsolation`：FR-47 用户、应用与所有目录参数的键彼此隔离 +
 `Fr47RedisReadCacheTests.FR47_redisExpiryRecomputesReading`：FR-47 Redis 到期后重算并重设五分钟 TTL +
@@ -410,14 +424,22 @@ link:01-requirements.adoc[需求规格] · link:03-detailed-design.adoc[详细�
 `Fr48ReadCacheInvalidationTests.FR48_rolledBackVersionIsNeverReused`：FR-48 回滚后的新修改得到新版本，不命中回滚前写入的条目 +
 `Fr48ReadCacheInvalidationTests.FR48_bulkStatusCommitEvictsReadCache`：FR-48 批量启停提交后清除读缓存，只读请求提交后仍命中 |结构化 + DDD
 |FR-49 |独立 WebFlux 服务通过 Spring Data R2DBC 只读同一 MySQL 14 表。账号、应用和角色图聚合持有响应式仓储端口，加载关联和计算 RBAC1。 |`Fr49ReactiveIdentityReadTests.FR49_allFiveEndpointsReadActualMysqlAndDecryptMvcData`：FR-49 五条接口读取真实 MySQL 并兼容主工程密文 +
+`Fr49ReactiveIdentityReadTests.FR49_repositoriesLoadSignedAccountAndInheritedPermission`：FR-49 响应式仓储读出验签后的账号，并按角色继承判定应用权限 +
 `Fr49ReactiveIdentityReadTests.FR49_unknownIdentifiersAndDeniedPermissionKeepErrorContract`：FR-49 未知应用、操作或部门保留 404 错误契约 +
-`Fr49ReactiveIdentityReadTests.FR49_departmentPaginationDefaultsChildrenAndLiteralLikeBoundaries`：FR-49 查询分页与长参数边界 |响应式满血模型
-|FR-50 |响应式 Spring Security 对每次业务请求验证 JWT 签名、目标应用和当前账号；使用与 MVC 相同的 AES-GCM 和 HMAC-SHA256 格式。 |`Fr50ReactiveSecurityTests.FR50_acceptsMvcTokenBeforeVersionChange`：FR-50 正常验证原 MVC 所签发令牌 +
+`Fr49ReactiveIdentityReadTests.FR49_departmentPagingOutOfRangeIsBadRequest`：FR-49 部门查询的页码、每页条数或上级部门越界、非数字时返回 400 +
+`Fr49ReactiveIdentityReadTests.FR49_departmentPaginationDefaultsChildrenAndLiteralLikeBoundaries`：FR-49 部门查询的页码、每页条数或上级部门越界、非数字时返回 400 +
+`Fr49ReactiveIdentityReadTests.FR49_disabledRolePermissionOrApplicationBlocksAccess`：FR-49 停用继承链上的角色、权限或接入应用后，不再授予对应权限 |响应式满血模型
+|FR-50 |响应式 Spring Security 对每次业务请求验证 JWT 签名、目标应用和当前账号；使用与 MVC 相同的 AES-GCM 和 HMAC-SHA256 格式。 |`Fr50ReactiveSecurityTests.FR50_missingBearerKeepsUnauthorizedContract`：FR-50 缺少 Bearer 令牌时返回与主工程相同的 401 错误码和提示 +
+`Fr50ReactiveSecurityTests.FR50_acceptsMvcTokenBeforeVersionChange`：FR-50 缺少 Bearer 令牌时返回与主工程相同的 401 错误码和提示 +
 `Fr50ReactiveSecurityTests.FR50_invalidAudienceOrMalformedTokenIsRejected`：FR-50 验证目标应用、非法或过期令牌 +
-`Fr50ReactiveSecurityTests.FR50_revokesTokenAtNextRequest`：FR-50 凭证状态变化在下一次请求立即生效 |响应式满血模型
+`Fr50ReactiveSecurityTests.FR50_revokesTokenAtNextRequest`：FR-50 凭证状态变化在下一次请求立即生效 +
+`Fr50ReactiveSecurityTests.FR50_tamperedAuthorizationSignatureNeverGrants`：FR-50 用户角色或角色权限行的 HMAC 签名被改后，不再授予权限 +
+`Fr50ReactiveSecurityTests.FR50_tamperedAccountRejectsExistingToken`：FR-50 账号业务字段或 AES-GCM 密文被改后，已签发的令牌在下一次请求即被拒绝 +
+`Fr50ReactiveSecurityTests.FR50_specificApiResourceOverridesWildcardGrant`：FR-50 具体接口资源停用或解绑后，通配资源的授权不能放行，返回 403 +
+`Fr50ReactiveSecurityTests.FR50_statelessResponsesSetNoSessionCookie`：FR-50 健康检查无需令牌；业务响应不发会话 Cookie，并带 Cache-Control: no-store |响应式满血模型
 |FR-51 |`GET /api/apps/{应用编码}/auth/api-permissions` 以用户本人 JWT 返回 `{operationIds}`：本应用有效菜单、按钮（含继承得到的）所绑定启用接口上登记的后端权限码，去重；不含菜单按钮码和未登记权限码的接口 |`Fr51AppAllApiPermissionsTests.FR51_listsEveryCallableAuthorityCode`：FR-51 全部后端权限码只有 operationIds：直接与继承得到的菜单按钮所绑定启用接口的权限码，不含菜单按钮码、未登记权限码的接口和其他应用 +
 `Fr51AppAllApiPermissionsTests.FR51_emptySharedAndLastActiveResource`：FR-51 没有可调用接口时为空数组；同一权限码的多个接口只列一次，最后一个启用的接口停用后该码消失；应用停用后为空 +
-`Fr51AppAllApiPermissionsTests.FR51_requiresTokenOfThisApplication`：FR-51 没有令牌、用控制台令牌、或令牌不包含该应用时返回 401；退出后旧令牌返回 401 |结构化 + DDD
+`Fr51AppAllApiPermissionsTests.FR51_requiresTokenOfThisApplication`：FR-51 没有令牌、用控制台令牌、或令牌不包含该应用时返回 401；退出后旧令牌返回 401 |结构化 + DDD，另开读缓存重跑
 |NFR-01 |认证与身份边界 |`NfrContractTests.NFR01_badCredentialsMissingMalformedExpiredAndForgedTokensReturn401`：NFR-01 错误凭证、缺少或畸形令牌、过期或伪造令牌一律返回 401 +
 `NfrContractTests.NFR01_ordinaryUsersCannotManageAndAdministratorHasNoAutomaticBusinessGrant`：NFR-01 普通用户不能调用管理接口，管理员也不会自动获得业务接口权限 +
 `NfrContractTests.NFR01_initializationCannotEscalateOrdinaryUserAndRemovedEndpointsAreNotRegistered`：NFR-01 普通用户不能调用管理接口，管理员也不会自动获得业务接口权限 +
@@ -431,9 +453,9 @@ link:01-requirements.adoc[需求规格] · link:03-detailed-design.adoc[详细�
 `SecurityChainTests.NFR01_nonApiPathsArePublic`：NFR-01 /api 以外的路径（前端页面）不需要令牌，也不检查 Authorization 头 +
 `SecurityChainTests.NFR11_requestLogCarriesAuthenticatedUser`：NFR-01 /api 以外的路径（前端页面）不需要令牌，也不检查 Authorization 头 |结构化 + DDD
 |NFR-02 |数据最小输出 |`NfrContractTests.NFR02_loginResponseCannotExposePasswordOrCredentialVersionOrAdminAssignment`：NFR-02 响应不含密码摘要与凭证版本，请求也不能夹带管理员身份 |结构化 + DDD
-|NFR-03 |一致性 |`DddNfrContractTests.NFR03_adapterTranslatesUniqueViolation`：NFR-03 DDD 仓储适配器把数据库唯一约束冲突就地翻译为 DATA_CONFLICT +
-`MySqlSchemaTests.NFR03_deploymentDdlMatchesEntityConstraints`：NFR-03 NFR-09 在真实 MySQL 上，部署建表脚本的主键、唯一约束、外键与检查约束与实体声明一致 +
-`NfrContractTests.NFR03_uniqueViolationFallsBackToDataConflict`：NFR-03 业务检查之外的唯一约束冲突由数据库拦截，统一翻译为 DATA_CONFLICT |DDD、结构化 + DDD、通用
+|NFR-03 |一致性 |`MySqlSchemaTests.NFR03_deploymentDdlMatchesEntityConstraints`：NFR-03 NFR-09 在真实 MySQL 上，部署建表脚本的主键、唯一约束、外键与检查约束与实体声明一致 +
+`NfrContractTests.NFR03_uniqueViolationFallsBackToDataConflict`：NFR-03 业务检查之外的唯一约束冲突由数据库拦截，统一翻译为 DATA_CONFLICT +
+`DddNfrContractTests.NFR03_adapterTranslatesUniqueViolation`：NFR-03 DDD 仓储适配器把数据库唯一约束冲突就地翻译为 DATA_CONFLICT |DDD、结构化 + DDD、通用
 |NFR-04 |可维护性 |`DualDesignBoundaryTests.FR26_applicationAndDomainHaveNoPersistenceDependencies`：FR-26 NFR-04 DDD 应用层与领域层不依赖 JPA、实体与持久化适配器 +
 `DualDesignBoundaryTests.FR26_httpBoundaryDependsOnPorts`：FR-26 NFR-04 Controller 只依赖用例端口，不依赖结构化实现或实体 +
 `DualDesignBoundaryTests.FR26_domainHasNoSpringDependencies`：FR-26 NFR-04 DDD 领域层不依赖 Spring，职责约束策略由配置层装配 |通用
@@ -446,14 +468,14 @@ link:01-requirements.adoc[需求规格] · link:03-detailed-design.adoc[详细�
 |NFR-08 |性能边界 |`NfrDirectoryVolumeTests.NFR08_tenThousandRows`：NFR-08 一万行员工表（与课程系统员工表同规模）在一个事务内同步，部门与人员按数据库分页查询 |结构化 + DDD
 |NFR-09 |持久化环境 |`MySqlSchemaTests.NFR03_deploymentDdlMatchesEntityConstraints`：NFR-03 NFR-09 在真实 MySQL 上，部署建表脚本的主键、唯一约束、外键与检查约束与实体声明一致 |通用
 |NFR-10 |退出语义 |`Fr01AccountLoginTests.FR01_loginReturnsBearerWithoutSessionTable`：FR-01 NFR-10 登录返回 Bearer JWT；统一会话记在账号的凭证版本上，库中没有会话表 |结构化 + DDD
-|NFR-11 |分层日志 |`LayerLoggingTests.NFR11_sensitiveArgumentsAreMasked`：NFR-11 令牌、登录与密码相关参数一律打码，普通标识照常输出 +
+|NFR-11 |分层日志 |`NfrIdentityLoggingTests.NFR11_menuSwitchProducesLayeredLogs`：NFR-11 前端菜单切换携带 X-Client-Menu，后端 logback 日志按菜单记录请求与各层调用 +
+`NfrIdentityLoggingTests.NFR11_loginPasswordIsNeverLogged`：NFR-11 登录请求体中的密码不进入任何日志 +
+`LayerLoggingTests.NFR11_sensitiveArgumentsAreMasked`：NFR-11 令牌、登录与密码相关参数一律打码，普通标识照常输出 +
 `LayerLoggingTests.NFR11_sensitiveParameterNamesAreMasked`：NFR-11 方法名不敏感时，参数名含 password、secret、token、credential 的参数单独打码 +
 `LayerLoggingTests.NFR11_controlCharactersCannotForgeLogLines`：NFR-11 参数中的换行等控制字符被替换，不能伪造日志行 +
 `LayerLoggingTests.NFR11_menuHeaderIsSanitized`：NFR-11 X-Client-Menu 只接受简单菜单标识 +
 `LayerLoggingTests.NFR11_layersFollowPackages`：NFR-11 按包名区分 Controller / Service / DDD-Application / Infrastructure 层 +
-`NfrIdentityLoggingTests.NFR11_menuSwitchProducesLayeredLogs`：NFR-11 前端菜单切换携带 X-Client-Menu，后端 logback 日志按菜单记录请求与各层调用 +
-`NfrIdentityLoggingTests.NFR11_loginPasswordIsNeverLogged`：NFR-11 登录请求体中的密码不进入任何日志 +
-`frontend-access-registry/tests/console.test.cjs`：FR-13 FR-38 NFR-11 侧栏菜单与写操作按钮随本人在 rbac 应用中的授权显示，请求带当前菜单 |浏览器（两条路线各跑一遍）、结构化 + DDD、通用
+`frontend-access-registry/tests/console.test.cjs`：FR-13 FR-38 NFR-11 侧栏菜单与写操作按钮随本人在 rbac 应用中的授权显示，请求带当前菜单 |浏览器（两条路线各跑一遍）、结构化 + DDD，另开读缓存重跑、通用
 |NFR-12 |容器化部署 |部署后核对，见第 4 节与 link:05-deployment.adoc[部署说明] |—
 |===
 
@@ -474,7 +496,7 @@ link:01-requirements.adoc[需求规格] · link:03-detailed-design.adoc[详细�
 |`API_RESOURCE_NOT_FOUND` |404 |`Fr09ApiResourceTests.FR09_renameOrDeleteMissingAndBuiltInResource`、`NfrContractTests.NFR07_everyByIdEndpointRejectsMissingIds`
 |`API_RESOURCE_PATH_INVALID` |400 |`DddFr26FullDualDesignTests.FR26_domainObjectsGuardFormats`
 |`AUDIT_SNAPSHOT_TOO_LARGE` |400 |`Fr29AppAuditLogTests.FR29_auditSnapshotTooLarge`
-|`BAD_REQUEST` |400 |`Fr03UserMaintenanceTests.FR03_bulkStatusValidationAndPermissionCodes`、`Fr24DirectorySyncPreviewTests.FR24_invalidSheetsAreRejectedWithRowNumbers`、`Fr49ReactiveIdentityReadTests.FR49_departmentPaginationDefaultsChildrenAndLiteralLikeBoundaries`、`Fr49ReactiveIdentityReadTests.r5DepartmentInvalidParametersAreBadRequest`、`NfrContractTests.NFR07_malformedRequestsReturnBadRequest`、`SecurityChainTests.NFR01_loginEndpointsIgnoreAuthorizationHeader`
+|`BAD_REQUEST` |400 |`Fr03UserMaintenanceTests.FR03_bulkStatusValidationAndPermissionCodes`、`Fr24DirectorySyncPreviewTests.FR24_invalidSheetsAreRejectedWithRowNumbers`、`Fr49ReactiveIdentityReadTests.FR49_departmentPaginationDefaultsChildrenAndLiteralLikeBoundaries`、`Fr49ReactiveIdentityReadTests.FR49_departmentPagingOutOfRangeIsBadRequest`、`NfrContractTests.NFR07_malformedRequestsReturnBadRequest`、`SecurityChainTests.NFR01_loginEndpointsIgnoreAuthorizationHeader`
 |`BINDING_SYSTEM_MISMATCH` |400 |`Fr12PermissionApiBindingTests.FR12_bindingAcrossSystems`
 |`BUTTON_PARENT_REQUIRED` |400 |`Fr08PermissionTreeTests.FR08_permissionTreeCodes`
 |`BUTTON_PATH_NOT_ALLOWED` |400 |`Fr08PermissionTreeTests.FR08_permissionTreeCodes`
@@ -488,7 +510,7 @@ link:01-requirements.adoc[需求规格] · link:03-detailed-design.adoc[详细�
 |`DEPARTMENT_NOT_FOUND` |404 |`Fr03UserMaintenanceTests.FR03_userCreationCodes`、`NfrContractTests.NFR07_everyByIdEndpointRejectsMissingIds`
 |`EMPLOYEE_SHEET_INVALID` |400 |`Fr24DirectorySyncPreviewTests.FR24_columnLengthBoundaries`、`Fr24DirectorySyncPreviewTests.FR24_invalidSheetsAreRejectedWithRowNumbers`
 |`EXCEL_INVALID` |400 |`Fr24DirectorySyncPreviewTests.FR24_invalidSheetsAreRejectedWithRowNumbers`、`XlsxReaderTests.FR24_columnLimit`、`XlsxReaderTests.FR24_expandedSizeLimit`、`XlsxReaderTests.FR24_fileSizeLimit`、`XlsxReaderTests.FR24_rejectsMalformedContent`、`XlsxReaderTests.FR24_rejectsUnsafeWorkbookRelationships`、`XlsxReaderTests.FR24_rowLimit`
-|`FORBIDDEN` |403 |`Fr03UserMaintenanceTests.FR03_bulkStatusValidationAndPermissionCodes`、`Fr35AppDepartmentDirectoryTests.FR35_departmentQueryValidationAndAccess`、`Fr38ConsoleBuiltInCatalogTests.FR38_personalEndpointsAndFailClosed`、`Fr50ReactiveSecurityTests.fr45TamperedAuthorizationSignatureNeverGrants`、`Fr50ReactiveSecurityTests.r5SpecificDisabledResourceOverridesAuthorizedWildcardAndNoAdministratorBypass`、`NfrContractTests.NFR01_authenticationAndAuthorizationCodes`、`SecurityChainTests.NFR01_forbiddenCarriesUseCaseReason`
+|`FORBIDDEN` |403 |`Fr03UserMaintenanceTests.FR03_bulkStatusValidationAndPermissionCodes`、`Fr35AppDepartmentDirectoryTests.FR35_departmentQueryValidationAndAccess`、`Fr38ConsoleBuiltInCatalogTests.FR38_personalEndpointsAndFailClosed`、`Fr50ReactiveSecurityTests.FR50_specificApiResourceOverridesWildcardGrant`、`Fr50ReactiveSecurityTests.FR50_tamperedAuthorizationSignatureNeverGrants`、`NfrContractTests.NFR01_authenticationAndAuthorizationCodes`、`SecurityChainTests.NFR01_forbiddenCarriesUseCaseReason`
 |`GRANT_TARGET_INACTIVE` |400 |`Fr10UserRoleAssignmentTests.FR10_inactiveGrantTargets`、`Fr11RolePermissionAssignmentTests.FR11_inactivePermissionCannotBeAssigned`
 |`IDENTITY_DEPARTMENT_NOT_FOUND` |404 |`Fr35AppDepartmentDirectoryTests.FR35_departmentQueryValidationAndAccess`、`Fr36AppDepartmentUsersTests.FR36_departmentDirectoryRejectsMissingAndUnauthorized`、`Fr36AppDepartmentUsersTests.FR36_departmentUsers`、`Fr49ReactiveIdentityReadTests.FR49_unknownIdentifiersAndDeniedPermissionKeepErrorContract`
 |`IDENTITY_USER_NOT_FOUND` |404 |`Fr28AppUserLookupTests.FR28_lookupUserByIdentityId`、`Fr28AppUserLookupTests.FR28_unknownIdentityAndUnauthorizedReader`
@@ -522,7 +544,7 @@ link:01-requirements.adoc[需求规格] · link:03-detailed-design.adoc[详细�
 |`SYSTEM_CODE_EXISTS` |409 |`Fr06SystemMaintenanceTests.FR06_systemCodes`
 |`SYSTEM_IN_USE` |409 |`Fr06SystemMaintenanceTests.FR06_systemCodes`
 |`SYSTEM_NOT_FOUND` |404 |`Fr06SystemMaintenanceTests.FR06_systemCodes`、`Fr49ReactiveIdentityReadTests.FR49_unknownIdentifiersAndDeniedPermissionKeepErrorContract`、`NfrContractTests.NFR07_everyByIdEndpointRejectsMissingIds`
-|`UNAUTHORIZED` |401 |`Fr02ProfileAndPasswordTests.FR02_passwordChangeCodes`、`Fr03UserMaintenanceTests.FR03_bulkStatusValidationAndPermissionCodes`、`Fr27AppCurrentIdentityTests.FR27_disabledApplicationAndMissingToken`、`Fr31AppLoginTests.FR31_loginRejectsBadCredentialsAndSystems`、`Fr37AppCorsTests.FR37_preflightNeedsNoTokenAndFailuresStayReadable`、`Fr50ReactiveSecurityTests.fr39MissingBearerReturnsExistingUnauthorizedContract`、`Fr50ReactiveSecurityTests.fr45TamperedUserAndCiphertextImmediatelyRejectExistingToken`、`NfrContractTests.NFR01_authenticationAndAuthorizationCodes`、`SecurityChainTests.NFR01_rejectedCredentialsCarryUseCaseReason`、`SecurityChainTests.NFR01_tokenMustTargetCalledSystem`、`SecurityChainTests.NFR07_unknownApiPathReturnsUnifiedNotFound`
+|`UNAUTHORIZED` |401 |`Fr02ProfileAndPasswordTests.FR02_passwordChangeCodes`、`Fr03UserMaintenanceTests.FR03_bulkStatusValidationAndPermissionCodes`、`Fr27AppCurrentIdentityTests.FR27_disabledApplicationAndMissingToken`、`Fr31AppLoginTests.FR31_loginRejectsBadCredentialsAndSystems`、`Fr37AppCorsTests.FR37_preflightNeedsNoTokenAndFailuresStayReadable`、`Fr50ReactiveSecurityTests.FR50_missingBearerKeepsUnauthorizedContract`、`Fr50ReactiveSecurityTests.FR50_tamperedAccountRejectsExistingToken`、`NfrContractTests.NFR01_authenticationAndAuthorizationCodes`、`SecurityChainTests.NFR01_rejectedCredentialsCarryUseCaseReason`、`SecurityChainTests.NFR01_tokenMustTargetCalledSystem`、`SecurityChainTests.NFR07_unknownApiPathReturnsUnifiedNotFound`
 |`USERNAME_EXISTS` |409 |`Fr03UserMaintenanceTests.FR03_userCreationCodes`
 |`USER_NOT_FOUND` |404 |`NfrContractTests.NFR07_everyByIdEndpointRejectsMissingIds`
 |===
