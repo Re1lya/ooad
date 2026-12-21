@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.cdwy.permission.service.auth.ConsoleCatalog;
 import java.util.Set;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -13,6 +15,8 @@ import org.junit.jupiter.params.provider.ValueSource;
 class ConsoleCatalogMappingTests {
   @ParameterizedTest
   @ValueSource(strings = {"PUT", "DELETE"})
+  @Tag("等价类")
+  @DisplayName("FR-38 两个页面执行同一写操作时，内置接口同时接受两个页面的按钮权限")
   void FR38_sharedActionsAcceptBothPagePermissions(String method) {
     assertEquals(Set.of("rbac.users.write", "rbac.grants.write"),
         grantedBy(method, "/api/users/{userId}/roles/{roleId}"));
@@ -21,6 +25,8 @@ class ConsoleCatalogMappingTests {
   }
 
   @Test
+  @Tag("等价类")
+  @DisplayName("FR-38 只读页面能调用加载本页所需的应用、角色和人员接口")
   void FR38_readOnlyPagesCanLoadTheirApplicationScope() {
     for (String view : Set.of("rbac.roles", "rbac.hierarchy", "rbac.effective")) {
       assertTrue(grantedBy("GET", "/api/systems").contains(view), view);

@@ -107,7 +107,7 @@ test('FR-38 内置应用、内置管理员角色、内置菜单按钮与管理�
   }
 });
 
-// 测试类型：权限边界
+// 测试类型：边界值
 test('FR-38 仅读授权工作台的账号可以核对角色与应用覆盖', { skip: s.skip }, async () => {
   const admin = await s.token();
   const permissions = await s.consolePermissions(admin);

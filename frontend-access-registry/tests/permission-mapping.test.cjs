@@ -1,6 +1,7 @@
 const { test } = require('node:test');
 const s = require('./support.cjs');
 
+// 测试类型：等价类
 test('FR-12 FR-38 技术编码开关与权限接口绑定闭环', { skip: s.skip }, async () => {
   const tag = s.suffix();
   const administrator = await s.token();

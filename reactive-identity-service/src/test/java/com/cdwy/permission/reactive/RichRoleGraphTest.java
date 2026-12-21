@@ -21,14 +21,18 @@ import java.util.List;
 import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import reactor.core.publisher.Flux;
 import reactor.test.StepVerifier;
 
-/** R5：领域聚合自行协作，并隔离响应式服务的运行依赖。 */
+/** FR-49：响应式服务的领域聚合自行加载关联，并与存储和 HTTP 依赖隔离。 */
 class RichRoleGraphTest {
   @Test
-  void r5WalksSharedInheritedRoleOnceAndIgnoresBadAssignment() {
+  @Tag("异常")
+  @DisplayName("FR-49 角色图对共同上级角色只加载一次，签名不符的用户角色不参与授权")
+  void FR49_roleGraphLoadsSharedAncestorOnceAndSkipsBadSignature() {
     IdentityRepository repository = mock(IdentityRepository.class);
     Integrity integrity = mock(Integrity.class);
     when(repository.assigned(7)).thenReturn(Flux.just(new SignedLink(1, 7, 1, "good"),
@@ -55,7 +59,9 @@ class RichRoleGraphTest {
   }
 
   @Test
-  void r5ProductionSourcesAvoidBlockingApisAndKeepStorageOutOfDomainAndHttp() throws Exception {
+  @Tag("等价类")
+  @DisplayName("FR-49 NFR-04 响应式服务源码不调用阻塞接口，领域层与接口层不依赖 R2DBC，聚合经仓储端口取数")
+  void FR49_sourcesStayNonBlockingAndKeepStorageBehindRepositoryPort() throws Exception {
     Path source = Path.of("src/main/java/com/cdwy/permission/reactive");
     Pattern blocking = Pattern.compile("\\.\\s*(block|blockFirst|blockLast)\\s*\\(|java\\.sql\\.|jakarta\\.persistence\\.");
     try (Stream<Path> files = Files.walk(source)) {

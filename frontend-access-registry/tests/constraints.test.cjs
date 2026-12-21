@@ -1,6 +1,7 @@
 const { test } = require('node:test');
 const s = require('./support.cjs');
 
+// 测试类型：等价类
 test('FR-40 职责约束的创建、停用、启用与删除', { skip: s.skip }, async () => {
   const browser = await s.launch();
   try {
@@ -23,6 +24,7 @@ test('FR-40 职责约束的创建、停用、启用与删除', { skip: s.skip },
   }
 });
 
+// 测试类型：边界值
 test('FR-42 互斥规则可加第三个成员并填写最多同时持有，上限须小于成员数', { skip: s.skip }, async () => {
   const adminToken = await s.token();
   const tag = s.suffix();
