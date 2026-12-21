@@ -91,7 +91,7 @@ import lombok.Setter;
 
   /** 账号在 {@code now} 时是否可用：已启用且未过有效期；登录、令牌校验和有效权限计算都以此为准。 */
   public boolean usable(java.time.Instant now) {
-<span class="pc bpc" id="L94" title="1 of 8 branches missed.">    return trusted &amp;&amp; enabled &amp;&amp; (expiresAt == null || expiresAt.isAfter(now));</span>
+<span class="fc bfc" id="L94" title="All 8 branches covered.">    return trusted &amp;&amp; enabled &amp;&amp; (expiresAt == null || expiresAt.isAfter(now));</span>
   }
 
   /** 导入表中的原始来源字段，普通编辑不隐式覆盖。 */

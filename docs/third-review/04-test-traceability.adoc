@@ -10,9 +10,9 @@ link:01-requirements.adoc[需求规格] · link:03-detailed-design.adoc[详细�
 
 == 本轮实测（2026-12-21）
 
-主工程在隔离 MySQL 8.4（已开启触发器维护 `sys_data_version`）、MongoDB 7 和 Redis 7 上执行 `verify`，**577 项全部通过**（0 失败、0 错误、0 跳过；结构化与 DDD 两条路线运行同一组测试，含 Spring Security 过滤链、RBAC2 双路线、错误码契约与 Mongo/Redis 读缓存测试；统一身份相关测试另开读缓存在两条路线上重跑）。响应式模块连接隔离 MySQL 通过 **23 项**。浏览器验收通过真实 HTTP 请求分别访问结构化与 DDD 两条路线的隔离实例，权限台账各通过 **26 项**（合计 **52 项**），前端 TypeScript 检查与 Vite 生产构建通过。
+主工程在隔离 MySQL 8.4（已开启触发器维护 `sys_data_version`）、MongoDB 7 和 Redis 7 上执行 `verify`，**587 项全部通过**（0 失败、0 错误、0 跳过；结构化与 DDD 两条路线运行同一组测试，含 Spring Security 过滤链、RBAC2 双路线、错误码契约与 Mongo/Redis 读缓存测试；统一身份相关测试另开读缓存在两条路线上重跑）。响应式模块连接隔离 MySQL 通过 **23 项**。浏览器验收通过真实 HTTP 请求分别访问结构化与 DDD 两条路线的隔离实例，权限台账各通过 **26 项**（合计 **52 项**），前端 TypeScript 检查与 Vite 生产构建通过。
 
-主工程 JaCoCo 行覆盖率为 **4,011 / 4,089（98.09%）**，分支覆盖率为 **1,491 / 1,667（89.44%）**。为完整采集 `-DforkCount=0` 执行数据，将 JaCoCo agent 挂载到 Maven JVM，测试退出后生成并归档至 link:evidence/jacoco/index.html[覆盖率报告]。
+主工程 JaCoCo 行覆盖率为 **4,016 / 4,089（98.21%）**，分支覆盖率为 **1,494 / 1,667（89.62%）**。覆盖率由 `pom.xml` 中的 jacoco-maven-plugin 采集：`prepare-agent` 把 agent 挂到 Surefire 测试进程，`verify` 阶段生成报告，本次报告归档至 link:evidence/jacoco/index.html[覆盖率报告]。
 
 == 验收矩阵
 
@@ -79,11 +79,11 @@ link:01-requirements.adoc[需求规格] · link:03-detailed-design.adoc[详细�
 |`Fr41Rbac2CardinalityTests` / `DddFr41Rbac2CardinalityTests` |结构化 + DDD |6
 |`Fr42Rbac2SeparationOfDutyTests` / `DddFr42Rbac2SeparationOfDutyTests` |结构化 + DDD |16
 |`Fr43Rbac2PrerequisiteTests` / `DddFr43Rbac2PrerequisiteTests` |结构化 + DDD |6
-|`Fr44PasswordAndFieldEncryptionTests` / `DddFr44PasswordAndFieldEncryptionTests` |结构化 + DDD |6
+|`Fr44PasswordAndFieldEncryptionTests` / `DddFr44PasswordAndFieldEncryptionTests` |结构化 + DDD |8
 |`Fr45HmacIntegrityAndResignTests` / `DddFr45HmacIntegrityAndResignTests` |结构化 + DDD |10
-|`Fr46MongoOperationalLogTests` / `DddFr46MongoOperationalLogTests` |结构化 + DDD |4
-|`Fr47RedisReadCacheTests` / `DddFr47RedisReadCacheTests` |结构化 + DDD |8
-|`Fr48ReadCacheInvalidationTests` / `DddFr48ReadCacheInvalidationTests` |结构化 + DDD |16
+|`Fr46MongoOperationalLogTests` / `DddFr46MongoOperationalLogTests` |结构化 + DDD |8
+|`Fr47RedisReadCacheTests` / `DddFr47RedisReadCacheTests` |结构化 + DDD |10
+|`Fr48ReadCacheInvalidationTests` / `DddFr48ReadCacheInvalidationTests` |结构化 + DDD |18
 |`Fr49ReactiveIdentityReadTests` |响应式满血模型 |12
 |`Fr50ReactiveSecurityTests` |响应式满血模型 |9
 |`Fr51AppAllApiPermissionsTests` / `DddFr51AppAllApiPermissionsTests` |结构化 + DDD |6
@@ -144,17 +144,17 @@ link:01-requirements.adoc[需求规格] · link:03-detailed-design.adoc[详细�
 |FR-35 |部门目录查询 |`Fr35AppDepartmentDirectoryTests.FR35_departmentNamesAreUniquePerParentAndCodesAreUnique` |`Fr35AppDepartmentDirectoryTests.FR35_departmentPagingBoundaries` |`Fr35AppDepartmentDirectoryTests.FR35_departmentQueryValidationAndAccess`
 |FR-36 |部门人员查询 |`Fr36AppDepartmentUsersTests.FR36_departmentUsers` |`Fr36AppDepartmentUsersTests.FR36_departmentUserPagingBoundaries` |`Fr36AppDepartmentUsersTests.FR36_departmentDirectoryRejectsMissingAndUnauthorized`
 |FR-37 |浏览器跨域 |`Fr37AppCorsTests.FR37_corsAllowsConfiguredOrigins` |`Fr37AppCorsTests.FR37_originMustMatchExactly` |`Fr37AppCorsTests.FR37_unregisteredOriginCannotPreflight`
-|FR-38 |控制台内置目录 |`Fr38ConsoleBuiltInCatalogTests.FR38_administratorSeesEveryConsoleMenu` |`Fr38ConsoleBuiltInCatalogTests.FR38_readMenuWithoutWriteButton` |`Fr38ConsoleBuiltInCatalogTests.FR38_builtInConsoleObjectsCannotBeDisabledOrDeleted`
+|FR-38 |控制台内置目录 |`ConsoleCatalogMappingTests.FR38_readOnlyPagesCanLoadTheirApplicationScope` |`Fr38ConsoleBuiltInCatalogTests.FR38_readMenuWithoutWriteButton` |`Fr38ConsoleBuiltInCatalogTests.FR38_builtInConsoleObjectsCannotBeDisabledOrDeleted`
 |FR-39 |统一会话 |`Fr39UnifiedSessionTests.FR39_logoutInOneApplicationEndsTheSessionEverywhere` |`Fr39UnifiedSessionTests.FR39_disablingEndsTheSessionInEverySystem` |`Fr39UnifiedSessionTests.FR39_endedSessionCannotBeUsedAgain`
 |FR-40 |有权限的管理人员可查询、新建、启停、删除职责约束。 |`Fr40Rbac2RuleLifecycleTests.FR40_manageAndValidateRules` |`Fr40Rbac2RuleLifecycleTests.FR40_disabledRuleDoesNotCount` |`DualDesignBoundaryTests.FR40_ruleParametersAreCheckedByKind`
 |FR-41 |限定指定角色用户数、每用户角色数、每角色权限数。 |`Fr41Rbac2CardinalityTests.FR41_countsSeparateMemberAssignments` |`Fr41Rbac2CardinalityTests.FR41_duplicateAtLimitRemainsOneAssignment` |`Fr41Rbac2CardinalityTests.FR41_directLimitsAndIdempotence`
 |FR-42 |有效角色和有效权限分别遵守静态职责分离，新继承边同样校验。 |`Fr42Rbac2SeparationOfDutyTests.FR42_missingThresholdMeansMutualExclusion` |`DualDesignBoundaryTests.FR42_separationCountsMergedPermissionsUpToLimit` |`Fr42Rbac2SeparationOfDutyTests.FR42_newRuleIsCheckedAgainstExistingAssignments`
 |FR-43 |授予 B 前必须拥有 A，支持继承获得先决角色、权限。 |`Fr43Rbac2PrerequisiteTests.FR43_directPrerequisiteAllowsRole` |`Fr43Rbac2PrerequisiteTests.FR43_inheritedPrerequisites` |`Fr43Rbac2PrerequisiteTests.FR43_disablingSystemMustPreserveCrossSystemPrerequisite`
-|FR-44 |登录密码 BCrypt；姓名、电话 AES-GCM 随机加密，接口返回明文，模糊搜索按登录名。 |`Fr44PasswordAndFieldEncryptionTests.FR44_protectsNameAndReadsItBack` |`Fr44PasswordAndFieldEncryptionTests.FR44_encryptedStorageAndPlainResponse` |`Fr44PasswordAndFieldEncryptionTests.FR44_corruptCiphertextRejectedWithValidSignature`
+|FR-44 |登录密码 BCrypt；姓名、电话 AES-GCM 随机加密，接口返回明文，模糊搜索按登录名。 |`Fr44PasswordAndFieldEncryptionTests.FR44_protectsNameAndReadsItBack` |`Fr44PasswordAndFieldEncryptionTests.FR44_emptyPhoneStaysEmptyAndFilledPhoneIsEncrypted` |`Fr44PasswordAndFieldEncryptionTests.FR44_corruptCiphertextRejectedWithValidSignature`
 |FR-45 |人员及两种直接授权 HMAC-SHA256 校验；异常不生效，管理员核实后可重签。 |`Fr45HmacIntegrityAndResignTests.FR45_committedAssignmentsRemainTrusted` |`Fr45HmacIntegrityAndResignTests.FR45_explicitLegacyUpgradeRequiresUnsignedPlaintext` |`Fr45HmacIntegrityAndResignTests.FR45_liveIntegrityAndControlledRepair`
-|FR-46 |两种实现均以 Spring Data MongoDB 保存请求、分层及审计元数据，审计权限分页查询。保留 logback。 |`Fr46MongoOperationalLogTests.FR46_mongoMetadataOnly` |`Fr46MongoOperationalLogTests.FR46_logPageSizeEndpoints` |`OptionalInfrastructureTests.FR46_h2NeedsNoExternalInfrastructure`
+|FR-46 |两种实现均以 Spring Data MongoDB 保存请求、分层及审计元数据，审计权限分页查询。保留 logback。 |`Fr46MongoOperationalLogTests.FR46_mongoMetadataOnly` |`Fr46MongoOperationalLogTests.FR46_journalQueueHoldsAtMost512Events` |`Fr46MongoOperationalLogTests.FR46_mongoFailureKeepsBusinessAndLogback`
 |FR-47 |五类高频读取采用 Spring Cache RedisCacheManager：应用身份、权限码判断、operationId 判断、个人菜单、部门目录。 |`Fr47RedisReadCacheTests.FR47_cacheHitAllRoutes` |`Fr47RedisReadCacheTests.FR47_redisExpiryRecomputesReading` |`Fr47RedisReadCacheTests.FR47_malformedQueryNeverPopulatesCache`
-|FR-48 |授权、继承、绑定、账号状态、改密、退出、人员同步及重签后，下一请求不得复用旧权限。 |`Fr48ReadCacheInvalidationTests.FR48_bindingAndUserRoleChanges` |`Fr48ReadCacheInvalidationTests.FR48_credentialChangesRejectWarmReadOnNextRequest` |`Fr48ReadCacheInvalidationTests.FR48_cacheNeverPreservesRevokedAccess`
+|FR-48 |授权、继承、绑定、账号状态、改密、退出、人员同步及重签后，下一请求不得复用旧权限。 |`Fr48ReadCacheInvalidationTests.FR48_bindingAndUserRoleChanges` |`Fr48ReadCacheInvalidationTests.FR48_accountExpiryRejectsWarmReadAtNextRequest` |`Fr48ReadCacheInvalidationTests.FR48_cacheNeverPreservesRevokedAccess`
 |FR-49 |独立 WebFlux 服务通过 Spring Data R2DBC 只读同一 MySQL 14 表。账号、应用和角色图聚合持有响应式仓储端口，加载关联和计算 RBAC1。 |`Fr49ReactiveIdentityReadTests.FR49_allFiveEndpointsReadActualMysqlAndDecryptMvcData` |`Fr49ReactiveIdentityReadTests.FR49_departmentPaginationDefaultsChildrenAndLiteralLikeBoundaries` |`Fr49ReactiveIdentityReadTests.FR49_unknownIdentifiersAndDeniedPermissionKeepErrorContract`
 |FR-50 |响应式 Spring Security 对每次业务请求验证 JWT 签名、目标应用和当前账号；使用与 MVC 相同的 AES-GCM 和 HMAC-SHA256 格式。 |`Fr50ReactiveSecurityTests.FR50_acceptsMvcTokenBeforeVersionChange` |`Fr50ReactiveSecurityTests.FR50_revokesTokenAtNextRequest` |`Fr50ReactiveSecurityTests.FR50_invalidAudienceOrMalformedTokenIsRejected`
 |FR-51 |`GET /api/apps/{应用编码}/auth/api-permissions` 以用户本人 JWT 返回 `{operationIds}`：本应用有效菜单、按钮（含继承得到的）所绑定启用接口上登记的后端权限码，去重；不含菜单按钮码和未登记权限码的接口 |`Fr51AppAllApiPermissionsTests.FR51_listsEveryCallableAuthorityCode` |`Fr51AppAllApiPermissionsTests.FR51_emptySharedAndLastActiveResource` |`Fr51AppAllApiPermissionsTests.FR51_requiresTokenOfThisApplication`
@@ -357,7 +357,9 @@ link:01-requirements.adoc[需求规格] · link:03-detailed-design.adoc[详细�
 `Fr37AppCorsTests.FR37_corsAllowsConfiguredOrigins`：FR-37 配置内的课程源可携带 Authorization 直连 +
 `Fr37AppCorsTests.FR37_unregisteredOriginCannotPreflight`：FR-37 配置外来源无法完成 CORS 预检 +
 `Fr37AppCorsTests.FR37_preflightNeedsNoTokenAndFailuresStayReadable`：FR-37 跨域预检不需要令牌；跨域请求未登录时返回 401 并带跨域响应头，课程前端能读到错误 |结构化 + DDD，另开读缓存重跑
-|FR-38 |控制台内置目录 |`SecurityChainTests.NFR01_forbiddenCarriesUseCaseReason`：NFR-01 FR-38 已登录但无权、管理员调用未注册为 API 资源的接口、接口未登记访问规则都返回 403，消息与授权用例给出的原因一致 +
+|FR-38 |控制台内置目录 |`ConsoleCatalogMappingTests.FR38_sharedActionsAcceptBothPagePermissions`：FR-38 两个页面执行同一写操作时，内置接口同时接受两个页面的按钮权限 +
+`ConsoleCatalogMappingTests.FR38_readOnlyPagesCanLoadTheirApplicationScope`：FR-38 只读页面能调用加载本页所需的应用、角色和人员接口 +
+`SecurityChainTests.NFR01_forbiddenCarriesUseCaseReason`：NFR-01 FR-38 已登录但无权、管理员调用未注册为 API 资源的接口、接口未登记访问规则都返回 403，消息与授权用例给出的原因一致 +
 `Fr38ConsoleBuiltInCatalogTests.FR38_builtInConsoleObjectsCannotBeDisabledOrDeleted`：FR-38 停用或删除内置应用、内置管理员角色、内置菜单按钮与管理接口都返回 CONSOLE_BUILT_IN，重新启用仍然允许 +
 `Fr38ConsoleBuiltInCatalogTests.FR38_builtInPermissionStructureCannotChange`：FR-38 内置菜单改路径、改类型、改父级都返回 CONSOLE_BUILT_IN，只改名与非内置权限改路径仍然允许 +
 `Fr38ConsoleBuiltInCatalogTests.FR38_syncRequiresDirectorySyncGrant`：FR-38 员工信息同步须拥有“同步员工信息”按钮的授权 +
@@ -371,7 +373,7 @@ link:01-requirements.adoc[需求规格] · link:03-detailed-design.adoc[详细�
 `frontend-access-registry/tests/console.test.cjs`：FR-13 FR-38 NFR-11 侧栏菜单与写操作按钮随本人在 rbac 应用中的授权显示，请求带当前菜单 +
 `frontend-access-registry/tests/console.test.cjs`：FR-38 内置应用、内置管理员角色、内置菜单按钮与管理接口只显示“内置”，不提供停用和注销 +
 `frontend-access-registry/tests/console.test.cjs`：FR-38 仅读授权工作台的账号可以核对角色与应用覆盖 +
-`frontend-access-registry/tests/permission-mapping.test.cjs`：FR-12 FR-38 技术编码开关与权限接口绑定闭环 |浏览器（两条路线各跑一遍）、结构化 + DDD
+`frontend-access-registry/tests/permission-mapping.test.cjs`：FR-12 FR-38 技术编码开关与权限接口绑定闭环 |浏览器（两条路线各跑一遍）、结构化 + DDD、通用
 |FR-39 |统一会话 |`Fr39UnifiedSessionTests.FR39_endedSessionCannotBeUsedAgain`：FR-39 会话结束后，用旧令牌再次退出返回 401；重新登录后可以继续使用 +
 `Fr39UnifiedSessionTests.FR39_disablingEndsTheSessionInEverySystem`：FR-39 统一会话：管理员停用后，本人在控制台和各接入应用的令牌同时失效，重新启用也不恢复旧令牌 +
 `Fr39UnifiedSessionTests.FR39_logoutInOneApplicationEndsTheSessionEverywhere`：FR-39 统一会话：在任一接入应用退出，本人在控制台和其他应用的令牌一起失效 +
@@ -401,6 +403,7 @@ link:01-requirements.adoc[需求规格] · link:03-detailed-design.adoc[详细�
 `Fr43Rbac2PrerequisiteTests.FR43_disablingSystemMustPreserveCrossSystemPrerequisite`：FR-43 系统停用会移除跨系统先决条件时必须拒绝 +
 `Fr43Rbac2PrerequisiteTests.FR43_directPrerequisiteAllowsRole`：FR-43 先授予先决角色后直接授予目标角色 |结构化 + DDD
 |FR-44 |登录密码 BCrypt；姓名、电话 AES-GCM 随机加密，接口返回明文，模糊搜索按登录名。 |`Fr44PasswordAndFieldEncryptionTests.FR44_encryptedStorageAndPlainResponse`：FR-44 相同姓名密文不同，同时可以返回明文 +
+`Fr44PasswordAndFieldEncryptionTests.FR44_emptyPhoneStaysEmptyAndFilledPhoneIsEncrypted`：FR-44 电话为空时库中仍为空、接口返回空；填写后库中为密文，接口返回明文 +
 `Fr44PasswordAndFieldEncryptionTests.FR44_protectsNameAndReadsItBack`：FR-44 姓名在库内加密并对授权管理员正确回显 +
 `Fr44PasswordAndFieldEncryptionTests.FR44_corruptCiphertextRejectedWithValidSignature`：FR-44 即使签名匹配，无法解密的人员密文也不能登录 |结构化 + DDD
 |FR-45 |人员及两种直接授权 HMAC-SHA256 校验；异常不生效，管理员核实后可重签。 |`Fr45HmacIntegrityAndResignTests.FR45_resignRejectsUnknownRows`：FR-45 重签未登记的表或不存在的记录返回 ROW_NOT_FOUND +
@@ -410,11 +413,14 @@ link:01-requirements.adoc[需求规格] · link:03-detailed-design.adoc[详细�
 `Fr45HmacIntegrityAndResignTests.FR45_liveIntegrityAndControlledRepair`：FR-45 篡改失效并列出异常，只有管理员能逐项重签 |结构化 + DDD
 |FR-46 |两种实现均以 Spring Data MongoDB 保存请求、分层及审计元数据，审计权限分页查询。保留 logback。 |`OptionalInfrastructureTests.FR46_h2NeedsNoExternalInfrastructure`：FR-46 默认 H2 模式不装配 Mongo 和 Redis 业务基础设施 +
 `Fr46MongoOperationalLogTests.FR46_mongoMetadataOnly`：FR-46 请求日志真实落库且只保留元数据 +
-`Fr46MongoOperationalLogTests.FR46_logPageSizeEndpoints`：FR-46 日志分页接受 1 与 100，拒绝超界值 |结构化 + DDD、通用
+`Fr46MongoOperationalLogTests.FR46_logPageSizeEndpoints`：FR-46 日志分页接受 1 与 100，拒绝超界值 +
+`Fr46MongoOperationalLogTests.FR46_journalQueueHoldsAtMost512Events`：FR-46 写入线程忙时日志最多排队 512 条，第 513 条直接丢弃，业务请求照常返回 +
+`Fr46MongoOperationalLogTests.FR46_mongoFailureKeepsBusinessAndLogback`：FR-46 MongoDB 写入失败时业务请求照常返回，logback 仍输出请求日志，写入线程继续处理后续日志 |结构化 + DDD、通用
 |FR-47 |五类高频读取采用 Spring Cache RedisCacheManager：应用身份、权限码判断、operationId 判断、个人菜单、部门目录。 |`Fr47RedisReadCacheTests.FR47_cacheHitAllRoutes`：FR-47 五类高频 API 首填和二次 Redis 命中 +
 `Fr47RedisReadCacheTests.FR47_parameterAndUserIsolation`：FR-47 用户、应用与所有目录参数的键彼此隔离 +
 `Fr47RedisReadCacheTests.FR47_redisExpiryRecomputesReading`：FR-47 Redis 到期后重算并重设五分钟 TTL +
-`Fr47RedisReadCacheTests.FR47_malformedQueryNeverPopulatesCache`：FR-47 非法分页参数不会写入 Redis |结构化 + DDD
+`Fr47RedisReadCacheTests.FR47_malformedQueryNeverPopulatesCache`：FR-47 非法分页参数不会写入 Redis +
+`Fr47RedisReadCacheTests.FR47_redisOutageFallsBackToLiveReads`：FR-47 Redis 故障时实时计算：读写缓存失败不影响响应，内容与正常时一致且不标记命中 |结构化 + DDD
 |FR-48 |授权、继承、绑定、账号状态、改密、退出、人员同步及重签后，下一请求不得复用旧权限。 |`Fr48ReadCacheInvalidationTests.FR48_cacheNeverPreservesRevokedAccess`：FR-48 缓存不能绕过继承撤销、授权篡改和凭证撤销 +
 `Fr48ReadCacheInvalidationTests.FR48_revocationAccountStatusAndPassword`：FR-48 角色权限撤回、账号停用与改密使缓存立即失效 +
 `Fr48ReadCacheInvalidationTests.FR48_committedWriteEvictsRedis`：FR-48 真实提交授权变更后驱逐 Redis，下一请求即时收回权限 +
@@ -422,13 +428,16 @@ link:01-requirements.adoc[需求规格] · link:03-detailed-design.adoc[详细�
 `Fr48ReadCacheInvalidationTests.FR48_credentialChangesRejectWarmReadOnNextRequest`：FR-48 旧令牌在上一请求仍命中，改密后的第一请求即拒绝 +
 `Fr48ReadCacheInvalidationTests.FR48_directSqlChangesRecomputeNextRead`：FR-48 直接 SQL 增删改授权数据后下一请求立即重算 +
 `Fr48ReadCacheInvalidationTests.FR48_rolledBackVersionIsNeverReused`：FR-48 回滚后的新修改得到新版本，不命中回滚前写入的条目 +
-`Fr48ReadCacheInvalidationTests.FR48_bulkStatusCommitEvictsReadCache`：FR-48 批量启停提交后清除读缓存，只读请求提交后仍命中 |结构化 + DDD
+`Fr48ReadCacheInvalidationTests.FR48_bulkStatusCommitEvictsReadCache`：FR-48 批量启停提交后清除读缓存，只读请求提交后仍命中 +
+`Fr48ReadCacheInvalidationTests.FR48_accountExpiryRejectsWarmReadAtNextRequest`：FR-48 账号到期即时生效：到期前读缓存命中，到期后的第一次请求即拒绝 |结构化 + DDD
 |FR-49 |独立 WebFlux 服务通过 Spring Data R2DBC 只读同一 MySQL 14 表。账号、应用和角色图聚合持有响应式仓储端口，加载关联和计算 RBAC1。 |`Fr49ReactiveIdentityReadTests.FR49_allFiveEndpointsReadActualMysqlAndDecryptMvcData`：FR-49 五条接口读取真实 MySQL 并兼容主工程密文 +
 `Fr49ReactiveIdentityReadTests.FR49_repositoriesLoadSignedAccountAndInheritedPermission`：FR-49 响应式仓储读出验签后的账号，并按角色继承判定应用权限 +
 `Fr49ReactiveIdentityReadTests.FR49_unknownIdentifiersAndDeniedPermissionKeepErrorContract`：FR-49 未知应用、操作或部门保留 404 错误契约 +
 `Fr49ReactiveIdentityReadTests.FR49_departmentPagingOutOfRangeIsBadRequest`：FR-49 部门查询的页码、每页条数或上级部门越界、非数字时返回 400 +
 `Fr49ReactiveIdentityReadTests.FR49_departmentPaginationDefaultsChildrenAndLiteralLikeBoundaries`：FR-49 部门查询的页码、每页条数或上级部门越界、非数字时返回 400 +
-`Fr49ReactiveIdentityReadTests.FR49_disabledRolePermissionOrApplicationBlocksAccess`：FR-49 停用继承链上的角色、权限或接入应用后，不再授予对应权限 |响应式满血模型
+`Fr49ReactiveIdentityReadTests.FR49_disabledRolePermissionOrApplicationBlocksAccess`：FR-49 停用继承链上的角色、权限或接入应用后，不再授予对应权限 +
+`RichRoleGraphTest.FR49_roleGraphLoadsSharedAncestorOnceAndSkipsBadSignature`：FR-49 角色图对共同上级角色只加载一次，签名不符的用户角色不参与授权 +
+`RichRoleGraphTest.FR49_sourcesStayNonBlockingAndKeepStorageBehindRepositoryPort`：FR-49 NFR-04 响应式服务源码不调用阻塞接口，领域层与接口层不依赖 R2DBC，聚合经仓储端口取数 |响应式满血模型
 |FR-50 |响应式 Spring Security 对每次业务请求验证 JWT 签名、目标应用和当前账号；使用与 MVC 相同的 AES-GCM 和 HMAC-SHA256 格式。 |`Fr50ReactiveSecurityTests.FR50_missingBearerKeepsUnauthorizedContract`：FR-50 缺少 Bearer 令牌时返回与主工程相同的 401 错误码和提示 +
 `Fr50ReactiveSecurityTests.FR50_acceptsMvcTokenBeforeVersionChange`：FR-50 缺少 Bearer 令牌时返回与主工程相同的 401 错误码和提示 +
 `Fr50ReactiveSecurityTests.FR50_invalidAudienceOrMalformedTokenIsRejected`：FR-50 验证目标应用、非法或过期令牌 +
@@ -456,9 +465,10 @@ link:01-requirements.adoc[需求规格] · link:03-detailed-design.adoc[详细�
 |NFR-03 |一致性 |`MySqlSchemaTests.NFR03_deploymentDdlMatchesEntityConstraints`：NFR-03 NFR-09 在真实 MySQL 上，部署建表脚本的主键、唯一约束、外键与检查约束与实体声明一致 +
 `NfrContractTests.NFR03_uniqueViolationFallsBackToDataConflict`：NFR-03 业务检查之外的唯一约束冲突由数据库拦截，统一翻译为 DATA_CONFLICT +
 `DddNfrContractTests.NFR03_adapterTranslatesUniqueViolation`：NFR-03 DDD 仓储适配器把数据库唯一约束冲突就地翻译为 DATA_CONFLICT |DDD、结构化 + DDD、通用
-|NFR-04 |可维护性 |`DualDesignBoundaryTests.FR26_applicationAndDomainHaveNoPersistenceDependencies`：FR-26 NFR-04 DDD 应用层与领域层不依赖 JPA、实体与持久化适配器 +
+|NFR-04 |可维护性 |`RichRoleGraphTest.FR49_sourcesStayNonBlockingAndKeepStorageBehindRepositoryPort`：FR-49 NFR-04 响应式服务源码不调用阻塞接口，领域层与接口层不依赖 R2DBC，聚合经仓储端口取数 +
+`DualDesignBoundaryTests.FR26_applicationAndDomainHaveNoPersistenceDependencies`：FR-26 NFR-04 DDD 应用层与领域层不依赖 JPA、实体与持久化适配器 +
 `DualDesignBoundaryTests.FR26_httpBoundaryDependsOnPorts`：FR-26 NFR-04 Controller 只依赖用例端口，不依赖结构化实现或实体 +
-`DualDesignBoundaryTests.FR26_domainHasNoSpringDependencies`：FR-26 NFR-04 DDD 领域层不依赖 Spring，职责约束策略由配置层装配 |通用
+`DualDesignBoundaryTests.FR26_domainHasNoSpringDependencies`：FR-26 NFR-04 DDD 领域层不依赖 Spring，职责约束策略由配置层装配 |响应式满血模型、通用
 |NFR-05 |可追溯 |`NfrContractTests.NFR05_exportOpenApiInputsRoutesAndActualSchemaForDocumentation`：NFR-05 导出实际路由与 MySQL 库结构，供需求追踪文档生成 |结构化 + DDD
 |NFR-06 |可配置 |`Fr04PersonTypeWindowTests.FR04_externalAndTemporaryPeopleUseSharedUserEntityAndConfiguredValidityLimits`：FR-04 NFR-06 外部与临时人员共用用户实体，期限受配置上限约束，过期后不能登录 +
 `Fr26FullDualDesignTests.FR26_allBusinessModulesReportSelectedStrategy`：FR-26 NFR-06 两种配置下全部业务模块都报告实际装载的设计路线 |结构化 + DDD

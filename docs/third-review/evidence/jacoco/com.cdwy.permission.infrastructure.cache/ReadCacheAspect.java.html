@@ -68,7 +68,7 @@ public class ReadCacheAspect {
 <span class="fc" id="L68">    String stored = null;</span>
     try {
 <span class="fc" id="L70">      stored = cache.get(key, String.class);</span>
-<span class="nc" id="L71">    } catch (org.springframework.dao.DataAccessException unavailable) {</span>
+<span class="fc" id="L71">    } catch (org.springframework.dao.DataAccessException unavailable) {</span>
       /* Redis 故障时回到实时用例。 */
 <span class="fc" id="L73">    }</span>
 <span class="fc bfc" id="L74" title="All 2 branches covered.">    if (stored != null) {</span>

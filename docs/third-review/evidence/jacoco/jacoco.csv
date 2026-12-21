@@ -186,9 +186,9 @@ nified-permission-system,com.cdwy.permission.service.rbac,DutyService,4,888,14,1
 nified-permission-system,com.cdwy.permission.service.rbac,RoleHierarchyService,0,348,1,11,0,60,1,22,0,17
 nified-permission-system,com.cdwy.permission.controller.organization,DepartmentController,0,41,0,0,0,5,0,4,0,4
 nified-permission-system,com.cdwy.permission.controller.organization,DepartmentVoMapper,0,25,0,0,0,3,0,3,0,3
-nified-permission-system,com.cdwy.permission.infrastructure.cache,ReadSnapshot,11,40,6,4,0,8,5,3,0,3
+nified-permission-system,com.cdwy.permission.infrastructure.cache,ReadSnapshot,6,48,4,6,0,9,4,4,0,3
 nified-permission-system,com.cdwy.permission.infrastructure.cache,ReadCacheConfig,0,30,0,0,0,12,0,3,0,3
-nified-permission-system,com.cdwy.permission.infrastructure.cache,ReadCacheAspect,12,175,7,25,5,37,7,10,0,1
+nified-permission-system,com.cdwy.permission.infrastructure.cache,ReadCacheAspect,11,176,7,25,4,38,7,10,0,1
 nified-permission-system,com.cdwy.permission.infrastructure.cache,ReadCacheEviction,1,12,0,2,1,4,0,2,0,1
 nified-permission-system,com.cdwy.permission.infrastructure.security,RequestCurrentActorProvider,4,22,2,2,1,4,2,2,0,2
 nified-permission-system,com.cdwy.permission.infrastructure.security,CredentialAdapter,0,59,0,0,0,14,0,8,0,8
@@ -204,7 +204,7 @@ nified-permission-system,com.cdwy.permission.infrastructure.persistence,JpaConst
 nified-permission-system,com.cdwy.permission.infrastructure.persistence,JpaDepartmentDirectoryAdapter,13,142,0,8,3,25,1,12,1,8
 nified-permission-system,com.cdwy.permission.infrastructure.persistence,JpaRoleCatalogAdapter,6,87,0,2,1,19,1,8,1,7
 nified-permission-system,com.cdwy.permission.infrastructure.persistence,JpaResourceCatalogAdapter,13,110,0,4,3,20,1,10,1,8
-nified-permission-system,com.cdwy.permission.infrastructure.logging.mongo,MongoJournal,19,246,2,24,6,59,3,17,1,6
+nified-permission-system,com.cdwy.permission.infrastructure.logging.mongo,MongoJournal,8,257,2,24,2,63,2,18,0,7
 nified-permission-system,com.cdwy.permission.infrastructure.logging.mongo,MongoLoggingConfig,0,45,0,0,0,13,0,5,0,5
 nified-permission-system,com.cdwy.permission.infrastructure.logging.mongo,MongoEvent,0,42,0,0,0,1,0,1,0,1
 nified-permission-system,com.cdwy.permission.controller.common,BadRequestException,0,4,0,0,0,2,0,1,0,1
@@ -250,4 +250,4 @@ nified-permission-system,com.cdwy.permission.controller.me,MeController,0,63,0,2
 nified-permission-system,com.cdwy.permission.controller.role,RoleController,0,52,0,0,0,6,0,5,0,5
 nified-permission-system,com.cdwy.permission.controller.role,RoleVoMapper,0,35,0,0,0,4,0,4,0,4
 nified-permission-system,com.cdwy.permission.entity.system,BusinessSystem,0,6,0,0,0,2,0,1,0,1
-nified-permission-system,com.cdwy.permission.entity.user,UserAccount,0,125,1,9,0,10,1,8,0,4
+nified-permission-system,com.cdwy.permission.entity.user,UserAccount,0,125,0,10,0,10,0,9,0,4

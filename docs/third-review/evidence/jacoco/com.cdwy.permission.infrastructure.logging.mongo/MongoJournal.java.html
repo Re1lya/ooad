@@ -38,9 +38,9 @@ public class MongoJournal implements OperationalLogUseCase {
   /** 关闭时等待已接受的事件，故障或队列满只影响 Mongo 副本。 */
   @jakarta.annotation.PreDestroy
   public void stop() throws InterruptedException {
-<span class="nc" id="L41">    writer.shutdown();</span>
-<span class="nc" id="L42">    writer.awaitTermination(2, java.util.concurrent.TimeUnit.SECONDS);</span>
-<span class="nc" id="L43">  }</span>
+<span class="fc" id="L41">    writer.shutdown();</span>
+<span class="fc" id="L42">    writer.awaitTermination(2, java.util.concurrent.TimeUnit.SECONDS);</span>
+<span class="fc" id="L43">  }</span>
 
   /** 使用匹配的路由模板，禁止把路径实参和查询串当成日志。 */
   public void record(
@@ -76,7 +76,7 @@ public class MongoJournal implements OperationalLogUseCase {
         () -&gt; {
           try {
 <span class="fc" id="L78">            repository.save(event);</span>
-<span class="nc" id="L79">          } catch (org.springframework.dao.DataAccessException unavailable) {</span>
+<span class="fc" id="L79">          } catch (org.springframework.dao.DataAccessException unavailable) {</span>
             /* logback 仍输出，异步 Mongo 故障不阻塞业务。 */
 <span class="fc" id="L81">          }</span>
 <span class="fc" id="L82">        });</span>
