@@ -24,6 +24,27 @@ public class Fr44PasswordAndFieldEncryptionTests extends ConsoleTestSupport {
     call("GET", MY_PERMISSIONS_URL, employee, null, 401);
   }
 
+  /** 电话来自员工同步，可以为空：空值不加密、库中仍为空；填写后同样随机加密，接口返回明文。 */
+  @Test
+  @Tag("边界值")
+  @DisplayName("FR-44 电话为空时库中仍为空、接口返回空；填写后库中为密文，接口返回明文")
+  protected void FR44_emptyPhoneStaysEmptyAndFilledPhoneIsEncrypted() throws Exception {
+    String query = "select phone from sys_user where id=?";
+    var row = users.findById(user).orElseThrow();
+    row.setPhone(null);
+    users.saveAndFlush(row);
+    assertNull(db.queryForObject(query, String.class, user));
+    assertTrue(result(call("GET", USERS_URL + "/" + user, admin, null, 200)).path("phone").isNull());
+    row.setPhone("13800000001");
+    users.saveAndFlush(row);
+    String stored = db.queryForObject(query, String.class, user);
+    assertTrue(stored.startsWith("v1:"), stored);
+    assertFalse(stored.contains("13800000001"));
+    assertEquals(
+        "13800000001",
+        result(call("GET", USERS_URL + "/" + user, admin, null, 200)).get("phone").asString());
+  }
+
   /** 姓名在库内加密并对授权管理员正确回显。 */
   @Test
   @Tag("等价类")
