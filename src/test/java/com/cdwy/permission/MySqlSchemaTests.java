@@ -31,15 +31,11 @@ import org.springframework.test.context.ActiveProfiles;
  *
  * <p>测试库由 {@code docs/first-review/database-mysql.sql} 建立，Hibernate 以 validate 模式启动时已核对表、列和类型；
  * 这里再核对 validate 不检查的主键、唯一约束、外键和检查约束，保证数据库兜底约束与实体声明一一对应。
+ *
+ * <p>本类按默认配置启动、不设 JWT 签名密钥，同时覆盖未配置密钥时生成随机签名密钥的启动路径。
  */
 @ActiveProfiles("test")
-@SpringBootTest(
-    properties = {
-      "permission.jwt.secret=first-review-integration-signing-secret-32-bytes",
-      "permission.policy.external-max-days=7",
-      "permission.policy.temporary-max-days=3",
-      "permission.cors.allowed-origins=http://course.example, http://127.0.0.1:5173"
-    })
+@SpringBootTest
 class MySqlSchemaTests {
   // 触发器维护的授权数据版本表 sys_data_version 不对应实体，不参与比较。
   private static final String PRIMARY_KEYS =
