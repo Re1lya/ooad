@@ -33,7 +33,9 @@ public class Fr49ReactiveIdentityReadTests extends ReactiveIdentityTestSupport {
         .jsonPath("$.items[0].code").isEqualTo("A").jsonPath("$.items[0].hasChildren").isEqualTo(true);
   }
   @Test
-  protected void r5StepVerifierLoadsSignedAccountAndRbacBehavior() {
+  @Tag("等价类")
+  @DisplayName("FR-49 响应式仓储读出验签后的账号，并按角色继承判定应用权限")
+  protected void FR49_repositoriesLoadSignedAccountAndInheritedPermission() {
     StepVerifier.create(accounts.authenticate(1, 7)).assertNext(user -> {
       assertEquals(NAME, user.name());
       assertEquals("u001", user.username());
@@ -55,7 +57,9 @@ public class Fr49ReactiveIdentityReadTests extends ReactiveIdentityTestSupport {
   }
   @ParameterizedTest
   @ValueSource(strings = {"page=0", "page=-1", "page=abc", "pageSize=0", "pageSize=101", "parentId=0", "parentId=-1"})
-  protected void r5DepartmentInvalidParametersAreBadRequest(String query) {
+  @Tag("边界值")
+  @DisplayName("FR-49 部门查询的页码、每页条数或上级部门越界、非数字时返回 400")
+  protected void FR49_departmentPagingOutOfRangeIsBadRequest(String query) {
     error("/api/apps/course/auth/departments?" + query, 400, "BAD_REQUEST");
   }
   @Test
@@ -76,7 +80,9 @@ public class Fr49ReactiveIdentityReadTests extends ReactiveIdentityTestSupport {
     error("/api/me/menu?system=" + "a".repeat(65), 400, "BAD_REQUEST");
   }
   @Test
-  protected void r5DisabledRoleAncestorAndApplicationBlockEffectivePermissions() {
+  @Tag("等价类")
+  @DisplayName("FR-49 停用继承链上的角色、权限或接入应用后，不再授予对应权限")
+  protected void FR49_disabledRolePermissionOrApplicationBlocksAccess() {
     execute(sql.sql("UPDATE sys_role SET enabled=0 WHERE id=2"));
     get("/api/apps/course/auth/permissions/course.read").expectStatus().isOk().expectBody().jsonPath("$.allowed").isEqualTo(false);
     execute(sql.sql("UPDATE sys_role SET enabled=1 WHERE id=2"));

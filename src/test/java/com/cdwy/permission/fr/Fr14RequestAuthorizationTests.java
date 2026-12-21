@@ -23,7 +23,7 @@ public class Fr14RequestAuthorizationTests extends ConsoleTestSupport {
 
   @Test
   @Tag("异常")
-  @DisplayName("FR-12 FR-14 接口不能跨应用绑定，鉴权按最具体的路径匹配且不能绕过")
+  @DisplayName("FR-14 FR-12 鉴权按最具体的路径匹配且不能绕过，接口也不能跨应用绑定")
   protected void FR14_apiResourcesCannotBindAcrossApplicationsOrBypassMoreSpecificRoute() throws Exception {
     grant();
     long other = create(SYSTEMS_URL, Map.of("code", "other", "name", "其他"));

@@ -14,7 +14,9 @@ import org.junit.jupiter.params.provider.ValueSource;
 /** FR-50：响应式 Spring Security JWT、凭证版本与 AES/HMAC 防篡改校验测试。 */
 public class Fr50ReactiveSecurityTests extends ReactiveIdentityTestSupport {
   @Test
-  protected void fr39MissingBearerReturnsExistingUnauthorizedContract() {
+  @Tag("异常")
+  @DisplayName("FR-50 缺少 Bearer 令牌时返回与主工程相同的 401 错误码和提示")
+  protected void FR50_missingBearerKeepsUnauthorizedContract() {
     client.get().uri("/api/me/menu").exchange().expectStatus().isUnauthorized()
         .expectBody().jsonPath("$.code").isEqualTo("UNAUTHORIZED")
         .jsonPath("$.message").isEqualTo("Token 无效或已过期，请重新登录");
@@ -61,21 +63,27 @@ public class Fr50ReactiveSecurityTests extends ReactiveIdentityTestSupport {
   }
   @ParameterizedTest
   @ValueSource(strings = {"sys_user_role", "sys_role_permission"})
-  protected void fr45TamperedAuthorizationSignatureNeverGrants(String table) {
+  @Tag("异常")
+  @DisplayName("FR-50 用户角色或角色权限行的 HMAC 签名被改后，不再授予权限")
+  protected void FR50_tamperedAuthorizationSignatureNeverGrants(String table) {
     get("/api/apps/course/auth/permissions/course.read").expectStatus().isOk().expectBody().jsonPath("$.allowed").isEqualTo(true);
     execute(sql.sql("UPDATE " + table + " SET signature = REPEAT('0',64) WHERE id=1"));
     get("/api/apps/course/auth/permissions/course.read").expectStatus().isOk().expectBody().jsonPath("$.allowed").isEqualTo(false);
     error("/api/apps/course/auth/departments", 403, "FORBIDDEN");
   }
   @Test
-  protected void fr45TamperedUserAndCiphertextImmediatelyRejectExistingToken() {
+  @Tag("异常")
+  @DisplayName("FR-50 账号业务字段或 AES-GCM 密文被改后，已签发的令牌在下一次请求即被拒绝")
+  protected void FR50_tamperedAccountRejectsExistingToken() {
     execute(sql.sql("UPDATE sys_user SET job_title='tampered' WHERE id=1"));
     error("/api/apps/course/auth/me", 401, "UNAUTHORIZED");
     execute(sql.sql("UPDATE sys_user SET job_title=NULL, display_name='v1:broken' WHERE id=1"));
     error("/api/apps/course/auth/me", 401, "UNAUTHORIZED");
   }
   @Test
-  protected void r5SpecificDisabledResourceOverridesAuthorizedWildcardAndNoAdministratorBypass() {
+  @Tag("异常")
+  @DisplayName("FR-50 具体接口资源停用或解绑后，通配资源的授权不能放行，返回 403")
+  protected void FR50_specificApiResourceOverridesWildcardGrant() {
     execute(sql.sql("INSERT INTO api_resource(id,system_id,name,method,path,active) VALUES(4,1,'通配资源','GET','/auth/**',1)"));
     execute(sql.sql("INSERT INTO permission_api(permission_id,resource_id) VALUES(2,4)"));
     execute(sql.sql("UPDATE api_resource SET active=0 WHERE id=1"));
@@ -85,7 +93,9 @@ public class Fr50ReactiveSecurityTests extends ReactiveIdentityTestSupport {
     error("/api/apps/course/auth/departments?page=0", 403, "FORBIDDEN");
   }
   @Test
-  protected void r5HealthAndNoSessionCookie() {
+  @Tag("等价类")
+  @DisplayName("FR-50 健康检查无需令牌；业务响应不发会话 Cookie，并带 Cache-Control: no-store")
+  protected void FR50_statelessResponsesSetNoSessionCookie() {
     client.get().uri("/actuator/health").exchange().expectStatus().isOk();
     get("/api/apps/course/auth/me").expectStatus().isOk().expectHeader().doesNotExist("Set-Cookie")
         .expectHeader().valueEquals("Cache-Control", "no-store");
