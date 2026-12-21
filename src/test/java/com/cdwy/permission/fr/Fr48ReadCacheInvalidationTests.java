@@ -2,7 +2,11 @@ package com.cdwy.permission.fr;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import com.cdwy.permission.repository.user.UserAccountRepository;
+import com.cdwy.permission.service.port.data.PersonType;
 import com.cdwy.permission.support.*;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.*;
 import org.junit.jupiter.api.*;
 
@@ -204,6 +208,24 @@ public class Fr48ReadCacheInvalidationTests extends MongoRedisTestSupport {
       com.cdwy.permission.support.TestDatabase.clear(db);
       org.springframework.test.context.transaction.TestTransaction.start();
     }
+  }
+  /** 到期靠时间流逝而不是数据变化：到期前缓存命中，到期后的第一次请求即被拒绝。 */
+  @Test
+  @Tag("边界值")
+  @DisplayName("FR-48 账号到期即时生效：到期前读缓存命中，到期后的第一次请求即拒绝")
+  protected void FR48_accountExpiryRejectsWarmReadAtNextRequest() throws Exception {
+    UserAccountRepository accounts = context.getBean(UserAccountRepository.class);
+    var row = accounts.findById(lin).orElseThrow();
+    Instant expiry = Instant.now().plusSeconds(3);
+    // 页面只能按天设期限，这里经仓储写入精确到秒的到期时刻，实体监听器同时重算签名。
+    row.setPersonType(PersonType.EXTERNAL);
+    row.setExpiresAt(expiry);
+    accounts.saveAndFlush(row);
+    String path = BASE + "/auth/permissions/MCO";
+    call("GET", path, teacher, null, 200);
+    assertEquals("HIT", call("GET", path, teacher, null, 200).getResponse().getHeader("X-Read-Cache"));
+    Thread.sleep(Math.max(0, Duration.between(Instant.now(), expiry).toMillis()) + 200);
+    call("GET", path, teacher, null, 401);
   }
 
 }

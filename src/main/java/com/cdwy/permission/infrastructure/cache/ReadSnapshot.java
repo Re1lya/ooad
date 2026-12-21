@@ -33,9 +33,12 @@ public class ReadSnapshot {
             "select enabled, expires_at from sys_user where id=?",
             rs -> {
               if (!rs.next()) return false;
-              java.sql.Timestamp expiry = rs.getTimestamp("expires_at");
+              // 与 Hibernate 一致，按 UTC 解读 DATETIME(6)，不随 JVM 时区变化。
+              java.time.LocalDateTime expiry =
+                  rs.getObject("expires_at", java.time.LocalDateTime.class);
               return rs.getBoolean("enabled")
-                  && (expiry == null || expiry.toInstant().isAfter(java.time.Instant.now()));
+                  && (expiry == null
+                      || expiry.toInstant(java.time.ZoneOffset.UTC).isAfter(java.time.Instant.now()));
             },
             user));
   }
