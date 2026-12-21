@@ -1,40 +1,13 @@
 package com.cdwy.permission;
 
-import static com.cdwy.permission.support.TestUrls.url;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-import com.cdwy.permission.config.*;
-import com.cdwy.permission.controller.common.ApiExceptionHandler;
-import com.cdwy.permission.entity.role.Role;
-import com.cdwy.permission.infrastructure.integrity.Protection;
-import com.cdwy.permission.repository.rbac.*;
-import com.cdwy.permission.service.auth.ConsoleCatalog;
-import com.cdwy.permission.service.port.data.DirectoryData;
 import com.cdwy.permission.support.*;
-import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.security.Keys;
-import java.nio.charset.StandardCharsets;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.time.OffsetDateTime;
 import java.util.*;
-import org.bson.Document;
 import org.junit.jupiter.api.*;
-import org.junit.jupiter.api.function.Executable;
 import org.springframework.boot.test.system.CapturedOutput;
-import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpMethod;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.test.web.servlet.MvcResult;
-import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
-import org.springframework.transaction.annotation.Propagation;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.bind.annotation.RequestMethod;
-import tools.jackson.databind.JsonNode;
 
 /** NFR-11 接入应用菜单切换分层日志与密码不入日志测试（结构化路线）。 */
 public class NfrIdentityLoggingTests extends IdentityTestSupport {

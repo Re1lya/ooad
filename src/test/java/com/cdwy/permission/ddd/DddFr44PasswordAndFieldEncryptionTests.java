@@ -1,21 +1,7 @@
 package com.cdwy.permission.ddd;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-
 import com.cdwy.permission.fr.Fr44PasswordAndFieldEncryptionTests;
-import com.cdwy.permission.service.ddd.domain.model.DepartmentNode;
-import com.cdwy.permission.service.ddd.domain.model.ProtectedResource;
-import com.cdwy.permission.service.port.error.InvalidDataException;
 import com.cdwy.permission.support.RequestTransactionBoundary;
-import java.util.List;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Tag;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.function.Executable;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
