@@ -1,11 +1,16 @@
 package com.cdwy.permission;
 
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage;
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideOutsideOfPackage;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.cdwy.permission.service.ddd.domain.model.*;
 import com.cdwy.permission.service.ddd.domain.repository.AssignmentRepository.Link;
 import com.cdwy.permission.service.port.error.*;
-import java.nio.file.*;
+import com.tngtech.archunit.core.domain.JavaClasses;
+import com.tngtech.archunit.core.importer.ClassFileImporter;
+import com.tngtech.archunit.core.importer.ImportOption;
 import java.time.*;
 import java.util.*;
 import java.util.stream.LongStream;
@@ -16,46 +21,36 @@ import org.junit.jupiter.api.Test;
 
 /** FR-26：无需 Spring 的领域规则和架构边界回归，不伪装真实 MySQL 验证。 */
 class DualDesignBoundaryTests {
-  /** 应用层不允许通过导入或全限定名绕过仓储端口。 */
+  private static final JavaClasses PRODUCTION =
+      new ClassFileImporter()
+          .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
+          .importPackagesOf(NifiedPermissionSystemApplication.class);
+
+  /** 应用层和领域层通过仓储端口访问持久化能力。 */
   @Test
   @Tag("等价类")
   @DisplayName("FR-26 NFR-04 DDD 应用层与领域层不依赖 JPA、实体与持久化适配器")
-  void FR26_applicationAndDomainHaveNoPersistenceDependencies() throws Exception {
-    for (String directory : java.util.List.of("application", "domain")) {
-      try (java.util.stream.Stream<Path> paths =
-          Files.walk(Path.of("src/main/java/com/cdwy/permission/service/ddd/" + directory))) {
-        for (Path source : paths.filter(p -> p.toString().endsWith(".java")).toList()) {
-          String content = Files.readString(source);
-          for (String forbidden :
-              java.util.List.of(
-                  "com.cdwy.permission.repository.",
-                  "com.cdwy.permission.entity.",
-                  "jakarta.persistence.",
-                  "org.springframework.data.",
-                  "infrastructure.persistence"))
-            assertFalse(content.contains(forbidden), source + " depends on " + forbidden);
-        }
-      }
-    }
+  void FR26_applicationAndDomainHaveNoPersistenceDependencies() {
+    noClasses()
+        .that().resideInAnyPackage("..service.ddd.application..", "..service.ddd.domain..")
+        .should().dependOnClassesThat().resideInAnyPackage(
+            "com.cdwy.permission.repository..", "com.cdwy.permission.entity..",
+            "jakarta.persistence..", "org.springframework.data..", "..infrastructure.persistence..")
+        .check(PRODUCTION);
   }
 
   /** HTTP 表现只依赖用例端口，不能选到固定的结构化实现。 */
   @Test
   @Tag("等价类")
   @DisplayName("FR-26 NFR-04 Controller 只依赖用例端口，不依赖结构化实现或实体")
-  void FR26_httpBoundaryDependsOnPorts() throws Exception {
-    try (java.util.stream.Stream<Path> paths =
-        Files.walk(Path.of("src/main/java/com/cdwy/permission/controller"))) {
-      for (Path source : paths.filter(p -> p.toString().endsWith(".java")).toList()) {
-        String content = Files.readString(source);
-        assertFalse(
-            content.matches(
-                "(?s).*import"
-                    + " com\\.cdwy\\.permission\\.service\\.(user|role|organization|system|resource|permission|auth|rbac)\\..*"),
-            source.toString());
-        assertFalse(content.contains("com.cdwy.permission.entity."), source.toString());
-      }
-    }
+  void FR26_httpBoundaryDependsOnPorts() {
+    noClasses()
+        .that().resideInAPackage("..controller..")
+        .should().dependOnClassesThat(
+            resideInAPackage("com.cdwy.permission.entity..")
+                .or(resideInAPackage("com.cdwy.permission.service..")
+                    .and(resideOutsideOfPackage("com.cdwy.permission.service.port.."))))
+        .check(PRODUCTION);
   }
 
   /** 期限规则不依赖数据库：截止日当天可用，次日零点（策略时区）起失效，超过上限被拒绝。 */
@@ -151,12 +146,11 @@ class DualDesignBoundaryTests {
   @Test
   @Tag("等价类")
   @DisplayName("FR-26 NFR-04 DDD 领域层不依赖 Spring，职责约束策略由配置层装配")
-  void FR26_domainHasNoSpringDependencies() throws Exception {
-    try (java.util.stream.Stream<Path> paths =
-        Files.walk(Path.of("src/main/java/com/cdwy/permission/service/ddd/domain"))) {
-      for (Path source : paths.filter(p -> p.toString().endsWith(".java")).toList())
-        assertFalse(Files.readString(source).contains("org.springframework"), source.toString());
-    }
+  void FR26_domainHasNoSpringDependencies() {
+    noClasses()
+        .that().resideInAPackage("..service.ddd.domain..")
+        .should().dependOnClassesThat().resideInAPackage("org.springframework..")
+        .check(PRODUCTION);
   }
 
   /** 规则参数由聚合与对应类型的策略检查。 */
