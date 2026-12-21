@@ -83,8 +83,20 @@ def ddd_variants():
     """结构化测试类 -> 继承它、以 DDD 路线重跑的测试类。"""
     variants = {}
     for path in TESTS.rglob("*.java"):
+        if path.parent.name == "cache":
+            continue
         match = re.search(r"class (\w+) extends (\w+)", path.read_text(encoding="utf-8"))
         if match and match.group(1).startswith("Ddd"):
+            variants[match.group(2)] = match.group(1)
+    return variants
+
+
+def cached_variants():
+    """测试类 -> cache 包里继承它、按线上配置打开 MongoDB 日志与 Redis 读缓存重跑的测试类。"""
+    variants = {}
+    for path in (TESTS / "cache").glob("*.java"):
+        match = re.search(r"class (\w+) extends (\w+)", path.read_text(encoding="utf-8"))
+        if match:
             variants[match.group(2)] = match.group(1)
     return variants
 
@@ -126,6 +138,7 @@ def build(third=False):
     names = requirement_names()
     methods = test_methods(third)
     variants = ddd_variants()
+    cached = cached_variants()
     counts = surefire_counts()
     if third:
         expected = {f"FR-{number:02}" for number in range(1, 52)}
@@ -157,7 +170,9 @@ def build(third=False):
         return "结构化 + DDD" if owner in variants else ("DDD" if owner.startswith("Ddd") else "通用")
 
     lines = [BEGIN, "", "=== 测试类", "",
-             "`Ddd*` 类继承对应的结构化测试类，只把 `app.backend-strategy` 改为 `ddd`，同一组测试方法在两条设计路线上各跑一遍。", "",
+             "`Ddd*` 类继承对应的结构化测试类，只把 `app.backend-strategy` 改为 `ddd`，同一组测试方法在两条设计路线上各跑一遍。"
+             "`cache` 包里的 `Cached*` 与 `DddCached*` 类再继承统一身份需求和身份日志的测试类，按线上配置打开 MongoDB 操作日志与 Redis 读缓存，"
+             "在两条路线上把同一组测试再跑一遍（表中“开读缓存”行）。", "",
              '[cols="3,1,1",options="header"]', "|===", "|测试类 |设计路线 |测试数"]
     source_counts = defaultdict(int)
     for owner, _, _, _, _ in methods:
@@ -172,6 +187,15 @@ def build(third=False):
         else:
             total = source_counts[owner] * (2 if variant else 1) + (source_counts[variant] if variant else 0)
         lines.append(f"|{label} |{routes(owner)} |{total}")
+        rerun = cached.get(owner)
+        if rerun:
+            rerun_variant = cached.get(variant) if variant else None
+            rerun_label = f"`{rerun}` / `{rerun_variant}`" if rerun_variant else f"`{rerun}`"
+            if rerun in counts or (rerun_variant and rerun_variant in counts):
+                rerun_total = counts.get(rerun, 0) + (counts.get(rerun_variant, 0) if rerun_variant else 0)
+            else:
+                rerun_total = total
+            lines.append(f"|{rerun_label} |{routes(owner)}，开读缓存 |{rerun_total}")
     def order(requirement):
         kind, number = requirement.split("-")
         return (kind == "NFR", int(number))
@@ -212,7 +236,7 @@ def build(third=False):
         cell = " +\n".join(
             f"`{owner}.{method}`：{display}" if method else f"`{owner}`：{display}"
             for owner, method, display in tests)
-        modes = sorted({routes(owner) for owner, _, _ in tests})
+        modes = sorted({routes(owner) + ("，另开读缓存重跑" if owner in cached else "") for owner, _, _ in tests})
         lines.append(f"|{requirement} |{names.get(requirement, '')} |{cell} |{'、'.join(modes)}")
     lines += ["|===", "", "=== 错误码—测试", "",
               "表格列出源码定义的错误码及生成器能识别的直接断言；无法定位到直接断言的条目保留待核对标记。`NfrContractTests.NFR07_everyByIdEndpointRejectsMissingIds` 另行核对按 id 操作的接口遇到不存在的 id 时的契约。", "",
