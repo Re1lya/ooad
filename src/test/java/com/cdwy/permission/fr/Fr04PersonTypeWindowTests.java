@@ -84,13 +84,19 @@ public class Fr04PersonTypeWindowTests extends ConsoleTestSupport {
             "expiresOn",
             today.plusDays(4).toString()),
         400);
-    // 库中时间按 UTC 存储（hibernate.jdbc.time_zone=UTC），直接写库时同样按 UTC 写入。
-    db.update(
-        "update sys_user set expires_at=? where id=?",
-        java.time.LocalDateTime.ofInstant(Instant.now().minusSeconds(1), java.time.ZoneOffset.UTC),
-        external);
+    // 同一账号只改到期时刻：未到期可以登录，过期一秒即拒绝。
+    expireAt(external, Instant.now().plusSeconds(3600));
+    assertFalse(login("external", PASSWORD).isBlank());
+    expireAt(external, Instant.now().minusSeconds(1));
     call(
         "POST", LOGIN_URL, null, Map.of("username", "external", "password", PASSWORD), 401);
+  }
+
+  /** 页面只能按天设期限，这里经仓储写入精确的到期时刻；实体监听器同时重算签名，登录结果只取决于是否到期。 */
+  private void expireAt(long id, Instant at) {
+    var row = users.findById(id).orElseThrow();
+    row.setExpiresAt(at);
+    users.saveAndFlush(row);
   }
 
   /** 合法期限内外部人员可正常登录。 */
